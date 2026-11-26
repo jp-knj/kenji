@@ -1,219 +1,198 @@
-/** Lifecycle/fallback contract tests; native GPU rendering requires separate browser verification. */
+/** Profile behavior and lifecycle tests; browser rendering is reported separately. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setMaxListeners} from 'node:events';
 import {mountReflectionStudy} from '../../public/reflection-study.js';
-
+import {createProfileTargets, languageLayout} from '../../public/profile-shapes.js';
 setMaxListeners(0);
 
 function fixture(config = {}) {
-  let document, now = 0, sequence = 0;
-  const callbacks = new Map(), observers = [], gpuCalls = [];
-  let rect = {left: 0, top: 100, right: 1200, bottom: 900, width: 1200, height: 800};
+  let now = 0, sequence = 0;
+  const callbacks = new Map(), observers = [], changes = [], motionChanges = [];
+  let rect = {left: 0, top: 100, right: 1040, bottom: 460, width: 1040, height: 360};
   const dataName = name => name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
   class Element extends EventTarget {
-    constructor(tag = 'div', attributes = {}) {
-      super(); this.tagName = tag.toUpperCase(); this.attributes = new Map(Object.entries(attributes));
-      this.children = []; this.parentElement = null; this.dataset = {}; this.hidden = 'hidden' in attributes;
+    constructor(attributes = {}) {
+      super(); this.attributes = new Map(Object.entries(attributes)); this.children = [];
+      this.dataset = {}; this.style = {}; this.hidden = false; this.textContent = '';
       for (const [name, value] of this.attributes) if (name.startsWith('data-')) this.dataset[dataName(name)] = value;
     }
-    append(...elements) { for (const element of elements) { this.children.push(element); element.parentElement = this; } }
+    append(...elements) { this.children.push(...elements); }
     querySelectorAll(selector) {
-      const matches = element => selector.startsWith('#') ? element.getAttribute('id') === selector.slice(1) : element.attributes.has(selector.slice(1, -1));
-      return this.children.flatMap(child => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
+      return this.children.flatMap(child => [...(child.attributes.has(selector.slice(1, -1)) ? [child] : []), ...child.querySelectorAll(selector)]);
     }
     querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
-    getAttribute(name) { return this.attributes.get(name) ?? null; }
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
+    getAttribute(name) { return this.attributes.get(name) ?? null; }
     removeAttribute(name) { this.attributes.delete(name); }
     getBoundingClientRect() { return rect; }
     focus() {
       if (document.activeElement === this) return;
       document.activeElement?.dispatchEvent(new Event('blur')); document.activeElement = this; this.dispatchEvent(new Event('focus'));
     }
-    replaceWith(replacement) {
-      const children = this.parentElement.children;
-      children[children.indexOf(this)] = replacement; replacement.parentElement = this.parentElement; this.parentElement = null;
-    }
-    cloneNode() { return new Canvas(Object.fromEntries(this.attributes)); }
-  }
-  class Canvas extends Element {
-    constructor(attributes = {}) {
-      super('canvas', attributes); this.width = 300; this.height = 150;
-      this.context = {
-        setTransform() {}, fillRect() {}, beginPath() {}, arc() {}, stroke() {},
-        drawImage() { if (config.drawFails) throw new Error('Failed drawing'); },
-      };
-    }
-    getContext(kind) {
-      if (kind === 'webgl') {
-        if (config.webglThrows) throw new Error('WebGL unavailable');
-        if (!config.webgl) return null;
-        this.gl ??= new Proxy({
-          canvas: this, NO_ERROR: 0, TEXTURE0: 0,
-          getShaderParameter: () => !config.compileFails,
-          getProgramParameter: () => true,
-          getAttribLocation: () => 0,
-          getUniformLocation: (_, name) => name,
-          getError: () => config.uploadFails ? 1 : 0,
-          isContextLost: () => false,
-          createShader: () => ({}), createProgram: () => ({}), createBuffer: () => ({}),
-          createTexture: () => { gpuCalls.push('texture'); return {}; },
-          shaderSource: (_, source) => gpuCalls.push(source),
-          drawArrays: () => { if (config.gpuDrawFails) throw new Error('GPU draw failed'); },
-        }, {get: (target, key) => key in target ? target[key] : () => {}});
-        return this.gl;
-      }
-      return kind === '2d' && !config.noContext ? this.context : null;
-    }
   }
   class Observer {
     constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
-    observe(element) { this.targets.push(element); }
+    observe(target) { this.targets.push(target); }
     disconnect() { this.targets = []; }
   }
   class Intersection extends Observer {}
   const reduced = Object.assign(new EventTarget(), {matches: Boolean(config.reduced)});
-  document = Object.assign(new EventTarget(), {hidden: false, activeElement: null});
-  const windowEvents = Object.assign(new EventTarget(), {devicePixelRatio: 3, innerWidth: 1440, innerHeight: 1000});
-  Object.assign(globalThis, {
-    document, window: windowEvents, matchMedia: () => reduced,
-    ResizeObserver: Observer, IntersectionObserver: Intersection,
-    requestAnimationFrame: callback => { callbacks.set(++sequence, callback); return sequence; },
-    cancelAnimationFrame: id => callbacks.delete(id),
-    Image: class { constructor() { throw new Error('Use the existing fallback image'); } },
-  });
-  const root = new Element(), surface = new Element('div', {'data-reflection-interaction': ''});
-  const canvas = new Canvas({'data-reflection-canvas': ''}), fallback = new Element('img', {'data-reflection-fallback': ''});
-  const controls = new Element('div', {'data-reflection-controls': '', hidden: ''});
-  const hint = new Element('p', {'data-reflection-hint': '', hidden: ''});
-  const help = new Element('p', {id: 'reflection-help', hidden: ''});
-  const motionButton = new Element('button', {'data-reflection-motion': ''});
-  motionButton.append(new Element('span', {'data-reflection-motion-label': ''}));
-  const status = new Element('p', {'data-reflection-status': ''});
-  fallback.src = '/assets/water-clouds-hero.png'; fallback.alt = '淡い青の水面に、白い雲と空が映り込む景色。';
-  surface.append(fallback, canvas); controls.append(motionButton, help);
-  root.append(surface, controls, hint, status);
-  const instance = mountReflectionStudy(root);
-  function step(ms = 34) {
-    now += ms; const pending = [...callbacks.values()]; callbacks.clear();
-    for (const callback of pending) callback(now);
+  const document = Object.assign(new EventTarget(), {hidden: false, activeElement: null, documentElement: new Element()});
+  const window = Object.assign(new EventTarget(), {devicePixelRatio: 3, innerWidth: 1440, innerHeight: 1000});
+  Object.assign(globalThis, {document, window, matchMedia: () => reduced, ResizeObserver: Observer, IntersectionObserver: Intersection,
+    requestAnimationFrame: callback => { callbacks.set(++sequence, callback); return sequence; }, cancelAnimationFrame: id => callbacks.delete(id)});
+  const root = new Element(), canvas = new Element({'data-reflection-canvas': ''});
+  const context = {setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() { if (config.drawFails) throw new Error('Draw failed'); }};
+  canvas.getContext = () => { if (config.contextThrows) throw new Error('No context'); return config.noContext ? null : context; };
+  const surface = new Element({'data-reflection-interaction': ''}); surface.append(canvas);
+  const entrances = new Element({'data-profile-entrances': ''}), heading = new Element({'data-profile-heading': ''});
+  const buttons = [], panels = [], figures = [];
+  for (const key of ['letters', 'city', 'language']) {
+    buttons.push(new Element({'data-profile-shape': key})); panels.push(new Element({'data-profile-panel': key})); figures.push(new Element({'data-profile-figure': key}));
+    panels.at(-1).textContent = `${key}: full profile text`;
   }
-  function load() { fallback.naturalWidth = 1672; fallback.naturalHeight = 941; fallback.dispatchEvent(new Event('load')); }
-  function event(element, type, properties = {}) {
-    const event = new Event(type, {cancelable: true}); Object.assign(event, properties); element.dispatchEvent(event); return event;
-  }
-  function visible(value) { observers.filter(observer => observer instanceof Intersection).forEach(observer => observer.callback([{isIntersecting: value}])); }
-  function resize(width, height) {
-    rect = {...rect, width, height, right: rect.left + width, bottom: rect.top + height};
-    observers.filter(observer => !(observer instanceof Intersection)).forEach(observer => observer.callback([]));
-  }
-  return {config, root, surface, canvas, fallback, controls, motionButton, hint, help, status,
-    instance, document, reduced, callbacks, gpuCalls, step, load, event, visible, resize};
+  entrances.append(...buttons); surface.append(...figures);
+  const motionButton = new Element({'data-reflection-motion': ''}), motionLabel = new Element({'data-reflection-motion-label': ''}), status = new Element({'data-reflection-status': ''});
+  root.append(surface, entrances, heading, ...panels, motionButton, motionLabel, status);
+  const instance = mountReflectionStudy(root, {motion: config.motion,
+    onStateChange: value => changes.push(value), onMotionChange: (enabled, detail) => motionChanges.push({enabled, ...detail})});
+  const event = (target, type, properties = {}) => {
+    const event = Object.assign(new Event(type, {cancelable: true}), properties); target.dispatchEvent(event); return event;
+  };
+  const step = (ms = 1000/30) => { now += ms; const pending = [...callbacks.values()]; callbacks.clear(); pending.forEach(callback => callback(now)); };
+  const visible = value => observers.filter(observer => observer instanceof Intersection).forEach(observer => observer.callback([{isIntersecting: value}]));
+  const resize = (width, height = 360) => { rect = {...rect, width, height, right: rect.left + width, bottom: rect.top + height}; observers.filter(observer => !(observer instanceof Intersection)).forEach(observer => observer.callback([])); };
+  const transition = state => { document.documentElement.dataset.vtState = state; event(window, 'siteviewtransitionstatechange', {detail: {state}}); };
+  return {instance, root, buttons, panels, figures, canvas, entrances, status, motionButton, motionLabel, context,
+    callbacks, observers, changes, motionChanges, document, window, reduced, event, step, visible, resize, transition};
 }
 
-test('one existing cloud image supplies the 2D fallback, capped at DPR 2 and 30fps', t => {
+test('three entry methods share one selection; only keyboard and click changes announce', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step();
+  assert.equal(f.instance.getState().selected, 'letters');
+  assert.deepEqual(f.panels.map(panel => panel.hidden), [false, true, true]);
+  f.event(f.buttons[1], 'pointerenter', {pointerType: 'touch'}); assert.equal(f.instance.getState().selected, 'letters');
+  f.event(f.buttons[1], 'pointerenter', {pointerType: 'mouse'});
+  assert.equal(f.instance.getState().selected, 'city'); assert.equal(f.status.textContent, '');
+  f.buttons[2].focus(); assert.match(f.status.textContent, /language/);
+  assert.equal(f.buttons[2].getAttribute('aria-pressed'), 'true');
+  assert.equal(f.event(f.buttons[2], 'keydown', {key: 'ArrowRight'}).defaultPrevented, true);
+  assert.equal(f.document.activeElement, f.buttons[0]); assert.equal(f.instance.getState().selected, 'letters');
+  f.event(f.buttons[0], 'keydown', {key: 'ArrowLeft'}); assert.equal(f.document.activeElement, f.buttons[2]);
+  const changes = f.changes.length; f.event(f.buttons[2], 'click'); assert.equal(f.changes.length, changes);
+  f.event(f.buttons[1], 'pointerdown', {pointerType: 'touch'}); f.buttons[1].focus();
+  assert.equal(f.instance.getState().selected, 'language');
+  f.event(f.buttons[1], 'click'); assert.equal(f.instance.getState().selected, 'city'); assert.match(f.status.textContent, /city/);
+  assert.deepEqual(f.figures.map(figure => figure.hidden), [true, false, true]);
+});
+
+test('the same 1600 points morph for 1.8 seconds; one clock caps paints at 30fps and DPR at 2', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step();
+  assert.equal(f.instance.getState().dpr, 2); assert.equal(f.instance.getState().points, 1600);
+  f.event(f.buttons[1], 'click'); assert.equal(f.instance.getState().morph, 0);
+  const frames = f.instance.getState().frames; f.step(16); assert.equal(f.instance.getState().frames, frames);
+  f.step(18); assert.equal(f.instance.getState().frames, frames+1);
+  for (let i=0;i<26;i++) f.step();
+  assert.ok(f.instance.getState().morph > .48 && f.instance.getState().morph < .53);
+  for (let i=0;i<28;i++) f.step();
+  assert.equal(f.instance.getState().morph, 1);
+  const start = f.instance.getState().frames;
+  const time = f.instance.getState().time;
+  for (let i=0;i<60;i++) f.step(1000/60);
+  assert.equal(f.instance.getState().frames - start, 30);
+  assert.ok(Math.abs(f.instance.getState().time - time - 1) < .001);
+});
+
+test('entrances drift within 2px/4px and freeze independently during mouse hover and focus', t => {
   const f = fixture(); t.after(() => f.instance.destroy());
-  assert.equal(f.controls.hidden, true); assert.equal(f.surface.getAttribute('tabindex'), null);
-  f.load(); f.step();
-  assert.equal(f.instance.getState().renderer, 'canvas2d');
-  assert.equal(f.instance.getState().ready, true); assert.equal(f.instance.getState().dpr, 2);
-  assert.equal(f.controls.hidden, false); assert.equal(f.help.hidden, false);
-  assert.equal(f.surface.getAttribute('tabindex'), '0');
-  assert.equal(f.motionButton.getAttribute('aria-pressed'), 'true');
-  const frames = f.instance.getState().frames; f.step(16);
-  assert.equal(f.instance.getState().frames, frames); f.step(18);
-  assert.equal(f.instance.getState().frames, frames + 1);
-  const down = f.event(f.surface, 'pointerdown', {pointerType: 'touch', clientX: 300, clientY: 400, button: 0});
-  assert.equal(down.defaultPrevented, false); assert.equal(f.instance.getState().ripples, 1);
-  const move = f.event(f.surface, 'pointermove', {pointerType: 'touch', clientX: 300, clientY: 520});
-  assert.equal(move.defaultPrevented, false); assert.equal(f.instance.getState().ripples, 1);
-  assert.equal(f.fallback.src, '/assets/water-clouds-hero.png');
-});
-
-test('offscreen, hidden and paused surfaces freeze their clock across responsive resizes', t => {
-  const f = fixture(); t.after(() => f.instance.destroy()); f.load(); f.step(); f.step();
-  for (const width of [320, 390, 768, 1440]) {
-    const before = f.instance.getState();
-    f.visible(false); f.resize(width, width < 768 ? 700 : 800); f.step(1000);
-    assert.equal(f.instance.getState().frames, before.frames); assert.equal(f.instance.getState().time, before.time);
-    assert.equal(f.instance.getState().width, width); assert.equal(f.callbacks.size, 0);
-    f.visible(true); f.step(); assert.equal(f.instance.getState().frames, before.frames + 1);
+  for (let i=0;i<60;i++) f.step();
+  f.event(f.buttons[0], 'pointerenter', {pointerType: 'mouse'}); f.buttons[1].focus();
+  const held = f.buttons.slice(0,2).map(button => button.style.transform), moving = f.buttons[2].style.transform;
+  for (let i=0;i<60;i++) f.step();
+  assert.deepEqual(f.buttons.slice(0,2).map(button => button.style.transform), held);
+  assert.notEqual(f.buttons[2].style.transform, moving);
+  for (const button of f.buttons) {
+    const [x,y] = button.style.transform.match(/-?\d+\.\d+/g).map(Number);
+    assert.ok(Math.abs(x)<=2 && Math.abs(y)<=4); assert.doesNotMatch(button.style.transform, /rotate|scale/);
   }
-  f.document.hidden = true; f.event(f.document, 'visibilitychange');
-  const hidden = f.instance.getState(); f.step(1000);
-  assert.equal(f.instance.getState().frames, hidden.frames);
-  f.document.hidden = false; f.event(f.document, 'visibilitychange'); f.step();
-  f.instance.setMotion(false); f.step(); const paused = f.instance.getState(); f.step(1000);
-  assert.equal(f.instance.getState().time, paused.time); assert.equal(f.instance.getState().frames, paused.frames);
-  f.instance.setMotion(true); f.step(); f.step(); assert.ok(f.instance.getState().time > paused.time);
+  f.event(f.buttons[0], 'pointerleave'); f.event(f.buttons[1], 'blur'); f.step();
+  assert.notDeepEqual(f.buttons.slice(0,2).map(button => button.style.transform), held);
 });
 
-test('Enter and Space create ripples; the local button pauses and resumes accessibly', t => {
-  const f = fixture(); t.after(() => f.instance.destroy()); f.load(); f.step();
-  f.surface.focus(); const space = f.event(f.surface, 'keydown', {key: ' '});
-  assert.equal(space.defaultPrevented, true); assert.equal(f.instance.getState().ripples, 1);
-  assert.equal(f.instance.getState().lastInput, 'keyboard');
-  f.event(f.surface, 'keydown', {key: 'Enter'}); assert.equal(f.instance.getState().ripples, 2);
-  f.event(f.motionButton, 'click'); assert.equal(f.instance.getState().motion, false);
-  assert.equal(f.motionButton.getAttribute('aria-label'), '揺らぎを再開する');
-  assert.equal(f.motionButton.getAttribute('aria-pressed'), 'false');
-  f.step(); const paused = f.instance.getState();
-  f.event(f.surface, 'keydown', {key: 'Enter'}); f.step(1000);
-  assert.equal(f.instance.getState().ripples, paused.ripples); assert.equal(f.instance.getState().time, paused.time);
-  f.event(f.motionButton, 'click'); f.step(); f.step();
-  assert.equal(f.instance.getState().motion, true); assert.ok(f.instance.getState().time > paused.time);
+test('motion off switches immediately; OS reduced motion overrides even explicit enable', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step();
+  f.event(f.motionButton, 'click'); assert.equal(f.motionChanges.at(-1).source, 'local');
+  f.step(); const paused = f.instance.getState(); f.step(1000);
+  assert.equal(f.instance.getState().time, paused.time); assert.equal(f.callbacks.size, 0);
+  f.event(f.buttons[2], 'click'); assert.equal(f.instance.getState().morph, 1);
+  assert.equal(f.instance.getState().selected, 'language'); f.step(); assert.equal(f.callbacks.size, 0);
+  f.reduced.matches = true; f.event(f.reduced, 'change'); f.instance.setMotion(true); f.step();
+  assert.equal(f.instance.getState().motion, false); assert.equal(f.motionButton.disabled, true);
+  const reduced = f.instance.getState(); f.step(1000); assert.equal(f.instance.getState().frames, reduced.frames);
+  assert.equal(f.changes.at(-1).motion, false);
+  f.reduced.matches = false; f.event(f.reduced, 'change'); f.step(); f.step();
+  assert.equal(f.instance.getState().motion, true); assert.ok(f.instance.getState().time > reduced.time);
 });
 
-test('WebGL uses one sampler and one texture and recovers from context loss or drawing failure', () => {
-  for (const reason of ['context-lost', 'draw-failed']) {
-    const f = fixture({webgl: true}); f.load(); f.step();
-    assert.equal(f.instance.getState().renderer, 'webgl');
-    assert.equal(f.gpuCalls.filter(call => call === 'texture').length, 1);
-    const fragment = f.gpuCalls.find(call => call.includes('sampler2D'));
-    assert.equal((fragment.match(/uniform sampler2D/g) || []).length, 1);
-    f.surface.focus();
-    if (reason === 'context-lost') assert.equal(f.event(f.canvas, 'webglcontextlost').defaultPrevented, true);
-    else { f.config.gpuDrawFails = true; f.step(); }
-    f.step();
-    assert.equal(f.instance.getState().renderer, 'canvas2d'); assert.equal(f.instance.getState().ready, true);
-    assert.equal(f.document.activeElement, f.surface);
-    assert.equal(f.root.querySelector('[data-reflection-fallback]'), f.fallback);
-    assert.notEqual(f.root.querySelector('[data-reflection-canvas]'), f.canvas);
+test('offscreen, tab hiding, transitions and BFCache freeze time; restore remeasures and keeps selection', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step(); f.event(f.buttons[1], 'click'); f.step();
+  const gates = [
+    [() => f.visible(false), () => f.visible(true)],
+    [() => {f.document.hidden=true; f.event(f.document,'visibilitychange');}, () => {f.document.hidden=false; f.event(f.document,'visibilitychange');}],
+    [() => f.transition('leaving'), () => f.transition('complete')],
+    [() => f.event(f.window,'pagehide',{persisted:true}), () => f.event(f.window,'pageshow',{persisted:true})],
+  ];
+  for (const [stop,resume] of gates) {
+    stop(); const held=f.instance.getState(); f.step(1000);
+    assert.equal(f.instance.getState().time,held.time); assert.equal(f.instance.getState().frames,held.frames); assert.equal(f.callbacks.size,0);
+    resume(); f.step(); f.step(); assert.ok(f.instance.getState().frames>held.frames); assert.equal(f.instance.getState().selected,'city');
+  }
+  for (const width of [320,390,768,1440]) { f.resize(width); f.step(); assert.equal(f.instance.getState().width,width); }
+  f.event(f.window,'pagehide',{persisted:true}); f.window.devicePixelRatio=1;
+  f.event(f.window,'pageshow',{persisted:true}); assert.equal(f.instance.getState().dpr,1);
+});
+
+test('BFCache preserves an unfinished morph when the diagram dimensions have not changed', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step(); f.event(f.buttons[1], 'click'); f.step();
+  const morph = f.instance.getState().morph;
+  f.event(f.window,'pagehide',{persisted:true}); f.step(3000);
+  f.event(f.window,'pageshow',{persisted:true}); assert.equal(f.instance.getState().morph, morph);
+  f.step(); assert.equal(f.instance.getState().morph, morph);
+});
+
+test('Canvas setup, draw and context-loss failures retain selectable static figures and copy', () => {
+  for (const config of [{noContext:true},{contextThrows:true},{drawFails:true},{}]) {
+    const f = fixture(config); f.step();
+    if (!Object.keys(config).length) f.event(f.canvas,'contextlost');
+    assert.equal(f.instance.getState().renderer,'static'); assert.equal(f.root.dataset.reflectionReady,'false');
+    f.event(f.buttons[2],'click'); f.step(); assert.equal(f.instance.getState().selected,'language');
+    assert.deepEqual(f.figures.map(figure=>figure.hidden),[true,true,false]); assert.equal(f.entrances.hidden,false);
     f.instance.destroy();
   }
 });
 
-test('WebGL initialization and texture failures fall through to the same cloud image in 2D', () => {
-  for (const config of [{webglThrows: true}, {webgl: true, compileFails: true}, {webgl: true, uploadFails: true}]) {
-    const f = fixture(config); f.load(); f.step();
-    assert.equal(f.instance.getState().renderer, 'canvas2d'); assert.equal(f.instance.getState().ready, true);
-    assert.equal(f.fallback.src, '/assets/water-clouds-hero.png'); f.instance.destroy();
-  }
+test('destroy cancels callbacks, restores baseline HTML and cannot restart from queued observers or API calls', () => {
+  const f = fixture(); f.step(); const before=f.instance.getState(); const queued=[...f.callbacks.values()];
+  f.event(f.window,'pagehide',{persisted:false}); assert.equal(f.instance.getState().destroyed,true);
+  f.instance.setMotion(true); f.visible(true); f.resize(390); f.event(f.window,'pageshow',{persisted:true});
+  f.event(f.buttons[1],'click'); queued.forEach(callback=>callback(9000)); f.step(); f.instance.destroy();
+  assert.equal(f.callbacks.size,0); assert.equal(f.instance.getState().frames,before.frames);
+  assert.equal(f.instance.getState().selected,'letters'); assert.equal(f.entrances.hidden,true);
+  assert.ok(f.panels.every(panel=>!panel.hidden)); assert.ok(f.figures.every(figure=>!figure.hidden));
+  assert.ok(f.observers.every(observer=>!observer.targets.length));
 });
 
-test('2D draw failure restores the still image and removes unavailable controls and focus stops', t => {
-  const f = fixture(); t.after(() => f.instance.destroy()); f.load(); f.step();
-  f.config.drawFails = true; f.step();
-  assert.equal(f.instance.getState().renderer, 'static'); assert.equal(f.instance.getState().ready, false);
-  assert.equal(f.instance.getState().motion, false);
-  assert.equal(f.surface.getAttribute('tabindex'), null); assert.equal(f.surface.getAttribute('role'), null);
-  assert.equal(f.controls.hidden, true); assert.equal(f.hint.hidden, true); assert.equal(f.help.hidden, true);
-  assert.equal(f.root.querySelector('[data-reflection-fallback]'), f.fallback);
-  assert.equal(f.fallback.src, '/assets/water-clouds-hero.png'); assert.equal(f.callbacks.size, 0);
-});
-
-test('no Canvas, reduced motion and image failure all preserve the baseline', () => {
-  for (const config of [{noContext: true}, {reduced: true}]) {
-    const f = fixture(config); f.load(); f.step();
-    assert.equal(f.instance.getState().motion, false); assert.equal(f.callbacks.size, 0);
-    f.instance.setMotion(true, false);
-    assert.equal(f.instance.getState().motion, false);
-    assert.equal(f.instance.getState().ripples, 0);
-    assert.equal(f.fallback.src, '/assets/water-clouds-hero.png');
-    f.instance.destroy(); assert.equal(f.controls.hidden, true);
+test('three language silhouettes have independent regions at both responsive layouts', () => {
+  for (const width of [272,320,390,520,521,768,1040,1440]) {
+    const targets=createProfileTargets(width,360), layouts=languageLayout(width);
+    for (const points of Object.values(targets)) { assert.equal(points.length,4800); assert.ok([...points].every(Number.isFinite)); }
+    const language=targets.language;
+    for (let i=0;i<1600;i++) {
+      const group=i<533?0:i<1066?1:2, center=layouts[group];
+      const dx=Math.abs(language[i*3]-center.x)*width, dy=Math.abs(language[i*3+1]-center.y)*360;
+      assert.ok(dx<center.size*.5 && dy<center.size*.5);
+    }
+    assert.equal(layouts[0].x===layouts[1].x,width<=520);
   }
-  const f = fixture(); f.event(f.fallback, 'error'); f.step();
-  assert.equal(f.instance.getState().renderer, 'static'); assert.equal(f.controls.hidden, true);
-  assert.equal(f.callbacks.size, 0); f.instance.destroy();
 });
