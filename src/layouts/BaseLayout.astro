@@ -27,12 +27,14 @@ const { title, description, bodyClass, styles, scripts = [], heroImage = false, 
   {feed && <link rel="alternate" type="application/rss+xml" title="Kenji — Journal" href="/feed.xml" />}
   <link rel="preload" href="/assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   {heroImage && <link rel="preload" href="/assets/water-clouds-hero.png" as="image" fetchpriority="high" />}
-  <!-- These run before first paint, preserving the saved font and native MPA transitions. -->
+  <!-- Apply the saved font before styles are resolved. -->
   <script is:inline src="/typeface-choice.js"></script>
-  <script is:inline src="/view-transitions.js"></script>
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/header-layout.css" />
   {interactionNotice && <link rel="stylesheet" href="/interaction-notice.css" />}
+  <link rel="stylesheet" href="/view-transitions.css" />
+  <!-- The opt-in rule follows the shared fallback CSS, still before first paint. -->
+  <script is:inline src="/view-transitions.js"></script>
   {scripts.map(src => <script is:inline type="module" src={src}></script>)}
 </head>
 <body class={bodyClass}>

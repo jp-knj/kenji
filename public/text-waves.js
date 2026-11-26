@@ -10,7 +10,7 @@ export function mountTextWaves() {
   const active = new Map();
   const targets = new Set();
   const armedHeadings = new Set();
-  const pendingSharedHeadings = new Set();
+  const pendingPageHeadings = new Set();
   const heroHeading = document.querySelector('#hero-heading');
   const hero = heroHeading?.closest('.hero');
   const heroDrift = heroHeading ? createHeroTypeDrift() : null;
@@ -79,7 +79,7 @@ export function mountTextWaves() {
   }
 
   function canDrift() {
-    return Boolean(heroDrift && heroBounds && heroVisible && heroMotion && !reduced.matches && !document.hidden);
+    return Boolean(heroDrift && heroBounds && heroVisible && heroMotion && !reduced.matches && !document.hidden && !transitionBusy());
   }
 
   function hasWork() {
@@ -105,7 +105,7 @@ export function mountTextWaves() {
   }
 
   function finish(element, state = 'settled') {
-    pendingSharedHeadings.delete(element);
+    pendingPageHeadings.delete(element);
     activeObserver.unobserve(element);
     const item = active.get(element);
     if (item) {
@@ -183,11 +183,11 @@ export function mountTextWaves() {
   function ripple(element, entrance = true) {
     targets.add(element);
     element.classList.add('water-text');
-    pendingSharedHeadings.delete(element);
+    pendingPageHeadings.delete(element);
     if (active.has(element)) finish(element);
     if (reduced.matches || document.hidden) { finish(element, reduced.matches ? 'reduced' : 'settled'); return; }
-    if (isSharedHeading(element) && transitionBusy()) {
-      deferSharedHeading(element);
+    if (isPageHeading(element) && transitionBusy()) {
+      deferPageHeading(element);
       return;
     }
     if (element === heroHeading && !heroMotion) { finish(element, 'paused'); return; }
@@ -263,25 +263,25 @@ export function mountTextWaves() {
   document.querySelectorAll('h1,h2,.hero-intro,.reveal p:not(.eyebrow),.reveal .note-title,.reveal .process-name')
     .forEach(element => { if (!element.closest('.process-body')) observe(element); });
 
-  function isSharedHeading(element) {
-    return element !== heroHeading && element.matches('h1[data-vt-key],h2[data-vt-key]');
+  function isPageHeading(element) {
+    return element.matches('h1,h2');
   }
 
   function transitionBusy(state = document.documentElement.dataset.vtState) {
     return state === 'entering' || state === 'active' || state === 'leaving';
   }
 
-  function deferSharedHeading(element) {
-    // Settle only the title that can be shared. Hero positions and other text
-    // effects keep their existing lifecycle while the page transition runs.
+  function deferPageHeading(element) {
+    // Every page heading waits for the same root reveal. Hero drift and
+    // per-letter positions are held in place rather than reset.
     finish(element, 'transition-pending');
-    pendingSharedHeadings.add(element);
+    pendingPageHeadings.add(element);
   }
 
-  function flushSharedHeadings() {
+  function flushPageHeadings() {
     if (controller.signal.aborted || transitionBusy() || document.hidden) return;
-    for (const element of [...pendingSharedHeadings]) {
-      pendingSharedHeadings.delete(element);
+    for (const element of [...pendingPageHeadings]) {
+      pendingPageHeadings.delete(element);
       if (!element.isConnected) continue;
       if (reduced.matches) { finish(element, 'reduced'); continue; }
       const box = element.getBoundingClientRect();
@@ -301,18 +301,22 @@ export function mountTextWaves() {
   addEventListener('siteviewtransitionstatechange', event => {
     const state = event.detail?.state ?? document.documentElement.dataset.vtState;
     if (transitionBusy(state)) {
-      for (const element of active.keys()) if (isSharedHeading(element)) deferSharedHeading(element);
+      heroLastFrame = 0;
+      heroLetters?.setMotion(false);
+      for (const element of [...active.keys()]) if (isPageHeading(element)) deferPageHeading(element);
     } else {
       // Includes initial/unsupported: a restored page may have no transition.
-      flushSharedHeadings();
+      flushPageHeadings();
+      heroLetters?.setMotion(canDrift());
+      requestFrame();
     }
   }, {signal: controller.signal});
   addEventListener('pageshow', event => {
     if (!event.persisted) return;
     // A BFCache restore need not cross an IntersectionObserver threshold.
-    // Revisit shared headings once, after any incoming transition has ended.
-    for (const element of targets) if (isSharedHeading(element)) deferSharedHeading(element);
-    flushSharedHeadings();
+    // Revisit page headings once, after any incoming transition has ended.
+    for (const element of targets) if (isPageHeading(element)) deferPageHeading(element);
+    flushPageHeadings();
   }, {signal: controller.signal});
 
   function refreshHeroBounds() {
@@ -422,13 +426,13 @@ export function mountTextWaves() {
   reduced.addEventListener('change', () => {
     if (reduced.matches) {
       settleAll();
-      for (const element of [...pendingSharedHeadings]) finish(element, 'reduced');
+      for (const element of [...pendingPageHeadings]) finish(element, 'reduced');
     }
     else { heroLetters?.setMotion(canDrift()); requestFrame(); }
   }, {signal: controller.signal});
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) settleAll();
-    else { heroLastFrame = 0; heroLetters?.setMotion(canDrift()); flushSharedHeadings(); requestFrame(); }
+    else { heroLastFrame = 0; heroLetters?.setMotion(canDrift()); flushPageHeadings(); requestFrame(); }
   }, {signal: controller.signal});
 
   return {
@@ -461,7 +465,7 @@ export function mountTextWaves() {
       settleAll(); observer.disconnect(); headingObserver.disconnect(); activeObserver.disconnect();
       heroResize?.disconnect();
       heroLetters?.destroy();
-      armedHeadings.clear(); pendingSharedHeadings.clear(); controller.abort(); svg.remove();
+      armedHeadings.clear(); pendingPageHeadings.clear(); controller.abort(); svg.remove();
       targets.forEach(element => {
         element.classList.remove('water-text');
         delete element.dataset.waveState;

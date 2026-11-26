@@ -10,6 +10,7 @@ export function readInteractionChoice() {
 export function rememberInteractionChoice(enabled) {
   try { sessionStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off'); }
   catch { /* The current visit still works when storage is unavailable. */ }
+  window.dispatchEvent(new CustomEvent('siteinteractionchange', {detail: {enabled: Boolean(enabled)}}));
 }
 
 export function mountInteractionNotice({onChoose}) {
