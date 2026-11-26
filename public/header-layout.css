@@ -2,6 +2,18 @@
 :root{--header-max-width:1200px;--header-gutter:clamp(24px,5.2vw,88px)}
 .portfolio-home .site-header{left:var(--header-gutter);right:var(--header-gutter)}
 .portfolio-home .nav-shell{max-width:var(--header-max-width)}
-.portfolio-home .nav-links--single{display:flex;position:static;margin-left:auto;padding:0;background:transparent;border:0;box-shadow:none}
 .reading-header.reading-shell{width:min(var(--header-max-width),calc(100% - var(--header-gutter)*2))}
 @media(max-width:680px){:root{--header-gutter:24px}}
+
+.portfolio-home .nav-shell{transition:background .3s,padding .3s}
+.portfolio-home.has-scrolled .nav-shell{background:#f2f7faf2;backdrop-filter:blur(14px);padding-inline:20px;border:1px solid var(--line)}
+.menu-toggle[hidden]{display:none!important}
+@media(max-width:680px){
+ .portfolio-home.has-scrolled .nav-shell{padding-inline:13px}
+ .portfolio-home .nav-links{top:calc(100% + 8px)}
+ .portfolio-home .nav-links a{min-height:44px;display:flex;align-items:center}
+ .portfolio-home .menu-toggle{width:44px;height:44px}
+ .portfolio-home .site-header:not([data-menu-ready]) .nav-links{display:flex;position:static;gap:12px;padding:0;background:none;border:0;box-shadow:none}
+ .portfolio-home .site-header:not([data-menu-ready]) .nav-links a{padding:6px 0;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.portfolio-home .nav-shell{transition:none}}

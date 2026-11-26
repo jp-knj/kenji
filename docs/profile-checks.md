@@ -1,5 +1,7 @@
 # Aboutプロフィールの実装・検証記録
 
+現在のAboutは [v9対応の検証記録](profile-v9-checks.md) を参照。この文書はPR #2時点の履歴です。
+
 2026-11-26。`origin/main` の `ef02e37`（PR #1マージ済み）から作成した `feat/drifting-profile`。
 `simplify-homepage` は変更していません。マージ・本番公開は行っていません。
 

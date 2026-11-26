@@ -10,7 +10,7 @@ DIST = ROOT / 'dist'
 class Page(HTMLParser):
     def __init__(self, path):
         super().__init__(); self.path=path; self.ids=set(); self.refs=[]; self.sections=[]
-        self.panels=[]; self.figures=[]; self.headings=[]; self.in_heading=False; self.heading=''
+        self.panels=[]; self.headings=[]; self.in_heading=False; self.heading=''
         self.feed(path.read_text())
     def handle_starttag(self, tag, pairs):
         attrs=dict(pairs)
@@ -18,7 +18,6 @@ class Page(HTMLParser):
         if 'id' in attrs: self.ids.add(attrs['id'])
         if tag=='section' and 'id' in attrs: self.sections.append(attrs['id'])
         if 'data-profile-panel' in attrs: self.panels.append(attrs)
-        if 'data-profile-figure' in attrs: self.figures.append(attrs)
         if tag=='h2': self.in_heading=True; self.heading=''
         for name in ('src','href'):
             if name in attrs and attrs[name]: self.refs.append(attrs[name])
@@ -30,9 +29,9 @@ class Page(HTMLParser):
 pages={path:Page(path) for path in DIST.rglob('*.html')}
 home=pages[DIST/'index.html']
 assert home.sections==['top','about','works','journal'], home.sections
-assert sum(re.sub(r'\s+',' ', h)=='Always curious.' for h in home.headings)==1
-assert len(home.panels)==len(home.figures)==3
-assert all('hidden' not in attrs for attrs in home.panels+home.figures), 'No-JS states must all be readable'
+assert {'Lookingcloser.', 'A city,reflected.', 'In otherwords.'} <= set(home.headings)
+assert len(home.panels)==3
+assert all('hidden' not in attrs for attrs in home.panels), 'No-JS states must all be readable'
 assert {'about','study','works','journal','top'} <= home.ids
 html=(DIST/'index.html').read_text()
 for text in ('Kenjiです。','山口県出身。','見た目で伝えること。','見え方をつくる','仕組みをつくる','人と伝え合う','Astro Japan','Talks'):
@@ -40,7 +39,11 @@ for text in ('Kenjiです。','山口県出身。','見た目で伝えること�
 assert html.count('/assets/water-clouds-hero.png')==2, 'Hero image and preload only'
 assert 'Playground' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
-assert all('aria-pressed' in attrs for attrs in re.findall(r'<button[^>]+data-profile-shape[^>]*>',html))
+buttons=re.findall(r'<button[^>]+data-profile-scene[^>]*>',html)
+assert len(buttons)==3 and all('aria-pressed' in attrs for attrs in buttons)
+assert all(href in html for href in ('href="#works"', 'href="/journal/"', 'href="#about"'))
+assert 'data-wave-manual' in html
+assert 'reflection-study.js' not in html
 checked=0
 for page in pages.values():
     for ref in page.refs:

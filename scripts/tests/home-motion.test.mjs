@@ -38,13 +38,14 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
       mountInteractionNotice: options => { notice = options; },
     },
-    './reflection-study.js': {mountReflectionStudy: (_root, options) => {
+    './profile-landscape-controller.js': {mountProfileLandscape: (_root, options) => {
       reflection.options = options;
       return {setMotion(enabled) {
         reflection.motion = enabled;
-        options.onMotionChange(enabled, {source: 'external', running: enabled});
+
       }};
     }},
+    './home-navigation.js': {mountHomeNavigation: () => null},
     './floating-collection.js': {mountFloatingCollection: () => {
       const collection = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       collections.push(collection); return collection;
@@ -91,21 +92,15 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, reflection, plays, stops, get textMounts() { return textMounts; }};
 }
 
-test('Hero pause and resume reach both collections, the reflection, and Hero text', async () => {
+test('Hero pause and resume reach both collections, the profile, and Hero text', async () => {
   const f = await fixture(); f.assertMotion(true);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(false);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(true);
 });
 
-test('profile heading has no switching effect and local motion updates every surface', async () => {
-  const f = await fixture();
-  assert.equal(f.reflection.options.onStateChange, undefined);
-  f.reflection.options.onMotionChange(true, {source: 'lifecycle', running: false});
-  assert.equal(f.plays.length, 0); assert.equal(f.stops.length, 0);
-  f.reflection.options.onMotionChange(false, {source: 'local', running: false}); f.assertMotion(false);
-  assert.deepEqual(f.savedChoices, ['off']);
-  f.reflection.options.onMotionChange(true, {source: 'local', running: true}); f.assertMotion(true);
-  assert.deepEqual(f.savedChoices, ['off', 'on']);
+test('profile starts with the saved preference before its first render', async () => {
+  const f = await fixture({choice: null});
+  assert.equal(f.reflection.options.motion, false);
 });
 
 test('motion preference changes propagate until the visitor makes an explicit choice', async () => {

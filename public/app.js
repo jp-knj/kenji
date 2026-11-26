@@ -1,4 +1,5 @@
-import { mountReflectionStudy } from './reflection-study.js';
+import { mountProfileLandscape } from './profile-landscape-controller.js';
+import { mountHomeNavigation } from './home-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
@@ -20,17 +21,11 @@ const floatingCollections = [...document.querySelectorAll('[data-floating-collec
     }
     catch (error) { console.warn('Floating collection is using its HTML list.', error); return []; }
   });
-let reflectionStudy;
+let profile;
 try {
-  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'), {
-    motion: globalMotion,
-    onMotionChange: (enabled, {source}) => {
-      if (source === 'local') chooseInteractions(enabled, true);
-    },
-  });
-  reflectionStudy?.setMotion(globalMotion, true);
-}
-catch (error) { console.warn('Profile is using its HTML and static diagrams.', error); }
+  profile = mountProfileLandscape(document.querySelector('[data-profile-landscape]'), {motion: globalMotion});
+} catch (error) { console.warn('Profile is using its HTML and static illustration.', error); }
+mountHomeNavigation(document.querySelector('.site-header'));
 
 const navigation = document.querySelector('#navigation');
 
@@ -85,7 +80,7 @@ function syncHeroMotion() {
   if (motion && !textWaves) textWaves = mountTextWaves();
   textWaves?.setHeroMotion(motion);
   for (const collection of floatingCollections) collection.setMotion(motion, true);
-  reflectionStudy?.setMotion(motion, true);
+  profile?.setMotion(motion);
 }
 function chooseInteractions(enabled, explicit = false) {
   interactionChoice = enabled ? 'on' : 'off';

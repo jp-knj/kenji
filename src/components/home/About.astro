@@ -1,56 +1,69 @@
 ---
-import { profileScenes } from '../../data/profile';
+import model from '../../data/profile-model.json';
 ---
-<section class="profile-study" id="about" data-reflection-study aria-labelledby="about-heading">
-  <div class="profile-stage">
-    <div class="profile-heading profile-shell page-width">
-      <h2 id="about-heading" data-profile-heading data-wave-manual>Always<br />curious.</h2>
-    </div>
-    <div class="profile-visual" id="study">
-      <div class="profile-entrances" data-profile-entrances role="group" aria-label="Kenjiを知る3つの入口" hidden>
-        {profileScenes.map((scene, index) => <button type="button" data-profile-shape={scene.key} aria-pressed={index === 0 ? 'true' : 'false'} aria-controls={`profile-copy-${scene.key}`}><span>{scene.label}</span></button>)}
-      </div>
-      <div class="profile-diagrams" data-reflection-interaction>
-        {profileScenes.map(scene => <figure class="profile-figure" data-profile-figure={scene.key}>
-          {scene.key === 'language'
-            ? <div class="profile-language-composition">
-                <div class="profile-fallback" aria-hidden="true">
-                  <img class="profile-language-wide" src="/assets/profile/language.svg" alt="" width="800" height="440" loading="lazy" decoding="async" />
-                  <img class="profile-language-compact" src="/assets/profile/language-compact.svg" alt="" width="400" height="560" loading="lazy" decoding="async" />
-                </div>
-                <div class="profile-diagram-labels">
-                  <span><strong>Visual</strong><small>見え方をつくる</small></span>
-                  <span><strong>Software</strong><small>仕組みをつくる</small></span>
-                  <span><strong>Languages</strong><small>人と伝え合う</small></span>
-                </div>
-              </div>
-            : <div class="profile-fallback" aria-hidden="true">
-                {scene.key === 'city' ? <>
-                  <img class="profile-city-wide" src="/assets/profile/city.svg" alt="" width="1040" height="572" loading="lazy" decoding="async" />
-                  <img class="profile-city-medium" src="/assets/profile/city-medium.svg" alt="" width="780" height="660" loading="lazy" decoding="async" />
-                  <img class="profile-city-compact" src="/assets/profile/city-compact.svg" alt="" width="350" height="440" loading="lazy" decoding="async" />
-                </> : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
-              </div>}
-          <figcaption class="visually-hidden" data-profile-description>{scene.description}</figcaption>
-        </figure>)}
-        <canvas class="profile-canvas" data-reflection-canvas aria-hidden="true"></canvas>
-      </div>
+<section class="profile-landscape" id="about" data-profile-landscape data-initial-scene="letters" aria-label="Kenjiの自己紹介">
+  <span id="study" class="kp-anchor" aria-hidden="true"></span>
+  <div class="kp-topline">
+    <span class="kp-label">A FEW SIDES OF ME</span>
+    <div class="kp-tabs" role="group" aria-label="自己紹介のテーマ" hidden>
+      <button type="button" data-profile-scene="letters" aria-pressed="true" aria-controls="profile-letters">
+          <span aria-hidden="true">01</span>わたし
+        </button><button type="button" data-profile-scene="city" aria-pressed="false" aria-controls="profile-city">
+          <span aria-hidden="true">02</span>暮らし
+        </button><button type="button" data-profile-scene="language" aria-pressed="false" aria-controls="profile-language">
+          <span aria-hidden="true">03</span>ことば
+        </button>
     </div>
   </div>
-  <div class="profile-shell page-width">
-    <div class="profile-bottom">
-      <div class="profile-copy">
-        {profileScenes.map(scene => <div id={`profile-copy-${scene.key}`} data-profile-panel={scene.key}>
-          <h3>{scene.caption}</h3>
-          <p>{scene.body}</p>
-        </div>)}
-        <nav class="now-links" aria-label="コミュニティと登壇">
-          <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span></a>
-          <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span></a>
-        </nav>
-      </div>
-      <button class="profile-motion" type="button" data-reflection-motion aria-pressed="false" hidden><span data-reflection-motion-label>揺らぎを再開する</span></button>
+  <div class="kp-stage">
+    <img class="kp-static-landscape" src="/assets/profile/hangzhou-static.svg" width="1440" height="1080" alt="淡い山並みと雷峰塔を思わせる塔、柳、広い水面を青で描いた杭州の風景。" loading="lazy" decoding="async">
+    <canvas class="kp-canvas" aria-hidden="true"></canvas>
+    <article class="kp-panel" id="profile-letters" data-profile-panel="letters" aria-labelledby="profile-heading-letters">
+        <div class="kp-headline">
+          <p class="kp-kicker">01 / A LITTLE ABOUT ME</p>
+          <h2 class="kp-heading" id="profile-heading-letters" aria-label="Looking closer." data-profile-heading data-wave-manual><span>Looking</span><span>closer.</span></h2>
+        </div>
+        <div class="kp-copy">
+          <p class="kp-thought"><span>気になるものを、</span><span>つくりながら確かめていく。</span></p>
+          <p class="kp-description">Kenjiです。気になることを見つけたら、手を動かして確かめてみる。プレイドではデザインエンジニアとして、デザインと実装のあいだを行き来しています。つくることを通して、ものの見方を広げています。</p>
+          <nav class="kp-links" aria-label="コミュニティと登壇">
+            <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
+            <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
+          </nav>
+        </div>
+        <p class="kp-location" aria-hidden="true">気になることの、その先へ。</p>
+        <p class="kp-sr-only">hello. の文字を形づくる青い点。触れると点がほどけ、周りへ波が広がります。</p>
+      </article><article class="kp-panel" id="profile-city" data-profile-panel="city" aria-labelledby="profile-heading-city">
+        <div class="kp-headline">
+          <p class="kp-kicker">02 / HANGZHOU, CHINA</p>
+          <h2 class="kp-heading" id="profile-heading-city" aria-label="A city, reflected." data-profile-heading data-wave-manual><span>A city,</span><span>reflected.</span></h2>
+        </div>
+        <div class="kp-copy">
+          <p class="kp-thought"><span>場所が変わると、</span><span>いつもの見方も変わる。</span></p>
+          <p class="kp-description">山口県出身。マニラで働いていたこともあり、いまは中国・杭州で暮らしています。場所が変わると、当たり前だと思っていたことにも違う見え方が生まれる。そんな日々の気づきを、つくることにつなげています。</p>
+
+        </div>
+        <p class="kp-location" aria-hidden="true">杭州の日々から。</p>
+        <p class="kp-sr-only">淡い山並みの手前に立つ雷峰塔を思わせる点描の塔。左に柳、手前に広い水面。触れると葉先が揺れ、塔や岸の点に光が広がります。建築と岸の形は保ちます。</p>
+      </article><article class="kp-panel" id="profile-language" data-profile-panel="language" aria-labelledby="profile-heading-language">
+        <div class="kp-headline">
+          <p class="kp-kicker">03 / VISUAL, SOFTWARE &amp; LANGUAGES</p>
+          <h2 class="kp-heading" id="profile-heading-language" aria-label="In other words." data-profile-heading data-wave-manual><span>In other</span><span>words.</span></h2>
+        </div>
+        <div class="kp-copy">
+          <p class="kp-thought"><span>見た目、</span><span>仕組み、</span><span>ことば。伝えるかたちは、</span><span>ひとつじゃない。</span></p>
+          <p class="kp-description">見た目で伝えること。ソフトウェアとして動かすこと。人とことばを交わすこと。プレイドでのデザインと実装、Astroでの国や言語を越えた交流。そのあいだを行き来しながら、気づきをかたちにしています。</p>
+
+        </div>
+        <p class="kp-location" aria-hidden="true">見えるものと、見えないもの。</p>
+        <p class="kp-sr-only">Visualは円と矩形を配置した画面、Softwareはコード記号、Languagesは向き合う吹き出し。独立した3つの点描は、触れると点が押し分けられ、ゆっくり形へ戻ります。</p>
+      </article>
+    <div class="kp-diagram-labels" aria-hidden="true" hidden>
+      <span><strong>Visual</strong><small>見え方をつくる</small></span>
+      <span><strong>Software</strong><small>仕組みをつくる</small></span>
+      <span><strong>Languages</strong><small>人と伝え合う</small></span>
     </div>
-    <p class="visually-hidden" data-reflection-status role="status" aria-live="polite" aria-atomic="true"></p>
   </div>
+  <p class="kp-sr-only" role="status" aria-live="polite" aria-atomic="true" data-profile-status></p>
+  <script type="application/json" data-profile-model set:html={JSON.stringify(model)} />
 </section>
