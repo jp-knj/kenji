@@ -13,7 +13,7 @@ import { profileScenes } from '../../data/profile';
           <div class="profile-fallback" aria-hidden="true">
             {scene.key === 'language'
               ? ['visual', 'software', 'languages'].map(name => <img src={`/assets/profile/${name}.svg`} alt="" width="240" height="200" loading="lazy" decoding="async" />)
-              : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
+              : <img src={`/assets/profile/${scene.key}.svg`} alt="" width={scene.key === 'city' ? 800 : 1040} height={scene.key === 'city' ? 440 : 360} loading="lazy" decoding="async" />}
           </div>
           <figcaption class="visually-hidden" data-profile-description>{scene.description}</figcaption>
           {scene.key === 'language' && <div class="profile-diagram-labels">

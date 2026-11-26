@@ -1,4 +1,4 @@
-/** Copy and meanings from kenji-profile-handoff-20261126; all states ship as HTML. */
+/** Handoff copy and current diagram descriptions; all states ship as HTML. */
 export const profileScenes = [
   {
     key: 'letters', label: 'わたし', caption: '気になることから、つくる。',
@@ -8,7 +8,7 @@ export const profileScenes = [
   {
     key: 'city', label: '暮らし', caption: '場所が変わると、見方も変わる。',
     body: '山口県出身。マニラで働いていたこともあり、いまは中国・杭州で暮らしています。場所が変わると、当たり前だと思っていたことにも違う見え方が生まれる。そんな日々の気づきを、つくることにつなげています。',
-    description: '青い点で描いた街並み。下半分の反射が、横方向へゆっくり揺れます。',
+    description: '杭州をイメージした、段を重ねた塔と池、岸辺の木々の点描。水面に映る塔と木々がゆっくり揺れます。',
   },
   {
     key: 'language', label: 'ことば', caption: '3つのことばを、行き来する。',

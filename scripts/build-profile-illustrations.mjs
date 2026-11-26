@@ -6,12 +6,13 @@ const width = 1040, height = 360, targets = createProfileTargets(width, height);
 const layouts = languageLayout(width);
 for (const [key, start, end] of [['letters',0,1600], ['city',0,1600], ['visual',0,533], ['software',533,1066], ['languages',1066,POINT_COUNT]]) {
   const group = key === 'visual' ? 0 : key === 'software' ? 1 : key === 'languages' ? 2 : -1;
-  const points = targets[group < 0 ? key : 'language'];
+  const sourceWidth = key === 'city' ? 800 : width, sourceHeight = key === 'city' ? 440 : height;
+  const points = key === 'city' ? createProfileTargets(sourceWidth, sourceHeight).city : targets[group < 0 ? key : 'language'];
   const bands = new Map();
   for (let i = start; i < end; i++) {
     const at = i * 3, layout = layouts[group];
-    const x = group < 0 ? points[at] * width : (points[at] - layout.x) * width / layout.size * 240 + 120;
-    const y = group < 0 ? points[at+1] * height : (points[at+1] - layout.y) * height / layout.size * 240 + 100;
+    const x = group < 0 ? points[at] * sourceWidth : (points[at] - layout.x) * width / layout.size * 240 + 120;
+    const y = group < 0 ? points[at+1] * sourceHeight : (points[at+1] - layout.y) * height / layout.size * 240 + 100;
     const radiusBand = Math.min(3, Math.floor(rand(i) * 4));
     const opacityBand = Math.round(points[at+2] * 10);
     const color = group < 0 ? i % 9 < 3 ? '#2f5d75' : '#6288c2' : '#416a9a';
@@ -26,7 +27,7 @@ for (const [key, start, end] of [['letters',0,1600], ['city',0,1600], ['visual',
     // Keep dots legible when the letter silhouette scales down on a phone.
     return `<path d="${dots.join('')}" stroke="${color}" stroke-width="${diameter.toFixed(2)}" opacity="${Number(opacityBand)/10}" vector-effect="non-scaling-stroke"/>`;
   }).join('');
-  const w = group < 0 ? width : 240, h = group < 0 ? height : 200;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="${key === 'city' ? 'none' : 'xMidYMid meet'}"><g fill="none" stroke-linecap="round">${body}</g></svg>\n`;
+  const w = group < 0 ? sourceWidth : 240, h = group < 0 ? sourceHeight : 200;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-linecap="round">${body}</g></svg>\n`;
   await writeFile(new URL(`../public/assets/profile/${key}.svg`, import.meta.url), svg);
 }

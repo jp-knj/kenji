@@ -1,5 +1,5 @@
 /** One 30fps clock for 1,600 points, three entrances and the floating heading. */
-import { createProfileTargets, languageLayout, POINT_COUNT, rand } from './profile-shapes.js';
+import { createProfileTargets, cityLayout, languageLayout, POINT_COUNT, rand } from './profile-shapes.js';
 const FRAME_INTERVAL = 1000 / 30;
 const TAU = Math.PI * 2;
 const smooth = t => t * t * (3 - 2 * t);
@@ -28,7 +28,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   let width = 0, height = 0, dpr = 1, targets = null;
   let current = new Float32Array(POINT_COUNT * 3), from = new Float32Array(POINT_COUNT * 3);
   let morph = 1, time = 0, frames = 0, raf = 0, lastStamp = null, lastPaint = null, dirty = true;
-  let pointer = null, pulse = null, lastInput = 'initial';
+  let pulse = null, lastInput = 'initial';
   let headingHovered = false, headingTime = 0;
 
   const motion = () => requestedMotion && !reduced.matches;
@@ -73,7 +73,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     from.set(current); selected = key; lastInput = input;
     morph = motion() && running() ? 0 : 1;
     if (morph === 1 && targets) current.set(targets[selected]);
-    pulse = pointer = null; dirty = true;
+    pulse = null; dirty = true;
     syncContent();
     if (status && (input === 'keyboard' || input === 'click')) {
       status.textContent = panels.find(panel => panel.dataset.profilePanel === selected).textContent.trim();
@@ -87,7 +87,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     requestedMotion = Boolean(enabled);
     if (!motion()) {
       morph = 1; if (targets) current.set(targets[selected]); from.set(current);
-      pointer = pulse = null; dirty = true;
+      pulse = null; dirty = true;
     }
     reconcile(source);
   }
@@ -125,7 +125,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
       heading.style.transform = `${prefix}translate3d(${x.toFixed(3)}px, ${y.toFixed(3)}px, 0)`;
     }
     const eased = smooth(morph), loosen = Math.sin(morph * Math.PI) * .10;
-    const target = targets[selected], layouts = languageLayout(width);
+    const target = targets[selected], layouts = languageLayout(width), waterline = cityLayout(width, height).waterline;
     if (context) {
       try { context.setTransform(dpr, 0, 0, dpr, 0, 0); context.clearRect(0, 0, width, height); }
       catch (reason) { fail(reason); }
@@ -138,8 +138,8 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
       const opacity = from[at+2] + (target[at+2] - from[at+2]) * eased;
       current[at] = x; current[at+1] = y; current[at+2] = opacity;
       if (motion()) {
-        if (selected === 'city' && y > .50) {
-          x += (Math.sin((y + .14) * 57 + time * 1.1) * .012 + Math.sin((y + .14) * 87 - time * .6) * .005) * eased;
+        if (selected === 'city' && y > waterline) {
+          x += (Math.sin((y - waterline) * 57 + time * 1.1) * .012 + Math.sin((y - waterline) * 87 - time * .6) * .005) * eased;
         } else if (selected === 'language') {
           const group = i < 533 ? 0 : i < 1066 ? 1 : 2, center = layouts[group];
           const angle = Math.sin(time * .5 + group * 2.1) * .014 * eased;
@@ -149,14 +149,6 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
         } else y += Math.sin(time * .7 + x * 8) * .0024 * eased;
       }
       let px = x * width, py = y * height;
-      if (pointer && motion()) {
-        const dx = px - pointer.x, dy = py - pointer.y, distance = Math.hypot(dx, dy);
-        const reach = selected === 'letters' ? 85 : selected === 'language' ? 60 : 100;
-        if (distance < reach && distance > .01) {
-          const force = (1 - distance / reach) ** 2 * (selected === 'letters' ? 48 : selected === 'language' ? 10 : 20);
-          px += dx / distance * force; py += dy / distance * force;
-        }
-      }
       if (pulse && motion()) {
         const dx = px - pulse.x, dy = py - pulse.y, distance = Math.hypot(dx, dy), age = time - pulse.t;
         const edge = distance - age * 100, force = Math.exp(-edge * edge / 1000) * Math.max(0, 1 - age / 2.5) * 9;
@@ -221,13 +213,11 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   heading?.addEventListener('pointerleave', () => { headingHovered = false; }, options);
   heading?.addEventListener('pointercancel', () => { headingHovered = false; }, options);
   const point = event => { const box = surface.getBoundingClientRect(); return {x: event.clientX - box.left, y: event.clientY - box.top}; };
-  surface.addEventListener('pointermove', event => { if (motion() && event.pointerType === 'mouse') pointer = point(event); }, {...options, passive: true});
-  surface.addEventListener('pointerleave', () => { pointer = null; }, options);
   surface.addEventListener('pointerdown', event => { if (motion() && running()) pulse = {...point(event), t: time}; }, {...options, passive: true});
   canvas.addEventListener('contextlost', event => { event.preventDefault(); fail('Canvas context lost'); dirty = true; wake(); }, options);
   motionButton?.addEventListener('click', () => { if (!reduced.matches) setMotion(!motion(), 'local'); }, options);
   reduced.addEventListener('change', () => setMotion(requestedMotion, 'preference'), options);
-  document.addEventListener('visibilitychange', () => { pointer = null; reconcile(); }, options);
+  document.addEventListener('visibilitychange', () => reconcile(), options);
   window.addEventListener('siteviewtransitionstatechange', event => {
     transitionState = event.detail?.state ?? document.documentElement.dataset.vtState;
     reconcile();
@@ -255,7 +245,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     if (destroyed) return;
     destroyed = true; stop(); abort.abort(); resizeObserver.disconnect(); intersectionObserver.disconnect();
     onMotionChange?.(false, {source: 'destroy', running: false});
-    context = null; targets = null; pointer = pulse = null;
+    context = null; targets = null; pulse = null;
     root.removeAttribute('data-profile-enhanced'); root.removeAttribute('data-reflection-ready');
     entrances.hidden = true; if (motionButton) motionButton.hidden = true;
     panels.forEach(panel => { panel.hidden = false; }); figures.forEach(figure => { figure.hidden = false; });

@@ -39,6 +39,7 @@
 .profile-fallback { height: 100%; }
 .profile-study[data-profile-enhanced] .profile-figure img { height: 100%; }
 .profile-figure img { width: 100%; height: 360px; object-fit: fill; }
+.profile-figure[data-profile-figure='city'] img { object-fit: contain; }
 .profile-study .profile-figure[data-profile-figure='language'] img {
   position: absolute; top: 46%; width: min(184px, 24.5cqw); height: auto;
   transform: translate(-50%, -50%);

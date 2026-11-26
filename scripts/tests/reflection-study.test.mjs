@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setMaxListeners} from 'node:events';
 import {mountReflectionStudy} from '../../public/reflection-study.js';
-import {createProfileTargets, languageLayout} from '../../public/profile-shapes.js';
+import {createProfileTargets, cityLayout, languageLayout} from '../../public/profile-shapes.js';
 setMaxListeners(0);
 
 function fixture(config = {}) {
@@ -43,7 +43,8 @@ function fixture(config = {}) {
   Object.assign(globalThis, {document, window, matchMedia: () => reduced, ResizeObserver: Observer, IntersectionObserver: Intersection,
     requestAnimationFrame: callback => { callbacks.set(++sequence, callback); return sequence; }, cancelAnimationFrame: id => callbacks.delete(id)});
   const root = new Element(), canvas = new Element({'data-reflection-canvas': ''});
-  const context = {setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() { if (config.drawFails) throw new Error('Draw failed'); }};
+  const dots = [];
+  const context = {setTransform() {}, clearRect() { dots.length = 0; }, beginPath() {}, arc(x,y,radius) { dots.push({x,y,radius}); }, fill() { if (config.drawFails) throw new Error('Draw failed'); }};
   canvas.getContext = () => { if (config.contextThrows) throw new Error('No context'); return config.noContext ? null : context; };
   const surface = new Element({'data-reflection-interaction': ''}); surface.append(canvas);
   const entrances = new Element({'data-profile-entrances': ''}), heading = new Element({'data-profile-heading': ''});
@@ -64,7 +65,7 @@ function fixture(config = {}) {
   const visible = value => observers.filter(observer => observer instanceof Intersection).forEach(observer => observer.callback([{isIntersecting: value}]));
   const resize = (width, height = 360) => { rect = {...rect, width, height, right: rect.left + width, bottom: rect.top + height}; observers.filter(observer => !(observer instanceof Intersection)).forEach(observer => observer.callback([])); };
   const transition = state => { document.documentElement.dataset.vtState = state; event(window, 'siteviewtransitionstatechange', {detail: {state}}); };
-  return {instance, root, buttons, panels, figures, canvas, entrances, heading, status, motionButton, motionLabel, context,
+  return {instance, root, buttons, panels, figures, canvas, entrances, heading, status, motionButton, motionLabel, context, dots,
     callbacks, observers, changes, motionChanges, document, window, reduced, event, step, visible, resize, transition};
 }
 
@@ -102,6 +103,23 @@ test('the same 1600 points morph for 1.8 seconds; one clock caps paints at 30fps
   for (let i=0;i<60;i++) f.step(1000/60);
   assert.equal(f.instance.getState().frames - start, 30);
   assert.ok(Math.abs(f.instance.getState().time - time - 1) < .001);
+});
+
+test('hovering the dots leaves the silhouette intact; clicks still create a ripple', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step();
+  const first = f.dots[0];
+  const hover = f.event(f.root.querySelector('[data-reflection-interaction]'), 'pointermove', {
+    pointerType: 'mouse', clientX: first.x + 10, clientY: first.y + 100,
+  });
+  assert.equal(hover.defaultPrevented, false); f.step();
+  const state = f.instance.getState(), target = createProfileTargets(state.width,state.height).letters;
+  const x = target[0], y = target[1] + Math.sin(state.time * .7 + x * 8) * .0024;
+  assert.ok(Math.abs(f.dots[0].x - x * state.width) < .00001);
+  assert.ok(Math.abs(f.dots[0].y - y * state.height) < .00001);
+  f.event(f.root.querySelector('[data-reflection-interaction]'), 'pointerdown', {
+    pointerType:'mouse', clientX:f.dots[0].x+10, clientY:f.dots[0].y+100,
+  });
+  f.step(); assert.ok(Math.abs(f.dots[0].x - x * state.width) > 1);
 });
 
 test('entrances drift within 2px/4px and freeze independently during mouse hover and focus', t => {
@@ -233,5 +251,20 @@ test('three language silhouettes have independent regions at both responsive lay
       assert.ok(dx<center.size*.5 && dy<center.size*.5);
     }
     assert.equal(layouts[0].x===layouts[1].x,width<=520);
+  }
+});
+
+test('Hangzhou landscape retains a tall pagoda, bankside trees, broad pond and soft reflection on phones and desktop', () => {
+  for (const width of [272,320,390,768,1040,1440]) {
+    const height=360, points=createProfileTargets(width,height).city, layout=cityLayout(width,height);
+    const scene=[];
+    for (let i=0;i<1600;i++) scene.push({x:(points[i*3]*width-layout.left)/layout.scale,
+      y:(points[i*3+1]*height-layout.top)/layout.scale, alpha:points[i*3+2]});
+    assert.ok(scene.filter(p=>p.x>370 && p.x<560 && p.y<250 && p.alpha>.7).length>480);
+    assert.ok(scene.filter(p=>p.x<230 && p.y<250 && p.alpha>.45).length>150);
+    assert.ok(scene.some(p=>p.x<100 && p.y>270));
+    assert.ok(scene.some(p=>p.x>700 && p.y>270));
+    assert.ok(scene.filter(p=>p.y>250 && p.alpha<.4).length>300);
+    assert.ok(scene.every(p=>p.x>30 && p.x<770 && p.y>20 && p.y<425));
   }
 });
