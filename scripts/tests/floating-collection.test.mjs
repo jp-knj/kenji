@@ -38,9 +38,17 @@ function fixture(options = {}) {
     getAttribute(name) { return this.attributes.get(name) ?? null; }
     removeAttribute(name) { this.attributes.delete(name); if (name === 'style') this.style = makeStyle(); }
     focus() { document.activeElement = this; }
-    closest(selector) { return selector.split(',').includes(this.tagName.toLowerCase()) ? this : this.parentElement?.closest(selector); }
+    matches(selector) {
+      return selector.split(',').some(part => {
+        const target = part.trim().split(/\s+/).at(-1);
+        if (target.startsWith('[')) return this.attributes.has(target.slice(1, -1));
+        if (target.startsWith('.')) return this.className.split(/\s+/).includes(target.slice(1));
+        return this.tagName.toLowerCase() === target;
+      });
+    }
+    closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector); }
     querySelectorAll(selector) {
-      const matches = element => selector === 'img' ? element.tagName === 'IMG' : element.attributes.has(selector.match(/\[([^\]]+)\]/)?.[1]);
+      const matches = element => element.matches(selector);
       if (selector.startsWith(':scope >')) return this.children.filter(matches);
       return this.children.flatMap(child => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
     }
@@ -50,10 +58,19 @@ function fixture(options = {}) {
   class Canvas extends Element {
     constructor(attrs = {}) {
       super('canvas', attrs); this.width = 300; this.height = 150;
-      this.calls = []; this.reads = [];
+      this.calls = []; this.reads = []; this.dots = [];
       this.context = {
-        setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, arc() {}, fill() {},
-        lineTo() {},
+        setTransform() {},
+        clearRect: () => { this.dots = []; },
+        beginPath() {}, moveTo() {},
+        arc: (x, y, radius) => {
+          if (this.attributes.has('data-journal-water')) this.dots.push({x, y, radius, alpha: this.context.globalAlpha});
+        },
+        fill: () => {
+          if (config.atmosphereFails && this.attributes.has('data-journal-water')) throw new Error('Atmosphere draw failed');
+        },
+        lineTo() {}, closePath() {}, fillRect() {},
+        createLinearGradient() { return {addColorStop() {}}; },
         stroke: () => { if (config.surfaceFails && this.attributes.has('data-collection-reflection')) throw new Error('Surface draw failed'); },
         drawImage: (image, ...args) => { this.calls.push({image, args}); },
         save() {}, restore() {}, translate() {}, rotate() {},
@@ -118,6 +135,23 @@ function fixture(options = {}) {
   }
   if (config.list) list.offsetHeight = cards.length * 120;
   stage.append(list); root.append(water); if (reflection) root.append(reflection); root.append(stage);
+  const section = config.section ? new Element('section', {'data-journal-water-section': ''}) : null;
+  const atmosphere = section ? new Canvas({'data-journal-water': ''}) : null;
+  const rect = (left, top, width, height) => ({x: left, y: top, left, top, right: left + width, bottom: top + height, width, height});
+  if (section) {
+    // The section's heading is visible while its list is initially below the
+    // viewport, as on a narrow screen or at the beginning of the section.
+    section.getBoundingClientRect = () => rect(0, 100 - window.scrollY, config.sectionWidth ?? 900, 1200);
+    const collectionRect = () => rect(260, 900 - window.scrollY, 600, 360);
+    root.getBoundingClientRect = collectionRect;
+    water.getBoundingClientRect = collectionRect;
+    stage.getBoundingClientRect = collectionRect;
+    atmosphere.getBoundingClientRect = section.getBoundingClientRect;
+    const intro = new Element(), heading = new Element('h2');
+    intro.className = 'journal-intro';
+    heading.getBoundingClientRect = () => rect(28, 160 - window.scrollY, 220, 130);
+    intro.append(heading); section.append(atmosphere, intro, root);
+  }
   if (config.focused) links[0].focus();
   const instance = mountFloatingCollection(root);
   function flushPaints() {
@@ -138,6 +172,11 @@ function fixture(options = {}) {
   function visible(value) {
     for (const observer of observers) if (observer instanceof Intersection && observer.targets.length) observer.callback([{isIntersecting: value}]);
   }
+  function visibleTarget(target, value) {
+    for (const observer of observers) {
+      if (observer instanceof Intersection && observer.targets.includes(target)) observer.callback([{target, isIntersecting: value}]);
+    }
+  }
   function resizeWater(width, height) {
     water.getBoundingClientRect = () => ({x: 10, y: 100, left: 10, top: 100, right: 10 + width, bottom: 100 + height, width, height});
     for (const observer of observers) {
@@ -146,8 +185,8 @@ function fixture(options = {}) {
   }
   const htmlCanvas = () => stage.children.find(child => child.className === 'fc-html-canvas');
   function scrollTo(y) { window.scrollY = y; return event(windowEvents, 'scroll'); }
-  return {config, root, stage, list, water, reflection, cards, links, headings, instance, document, windowEvents, reduced,
-    step, flushPaints, event, visible, resizeWater, htmlCanvas, rafs, images, listeners, scrollTo};
+  return {config, root, stage, list, water, reflection, section, atmosphere, cards, links, headings, instance, document, windowEvents, reduced,
+    step, flushPaints, event, visible, visibleTarget, resizeWater, htmlCanvas, rafs, images, listeners, scrollTo};
 }
 
 function assertListBounds(f) {
@@ -396,4 +435,126 @@ test('reduced motion keeps every list link and thumbnail usable without sway or 
     assert.equal(f.links[i].getAttribute('href'), `/journal/item-${i}/`);
     assert.ok(f.links[i].querySelector('img'));
   }
+});
+
+test('section water keeps its shared clock while offscreen native rows wait, and obeys every pause boundary', async t => {
+  const f = fixture({list: true, section: true}); t.after(() => f.instance.destroy());
+  f.visibleTarget(f.water, false); f.visibleTarget(f.section, true);
+  f.step();
+  const initial = f.instance.getState();
+  assert.equal(initial.renderer, 'html-in-canvas');
+  assert.equal(initial.visible, false);
+  assert.equal(initial.water.visible, true);
+  assert.equal(initial.paints, 0);
+  assert.equal(initial.atmosphere.ready, true);
+  assert.equal(initial.atmosphere.failed, false);
+  assert.deepEqual([initial.atmosphere.width, initial.atmosphere.height, initial.atmosphere.dpr], [900, 1200, 2]);
+  assert.ok(initial.atmosphere.points > 300 && initial.atmosphere.points <= 1000);
+  for (let i = 0; i < 8; i++) f.step();
+  const headingOnly = f.instance.getState();
+  assert.ok(headingOnly.atmosphere.time > initial.atmosphere.time);
+  assert.ok(headingOnly.atmosphere.frames > initial.atmosphere.frames);
+  assert.equal(headingOnly.atmosphere.time, headingOnly.water.time);
+  assert.equal(headingOnly.paints, 0, 'an offscreen native canvas must not request paints');
+  assert.notDeepEqual(headingOnly.atmosphere.sampleOffset, initial.atmosphere.sampleOffset);
+  assert.notEqual(headingOnly.atmosphere.backgroundOffset, initial.atmosphere.backgroundOffset);
+  assert.ok(f.rafs.size <= 1, 'dots and color planes use the existing frame clock');
+
+  const pointer = f.event(f.section, 'pointerdown', {pointerType: 'mouse', clientX: 160, clientY: 230});
+  assert.equal(pointer.defaultPrevented, false);
+  assert.equal(f.instance.getState().atmosphere.totalPulses, headingOnly.atmosphere.totalPulses + 1);
+  assert.ok(f.instance.getState().water.ripples > 0, 'heading-side input also enters the shared water field');
+  // A never-painted list must not trigger the native paint watchdog simply
+  // because its section-wide water is visible.
+  await new Promise(resolve => setTimeout(resolve, 1250));
+  assert.equal(f.instance.getState().renderer, 'html-in-canvas');
+  assert.equal(f.root.dataset.collectionFallback, undefined);
+  assert.equal(f.instance.getState().paints, 0);
+
+  f.visibleTarget(f.section, false);
+  const offscreen = f.instance.getState(); f.step(1000);
+  assert.equal(f.instance.getState().atmosphere.frames, offscreen.atmosphere.frames);
+  assert.equal(f.instance.getState().water.frames, offscreen.water.frames);
+  f.visibleTarget(f.section, true); f.step();
+  assert.ok(f.instance.getState().atmosphere.frames > offscreen.atmosphere.frames);
+
+  f.document.hidden = true; f.event(f.document, 'visibilitychange');
+  const hidden = f.instance.getState(); f.step(1000);
+  assert.equal(f.instance.getState().atmosphere.frames, hidden.atmosphere.frames);
+  f.document.hidden = false; f.event(f.document, 'visibilitychange'); f.step();
+  assert.ok(f.instance.getState().atmosphere.frames > hidden.atmosphere.frames);
+
+  f.reduced.matches = true; f.event(f.reduced, 'change'); f.step();
+  const reduced = f.instance.getState(); f.step(1000);
+  assert.equal(reduced.motion, false);
+  assert.equal(reduced.atmosphere.pulses, 0);
+  assert.equal(f.instance.getState().atmosphere.frames, reduced.atmosphere.frames);
+  f.event(f.section, 'pointerdown', {pointerType: 'touch', clientX: 160, clientY: 230});
+  assert.equal(f.instance.getState().atmosphere.totalPulses, reduced.atmosphere.totalPulses);
+  f.reduced.matches = false; f.event(f.reduced, 'change'); f.step(); f.step();
+  assert.ok(f.instance.getState().atmosphere.time > reduced.atmosphere.time);
+
+  f.instance.setMotion(false); f.step();
+  const paused = f.instance.getState(); f.step(1000);
+  assert.equal(f.instance.getState().atmosphere.frames, paused.atmosphere.frames);
+  assert.equal(f.instance.getState().atmosphere.time, paused.atmosphere.time);
+  f.instance.setMotion(true); f.step(); f.step();
+  assert.ok(f.instance.getState().atmosphere.time > paused.atmosphere.time);
+
+  f.scrollTo(700); f.visibleTarget(f.water, true); f.step();
+  assert.ok(f.instance.getState().paints > 0, 'the same native list paints when it enters the viewport');
+  assert.equal(f.instance.getState().renderer, 'html-in-canvas');
+  assert.equal(f.list.children[0].children[0], f.links[0]);
+});
+
+test('section waves from hover, keyboard focus and scroll reach the atmosphere without blocking touch scrolling', t => {
+  const f = fixture({native: false, list: true, section: true}); t.after(() => f.instance.destroy());
+  f.scrollTo(700); f.visibleTarget(f.water, true); f.visibleTarget(f.section, true); f.step();
+  const initial = f.instance.getState().atmosphere.totalPulses;
+  f.event(f.cards[0], 'pointerenter', {pointerType: 'mouse', clientX: 380, clientY: 240});
+  assert.equal(f.instance.getState().atmosphere.totalPulses, initial + 1);
+  f.links[1].focus(); f.event(f.cards[1], 'focusin');
+  assert.equal(f.instance.getState().atmosphere.totalPulses, initial + 2);
+  // The initial section-entry scroll already emitted a wave. Wait on the
+  // shared clock before testing the next scroll's deliberately throttled pulse.
+  for (let i = 0; i < 7; i++) f.step();
+  assert.equal(f.scrollTo(750).defaultPrevented, false);
+  assert.equal(f.instance.getState().atmosphere.totalPulses, initial + 3);
+  const touch = {pointerType: 'touch', clientX: 100, clientY: 100};
+  assert.equal(f.event(f.section, 'pointerdown', touch).defaultPrevented, false);
+  const afterDown = f.instance.getState().atmosphere.totalPulses;
+  assert.equal(f.event(f.section, 'pointermove', {...touch, clientY: 180}).defaultPrevented, false);
+  assert.equal(f.instance.getState().atmosphere.totalPulses, afterDown);
+});
+
+test('section dots span narrow and wide canvases with varied sizes and softer opacity around text', () => {
+  for (const width of [320, 390, 768, 1440]) {
+    const f = fixture({native: false, list: true, section: true, sectionWidth: width}); f.step();
+    const state = f.instance.getState().atmosphere, dots = f.atmosphere.dots;
+    assert.equal(state.width, width); assert.equal(state.dpr, 2);
+    assert.ok(dots.length > 200 && dots.length <= 1000);
+    assert.ok(dots.every(dot => [dot.x, dot.y, dot.radius, dot.alpha].every(Number.isFinite)));
+    assert.ok(dots.some(dot => dot.x < width * .25));
+    assert.ok(dots.some(dot => dot.x > width * .75));
+    const underHeading = dots.filter(dot => dot.x > 60 && dot.x < 210 && dot.y > 85 && dot.y < 165);
+    const openWater = dots.filter(dot => dot.y > 400 && dot.y < 1000);
+    const average = values => values.reduce((sum, dot) => sum + dot.alpha, 0) / values.length;
+    assert.ok(underHeading.length > 0 && openWater.length > 0);
+    assert.ok(average(underHeading) < average(openWater) * .5);
+    assert.ok(Math.max(...dots.map(dot => dot.radius)) > Math.min(...dots.map(dot => dot.radius)) * 1.5);
+    f.instance.destroy();
+  }
+});
+
+test('failed section decoration preserves the same focused link, readable list and working row surface', t => {
+  const f = fixture({native: false, list: true, section: true}); t.after(() => f.instance.destroy());
+  f.scrollTo(700); f.visibleTarget(f.water, true); f.step();
+  f.links[1].focus(); f.event(f.cards[1], 'focusin');
+  f.config.atmosphereFails = true; f.step();
+  const state = f.instance.getState();
+  assert.equal(state.atmosphere.failed, true); assert.equal(state.atmosphere.ready, false);
+  assert.equal(f.section.dataset.journalWaterFallback, 'draw-failed');
+  assert.equal(f.document.activeElement, f.links[1]); assert.equal(f.list.parentElement, f.stage);
+  assert.equal(f.links[1].getAttribute('href'), '/journal/item-1/');
+  assert.equal(state.surface.failed, false); assert.equal(state.surface.ready, true);
 });

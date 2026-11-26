@@ -4,7 +4,8 @@ import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 const cards = await resolveHomeItems(inTheMaking);
 ---
-<section class="journal-section" id="journal" aria-labelledby="journal-heading">
+<section class="journal-section" id="journal" aria-labelledby="journal-heading" data-journal-water-section>
+  <canvas class="journal-water" data-journal-water aria-hidden="true"></canvas>
   <div class="page-width journal-layout">
     <div class="journal-intro">
       <h2 id="journal-heading">In the<br />making.</h2>

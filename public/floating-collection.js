@@ -5,6 +5,7 @@
  */
 import {mountClothField} from './cloth-field.js';
 import {createListReflectionSurface} from './list-reflection-surface.js';
+import {createJournalWaterAtmosphere} from './journal-water-atmosphere.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const instances = new WeakMap();
@@ -16,6 +17,7 @@ export function mountFloatingCollection(root) {
   const list = root.querySelector('[data-collection-list]');
   const water = root.querySelector('[data-collection-water]');
   const listPresentation = root.dataset.collectionPresentation === 'list';
+  const journalSection = listPresentation ? root.closest('[data-journal-water-section]') : null;
   if (!stage || !list || !(water instanceof HTMLCanvasElement)) {
     throw new TypeError('The collection requires a stage, a semantic list, and a water canvas.');
   }
@@ -46,10 +48,14 @@ export function mountFloatingCollection(root) {
   let paints = 0, watchdog = 0, measuring = false, lastTrail = 0, lastDiagnostic = -1;
   let desiredMotion = !reduced.matches;
   let scrollPulses = 0, scrollTravel = 0, previousScroll = window.scrollY || 0, lastScrollWave = -Infinity;
-  let reflection = null;
+  let reflection = null, atmosphere = null, lastAtmosphereInput = -Infinity;
   if (listPresentation) {
     try { reflection = createListReflectionSurface(root, root.querySelector('[data-collection-reflection]'), cards); }
     catch { /* The same readable HTML list remains the baseline. */ }
+    if (journalSection) {
+      try { atmosphere = createJournalWaterAtmosphere(journalSection, journalSection.querySelector('[data-journal-water]'), root); }
+      catch { /* The CSS water tint is the decorative fallback. */ }
+    }
   }
 
   const canDraw = () => !destroyed && visible && !document.hidden && width > 0 && height > 0;
@@ -113,7 +119,8 @@ export function mountFloatingCollection(root) {
     catch { fallback('request-paint-failed'); }
   }
   function invalidate() {
-    if (destroyed || !canDraw()) return;
+    // The section-wide background may still be visible when the list is not.
+    if (destroyed || document.hidden) return;
     field?.invalidate();
   }
   function paint() {
@@ -166,6 +173,7 @@ export function mountFloatingCollection(root) {
         card.sample = -1;
       }
       reflection?.resize(width, height, dpr);
+      atmosphere?.resize(dpr);
       if (native && height > 0) {
         stage.style.height = `${height}px`;
         const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
@@ -193,6 +201,9 @@ export function mountFloatingCollection(root) {
     }
     const delta = lastTime === null ? 0 : clamp(frame.time - lastTime, 0, .1);
     lastFrame = frame; lastTime = frame.time; activeMotion = frame.motion;
+    // Atmosphere follows section visibility; native HTML painting stays gated
+    // by the list itself so an offscreen canvas never trips the paint watchdog.
+    atmosphere?.render(frame);
     if (!canDraw()) return;
     for (const card of cards) {
       if (card.sample < 0) sampleFor(card, frame);
@@ -258,6 +269,7 @@ export function mountFloatingCollection(root) {
     const clientY = event?.clientY ?? rect.top + card.box.y + card.box.height / 2 + card.pose.y;
     if (field.pulseAt(clientX, clientY, strength)) {
       reflection?.pulse(clientX - rect.left, clientY - rect.top, strength);
+      atmosphere?.pulse(clientX - rect.left, clientY - rect.top, strength);
       react(card, strength, source);
     }
   }
@@ -324,20 +336,41 @@ export function mountFloatingCollection(root) {
   listen(window, 'pointerup', release, {passive: true});
   listen(window, 'pointercancel', release, {passive: true});
   listen(window, 'blur', () => { for (const card of cards) { card.pressed = false; card.hovered = false; } selectReflection(); diagnostics(true); });
+  if (journalSection) {
+    const disturbAtmosphere = (event, pressed = false) => {
+      if (!field || destroyed || document.hidden || !activeMotion || reduced.matches || root.contains(event.target)) return;
+      if (!pressed && event.pointerType === 'touch') return;
+      const clock = lastTime ?? 0;
+      if (!pressed && clock - lastAtmosphereInput < .16) return;
+      const rect = water.getBoundingClientRect();
+      const strength = pressed ? .8 : .32;
+      const x = event.clientX - rect.left, y = event.clientY - rect.top;
+      // The heading can sit outside the list's mesh. Its input travels into
+      // the shared field at the nearest edge, while dots ripple at the pointer.
+      if (field.pulse(clamp(x / width, 0, 1), clamp(y / height, 0, 1), strength)) {
+        atmosphere?.pulse(x, y, strength);
+        lastAtmosphereInput = clock;
+      }
+    };
+    listen(journalSection, 'pointermove', event => disturbAtmosphere(event), {passive: true});
+    listen(journalSection, 'pointerdown', event => disturbAtmosphere(event, true), {passive: true});
+  }
   if (listPresentation) listen(window, 'scroll', () => {
     const current = window.scrollY || 0, distance = current - previousScroll;
     previousScroll = current;
-    if (!field || !canDraw() || !activeMotion || reduced.matches) { scrollTravel = 0; return; }
+    if (!field || destroyed || document.hidden || !field.getState().visible || !activeMotion || reduced.matches) { scrollTravel = 0; return; }
     scrollTravel += distance;
     const clock = lastTime ?? 0;
     if (Math.abs(scrollTravel) < 6 || clock - lastScrollWave < .18) return;
     const rect = water.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= innerHeight) { scrollTravel = 0; return; }
+    const area = journalSection?.getBoundingClientRect() || rect;
+    if (area.bottom <= 0 || area.top >= innerHeight) { scrollTravel = 0; return; }
     const y = clamp(innerHeight * .5 - rect.top, 12, Math.max(12, rect.height - 12));
     const x = rect.width * .5, direction = Math.sign(scrollTravel) || 1;
     const strength = clamp(Math.abs(scrollTravel) / 240, .18, .55);
     if (field.pulseAt(rect.left + x, rect.top + y, strength)) {
       reflection?.pulse(x, y, strength);
+      atmosphere?.pulse(x, clamp(innerHeight * .5, area.top + 12, area.bottom - 12) - rect.top, strength);
       cards.forEach((card, index) => react(card, strength, 'scroll', direction, index * .055));
       scrollPulses++; lastScrollWave = clock; scrollTravel = 0; diagnostics(true);
     }
@@ -349,6 +382,7 @@ export function mountFloatingCollection(root) {
   listen(window, 'resize', measure, {passive: true});
   const resizeObserver = new ResizeObserver(measure);
   resizeObserver.observe(stage); resizeObserver.observe(list);
+  if (journalSection) resizeObserver.observe(journalSection);
   const intersection = new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     if (visible) { invalidate(); armWatchdog(); } else cancelWatchdog();
@@ -361,6 +395,7 @@ export function mountFloatingCollection(root) {
   try {
     field = mountClothField(water, {
       interactionElement: root, coverage: 'hero', density: 44, color: '#567f98', onFrame: render,
+      visibilityElement: journalSection || water,
     });
   } catch {
     // Canvas 2D itself can be unavailable; the ordinary HTML is still complete.
@@ -370,6 +405,7 @@ export function mountFloatingCollection(root) {
     if (reduced.matches) {
       for (const card of cards) { card.pose = {x: 0, y: 0, angle: 0}; card.waveX = 0; card.waveY = 0; card.reactions = []; }
       reflection?.clearRipples();
+      atmosphere?.clearRipples();
       if (!native) positionDOM();
     }
     invalidate(); diagnostics(true);
@@ -386,12 +422,12 @@ export function mountFloatingCollection(root) {
     getState() {
       return {renderer: native ? 'html-in-canvas' : 'dom', motion: activeMotion, requestedMotion: desiredMotion,
         visible: visible && !document.hidden, paints, dpr, time: lastTime ?? 0,
-        cards: cards.length, held: cards.map(hold), positions: cards.map(({pose}) => ({...pose})), water: field?.getState(), surface: reflection?.getState(), scrollPulses};
+        cards: cards.length, held: cards.map(hold), positions: cards.map(({pose}) => ({...pose})), water: field?.getState(), surface: reflection?.getState(), atmosphere: atmosphere?.getState(), scrollPulses};
     },
     destroy() {
       if (destroyed) return;
       destroyed = true; cancelWatchdog(); controller.abort();
-      resizeObserver.disconnect(); intersection.disconnect(); field?.destroy(); reflection?.destroy();
+      resizeObserver.disconnect(); intersection.disconnect(); field?.destroy(); reflection?.destroy(); atmosphere?.destroy();
       const focused = list.contains(document.activeElement) ? document.activeElement : null;
       for (const {element} of cards) { element.removeAttribute('drawable'); element.style.removeProperty('transform'); }
       if (list.parentElement !== stage) stage.append(list);

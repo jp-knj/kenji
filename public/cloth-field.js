@@ -13,6 +13,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function mountClothField(canvas, {
   interactionElement = canvas,
+  visibilityElement = canvas,
   color = '#1515b5',
   density = 76,
   coverage = 'cloth',
@@ -421,7 +422,7 @@ export function mountClothField(canvas, {
     if (visible) request();
     else { cancelAnimationFrame(raf); raf = 0; }
   }, {rootMargin: '0px'});
-  intersection.observe(canvas);
+  intersection.observe(visibilityElement);
   resize(); diagnostics();
 
   return {
