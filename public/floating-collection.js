@@ -45,6 +45,7 @@ export function mountFloatingCollection(root) {
   let visible = bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth;
   let destroyed = false, field = null, width = 0, height = 0, dpr = 1;
   let lastTime = null, activeMotion = !reduced.matches, lastFrame = null, paintReady = false;
+  let htmlDirty = true, lastPaintKey = null;
   let paints = 0, watchdog = 0, measuring = false, lastTrail = 0, lastDiagnostic = -1;
   let desiredMotion = !reduced.matches;
   let scrollPulses = 0, scrollTravel = 0, previousScroll = window.scrollY || 0, lastScrollWave = -Infinity;
@@ -89,8 +90,12 @@ export function mountFloatingCollection(root) {
   }
   function positionDOM() {
     for (const card of cards) {
-      const {x, y, angle} = card.pose;
-      card.element.style.transform = `translate(${x.toFixed(3)}px,${y.toFixed(3)}px) rotate(${angle.toFixed(5)}rad)`;
+      // Keep the glyph raster on the same physical pixel grid while floating.
+      // A changing fractional rotation/translation makes small type shimmer.
+      const x = Math.round(card.pose.x * dpr) / dpr;
+      const y = Math.round(card.pose.y * dpr) / dpr;
+      const transform = `translate3d(${x}px,${y}px,0)`;
+      if (card.element.style.transform !== transform) card.element.style.transform = transform;
     }
   }
   function restoreListStyle() {
@@ -118,7 +123,12 @@ export function mountFloatingCollection(root) {
     try { htmlCanvas.requestPaint(); armWatchdog(); }
     catch { fallback('request-paint-failed'); }
   }
+  function paintKey() {
+    const scaleX = htmlCanvas.width / width, scaleY = htmlCanvas.height / height;
+    return cards.map(({box, pose}) => `${Math.round((box.x + pose.x) * scaleX)},${Math.round((box.y + pose.y) * scaleY)}`).join(';');
+  }
   function invalidate() {
+    htmlDirty = true;
     // The section-wide background may still be visible when the list is not.
     if (destroyed || document.hidden) return;
     field?.invalidate();
@@ -131,14 +141,14 @@ export function mountFloatingCollection(root) {
     try {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, htmlCanvas.width, htmlCanvas.height);
+      const scaleX = htmlCanvas.width / width, scaleY = htmlCanvas.height / height;
       for (const {element, box, pose} of cards) {
         if (!box.width || !box.height) throw new Error('Missing card geometry.');
         context.save();
-        context.translate((box.x + box.width / 2 + pose.x) * dpr, (box.y + box.height / 2 + pose.y) * dpr);
-        context.rotate(pose.angle);
+        context.translate(Math.round((box.x + pose.x) * scaleX), Math.round((box.y + pose.y) * scaleY));
         // Explicit destination pixel sizes and 2D's default automatic geometry
         // synchronization keep native pointer targets and focus bounds aligned.
-        context.drawElementImage(element, -box.width * dpr / 2, -box.height * dpr / 2, box.width * dpr, box.height * dpr);
+        context.drawElementImage(element, 0, 0, box.width * scaleX, box.height * scaleY);
         context.restore();
       }
       if (!paints) {
@@ -146,22 +156,23 @@ export function mountFloatingCollection(root) {
         // A transparent text row needs a whole-row probe rather than the small
         // opaque image patch used by the normal cards. This runs only once.
         const first = cards[0];
-        const x = Math.round((first.box.x + (listPresentation ? 0 : first.box.width / 2) + first.pose.x) * dpr);
-        const y = Math.round((first.box.y + (listPresentation ? 0 : Math.min(50, first.box.height / 3)) + first.pose.y) * dpr);
+        const x = Math.round((first.box.x + (listPresentation ? 0 : first.box.width / 2) + first.pose.x) * scaleX);
+        const y = Math.round((first.box.y + (listPresentation ? 0 : Math.min(50, first.box.height / 3)) + first.pose.y) * scaleY);
         const left = clamp(x - (listPresentation ? 0 : 2), 0, htmlCanvas.width - 1);
         const top = clamp(y - (listPresentation ? 0 : 2), 0, htmlCanvas.height - 1);
-        const scanWidth = Math.min(htmlCanvas.width - left, listPresentation ? Math.max(1, Math.round(first.box.width * dpr)) : 4);
-        const scanHeight = Math.min(htmlCanvas.height - top, listPresentation ? Math.max(1, Math.round(first.box.height * dpr)) : 4);
+        const scanWidth = Math.min(htmlCanvas.width - left, listPresentation ? Math.max(1, Math.round(first.box.width * scaleX)) : 4);
+        const scanHeight = Math.min(htmlCanvas.height - top, listPresentation ? Math.max(1, Math.round(first.box.height * scaleY)) : 4);
         const pixels = context.getImageData(left, top, scanWidth, scanHeight).data;
         if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) throw new Error('Empty HTML paint.');
       }
+      htmlDirty = false; lastPaintKey = paintKey();
       paints++; cancelWatchdog(); diagnostics();
     } catch { fallback('paint-failed'); }
   }
   function measure() {
     if (destroyed || measuring) return;
     measuring = true;
-    const nextWidth = stage.clientWidth;
+    const nextWidth = stage.getBoundingClientRect().width;
     if (nextWidth > 0) {
       width = nextWidth;
       if (native) list.style.width = `${width}px`;
@@ -216,7 +227,7 @@ export function mountFloatingCollection(root) {
           + clamp((frame.projectedX[at] - frame.referenceX[at]) * .028, -.55, .55);
         const idleY = held ? 0 : Math.sin(card.time * .31 + card.phase * 1.4) * .9
           + clamp((frame.projectedY[at] - frame.referenceY[at]) * .03, -.6, .6);
-        let x = idleX, y = idleY, angle = held ? 0 : Math.sin(card.time * .19 + card.phase) * .0008;
+        let x = idleX, y = idleY;
         card.reactions = card.reactions.filter(reaction => frame.time - reaction.born < 4);
         for (const reaction of card.reactions) {
           const age = frame.time - reaction.born;
@@ -225,16 +236,14 @@ export function mountFloatingCollection(root) {
           const swell = Math.sin(age * 5.2) * envelope;
           x += swell * 6 * reaction.direction;
           y += Math.sin(age * 4.4) * envelope * 3;
-          angle += swell * .01 * reaction.direction;
         }
         y = clamp(y, -4, 4);
         const distance = Math.hypot(x, y), limit = distance > 6 ? 6 / distance : 1;
-        const angleLimit = Math.min(Math.PI / 360, 3 / Math.max(1, card.box.width));
         const blend = 1 - Math.exp(-delta * 9);
         card.pose = {
           x: card.pose.x + (x * limit - card.pose.x) * blend,
           y: card.pose.y + (y * limit - card.pose.y) * blend,
-          angle: card.pose.angle + (clamp(angle, -angleLimit, angleLimit) - card.pose.angle) * blend,
+          angle: 0,
         };
         continue;
       }
@@ -249,11 +258,14 @@ export function mountFloatingCollection(root) {
       card.pose = {
         x: Math.sin(card.time * .26 + card.phase) * 2.3 + card.waveX,
         y: Math.sin(card.time * .34 + card.phase * 1.4) * 2.6 + card.waveY,
-        angle: Math.sin(card.time * .2 + card.phase) * .0035,
+        angle: 0,
       };
     }
     reflection?.render(frame);
-    if (native) schedulePaint(); else positionDOM();
+    // Water continues at 30fps; unchanged text keeps its last painted pixels.
+    if (native) {
+      if (htmlDirty || lastPaintKey !== paintKey()) schedulePaint();
+    } else positionDOM();
     diagnostics();
   }
   function react(card, strength, source, direction = Math.sin(card.phase) >= 0 ? 1 : -1, delay = 0) {

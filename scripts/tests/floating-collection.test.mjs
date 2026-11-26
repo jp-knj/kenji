@@ -53,15 +53,18 @@ function fixture(options = {}) {
       return this.children.flatMap(child => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
     }
     querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
-    getBoundingClientRect() { return {x: 10, y: 100, left: 10, top: 100, right: 610, bottom: 460, width: 600, height: 360}; }
+    getBoundingClientRect() {
+      const width = config.width ?? 600;
+      return {x: 10, y: 100, left: 10, top: 100, right: 10 + width, bottom: 460, width, height: 360};
+    }
   }
   class Canvas extends Element {
     constructor(attrs = {}) {
       super('canvas', attrs); this.width = 300; this.height = 150;
-      this.calls = []; this.reads = []; this.dots = [];
+      this.calls = []; this.reads = []; this.dots = []; this.translations = []; this.rotations = []; this.clears = 0;
       this.context = {
         setTransform() {},
-        clearRect: () => { this.dots = []; },
+        clearRect: () => { this.dots = []; this.clears++; },
         beginPath() {}, moveTo() {},
         arc: (x, y, radius) => {
           if (this.attributes.has('data-journal-water')) this.dots.push({x, y, radius, alpha: this.context.globalAlpha});
@@ -73,7 +76,9 @@ function fixture(options = {}) {
         createLinearGradient() { return {addColorStop() {}}; },
         stroke: () => { if (config.surfaceFails && this.attributes.has('data-collection-reflection')) throw new Error('Surface draw failed'); },
         drawImage: (image, ...args) => { this.calls.push({image, args}); },
-        save() {}, restore() {}, translate() {}, rotate() {},
+        save() {}, restore() {},
+        translate: (x, y) => { this.translations.push([x, y]); },
+        rotate: angle => { this.rotations.push(angle); },
         getImageData: (x, y, width, height) => {
           this.reads.push({x, y, width, height});
           const hasPixels = config.pixels && (!config.textOnly || (width > 4 && height > 4));
@@ -106,10 +111,10 @@ function fixture(options = {}) {
   class Intersection extends Observer {}
   Object.assign(globalThis, {
     document, HTMLElement: Element, HTMLCanvasElement: Canvas,
-    window: {devicePixelRatio: 3, scrollY: 0, scrollBy() {}, addEventListener(name, handler, options) {
+    window: {devicePixelRatio: config.dpr ?? 3, scrollY: 0, scrollBy() {}, addEventListener(name, handler, options) {
       listeners.push({name, options}); windowEvents.addEventListener(name, handler, options);
     }},
-    devicePixelRatio: 3, innerWidth: 1000, innerHeight: 800,
+    devicePixelRatio: config.dpr ?? 3, innerWidth: 1000, innerHeight: 800,
     matchMedia: () => reduced, ResizeObserver: Observer, IntersectionObserver: Intersection,
     requestAnimationFrame: callback => { rafs.set(++rafId, callback); return rafId; },
     cancelAnimationFrame: id => rafs.delete(id),
@@ -235,11 +240,11 @@ test('native draws the original HTML cards at DPR 2 and obeys visibility and pau
   assert.deepEqual(canvas.calls[0].args.slice(2), [528, 660]);
   assert.equal(f.instance.getState().dpr, 2);
   f.step();
-  const atThirtyFps = f.instance.getState().paints;
+  const atThirtyFps = f.instance.getState().water.frames;
   f.step(16);
-  assert.equal(f.instance.getState().paints, atThirtyFps);
+  assert.equal(f.instance.getState().water.frames, atThirtyFps);
   f.step(18);
-  assert.ok(f.instance.getState().paints > atThirtyFps);
+  assert.ok(f.instance.getState().water.frames > atThirtyFps);
   const before = f.instance.getState();
   f.visible(false); f.resizeWater(640, 400); f.step(1000); f.step(1000);
   assert.equal(f.instance.getState().paints, before.paints);
@@ -345,7 +350,7 @@ test('list rows sway then settle while line-only water shares the same clock and
   const active = f.instance.getState();
   assert.ok(Math.hypot(active.positions[1].x, active.positions[1].y) > .5);
   assertListBounds(f);
-  assert.match(f.cards[1].style.transform, /^translate\(/);
+  assert.match(f.cards[1].style.transform, /^translate3d\(/);
   assert.equal(f.root.dataset.collectionLastInput, 'focus');
   assert.equal(active.surface.selected, 1); assert.equal(active.surface.active, true);
   assert.equal(f.root.dataset.collectionSurfaceSelection, 'item-1');
@@ -557,4 +562,69 @@ test('failed section decoration preserves the same focused link, readable list a
   assert.equal(f.document.activeElement, f.links[1]); assert.equal(f.list.parentElement, f.stage);
   assert.equal(f.links[1].getAttribute('href'), '/journal/item-1/');
   assert.equal(state.surface.failed, false); assert.equal(state.surface.ready, true);
+});
+
+test('native card text keeps a fixed orientation and pixel-aligned origins at fractional widths and DPR', () => {
+  for (const list of [false, true]) for (const dpr of [1, 1.25, 2]) {
+    const f = fixture({list, dpr, width: 600.35}); f.flushPaints();
+    const canvas = f.htmlCanvas();
+    assert.equal(canvas.width, Math.round(600.35 * dpr));
+    f.links[1].focus(); f.event(f.cards[1], 'focusin');
+    for (let i = 0; i < 90; i++) f.step();
+    assert.ok(canvas.translations.length >= f.cards.length);
+    assert.ok(canvas.translations.every(pair => pair.every(Number.isInteger)));
+    assert.equal(canvas.rotations.length, 0);
+    assert.ok(f.instance.getState().positions.every(pose => pose.angle === 0));
+    assert.equal(f.list.children[1].children[0], f.links[1]);
+    assert.equal(f.document.activeElement, f.links[1]);
+    f.instance.destroy();
+  }
+});
+
+test('DOM card text uses composited, pixel-aligned translations while water and card drift continue', () => {
+  for (const list of [false, true]) for (const dpr of [1, 1.25, 2]) {
+    const f = fixture({native: false, list, dpr});
+    const seen = new Set();
+    for (let i = 0; i < 90; i++) {
+      f.step();
+      for (const card of f.cards) {
+        const match = card.style.transform.match(/^translate3d\(([-\d.]+)px,([-\d.]+)px,0\)$/);
+        assert.ok(match);
+        assert.ok(Number.isInteger(Number(match[1]) * dpr));
+        assert.ok(Number.isInteger(Number(match[2]) * dpr));
+        seen.add(card.style.transform);
+      }
+    }
+    assert.ok(seen.size > 1); assert.ok(f.instance.getState().water.time > 0);
+    f.instance.setMotion(false); f.step();
+    const paused = f.cards.map(card => card.style.transform); f.step(1000);
+    assert.deepEqual(f.cards.map(card => card.style.transform), paused);
+    f.instance.destroy();
+  }
+});
+
+test('unchanged native text retains its pixels, while CSS, focus and image updates still repaint when paused', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.flushPaints();
+  f.instance.setMotion(false); f.step();
+  const canvas = f.htmlCanvas(), paints = f.instance.getState().paints, clears = canvas.clears;
+  // Resuming a held card leaves its snapped position unchanged. Water frames
+  // can advance without clearing and rasterizing the same text again.
+  f.event(f.cards[0], 'pointerenter', {pointerType: 'mouse', clientX: 140, clientY: 160});
+  f.event(f.cards[1], 'pointerenter', {pointerType: 'mouse', clientX: 420, clientY: 160});
+  f.instance.setMotion(true); f.step();
+  const heldPaints = f.instance.getState().paints, heldClears = canvas.clears;
+  for (let i = 0; i < 10; i++) f.step();
+  assert.equal(f.instance.getState().paints, heldPaints); assert.equal(canvas.clears, heldClears);
+  assert.ok(f.instance.getState().water.time > 0);
+  f.instance.setMotion(false); f.step();
+  let before = f.instance.getState().paints;
+  f.links[0].focus(); f.event(f.cards[0], 'focusin'); f.step();
+  assert.equal(f.instance.getState().paints, before + 1);
+  // A browser-originated style paint joins the next shared-clock frame.
+  before = f.instance.getState().paints; f.event(canvas, 'paint'); f.step();
+  assert.equal(f.instance.getState().paints, before + 1);
+  before = f.instance.getState().paints; f.event(f.links[0].querySelector('img'), 'load'); f.step();
+  assert.equal(f.instance.getState().paints, before + 1);
+  assert.equal(f.document.activeElement, f.links[0]);
+  assert.ok(heldPaints >= paints && heldClears >= clears);
 });
