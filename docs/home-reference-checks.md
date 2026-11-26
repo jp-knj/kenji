@@ -1,5 +1,7 @@
 # 水面カードの移植・検証記録
 
+後続のAbout統合と現在の検証範囲は [profile-checks.md](profile-checks.md) を参照。この文書は水面カード実装時点の履歴です。
+
 2026-11-26。ブランチ `feat/water-cards-reference`。
 
 ## 参照元と反映内容
