@@ -328,13 +328,14 @@ export function mountTextWaves() {
     };
     const surface = hero.getBoundingClientRect();
     const bottom = hero.querySelector('.hero-bottom').getBoundingClientRect();
-    const kicker = hero.querySelector('.hero-kicker').getBoundingClientRect();
+    const header = document.querySelector('.site-header')?.getBoundingClientRect();
+    const topEdge = surface.top + Math.max(0, header?.bottom ?? 0);
     const size = Math.min(1, Math.max(.45, parseFloat(getComputedStyle(heroHeading).fontSize) / 200));
     const gutter = Math.max(12, 20 * size);
     const limits = {
       minX: -Math.max(0, Math.min(40 * size, heroBounds.left - surface.left - gutter)),
       maxX: Math.max(0, Math.min(72 * size, surface.right - heroBounds.left - width - gutter)),
-      minY: -Math.max(0, Math.min(60 * size, heroBounds.top - kicker.bottom - scrollY - 24)),
+      minY: -Math.max(0, Math.min(60 * size, heroBounds.top - topEdge - scrollY - 24)),
       maxY: Math.max(0, Math.min(14 * size, bottom.top + scrollY - heroBounds.top - height - Math.max(14, 18 * size))),
     };
     heroDrift.setBounds(limits, size);
@@ -343,7 +344,7 @@ export function mountTextWaves() {
       area: {
         left: surface.left + gutter,
         right: surface.right - gutter,
-        top: kicker.bottom + scrollY + 24,
+        top: topEdge + scrollY + 24,
         bottom: bottom.top + scrollY - Math.max(14, 18 * size),
       },
       size,

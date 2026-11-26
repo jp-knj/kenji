@@ -52,7 +52,6 @@ function syncHeroMotion() {
   const motion = cloth.getState().motion;
   heroMotion.setAttribute('aria-pressed', String(motion));
   heroMotion.setAttribute('aria-label', motion ? '揺らぎを止める' : '揺らぎを再開する');
-  heroMotion.querySelector('span').textContent = motion ? 'Pause' : 'Play';
   hero.dataset.motion = motion ? 'on' : 'off';
   textWaves.setHeroMotion(motion);
 }
