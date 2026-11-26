@@ -1,0 +1,37 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  bodyClass: string;
+  styles: string[];
+  scripts?: string[];
+  heroImage?: boolean;
+  author?: boolean;
+  feed?: boolean;
+}
+const { title, description, bodyClass, styles, scripts = [], heroImage = false, author = true, feed = true } = Astro.props;
+---
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#e4eef3" />
+  {author && <meta name="author" content="Kenji" />}
+  <meta name="generator" content={Astro.generator} />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  {feed && <link rel="alternate" type="application/rss+xml" title="Kenji — Journal" href="/feed.xml" />}
+  <link rel="preload" href="/assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
+  {heroImage && <link rel="preload" href="/assets/water-clouds-hero.png" as="image" fetchpriority="high" />}
+  <!-- These run before first paint, preserving the saved font and native MPA transitions. -->
+  <script is:inline src="/typeface-choice.js"></script>
+  <script is:inline src="/view-transitions.js"></script>
+  {styles.map(href => <link rel="stylesheet" href={href} />)}
+  {scripts.map(src => <script is:inline type="module" src={src}></script>)}
+</head>
+<body class={bodyClass}>
+  <slot />
+</body>
+</html>

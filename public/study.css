@@ -1,0 +1,49 @@
+.form-study{
+  --study-blue:var(--blue,#2f5d75);
+  --study-paper:var(--paper,#f3f7f8);
+  --study-ink:var(--ink,#2b4e62);
+  --study-muted:var(--muted,#526f7f);
+  --study-mist:var(--mist,#e4eef3);
+  --study-rule:var(--line,#5b81972b);
+  --study-viewport-space:110px;
+  position:relative;
+  color:var(--study-ink);
+  background:var(--study-paper);
+  border-top:1px solid var(--study-rule);
+  border-bottom:1px solid var(--study-rule);
+  width:100%;
+}
+.form-study *{box-sizing:border-box}
+.form-study button{font:inherit;color:inherit}
+.fs-coordinates,.fs-caption,.fs-announcement{
+  font-family:var(--label,"Manrope","Noto Sans JP",sans-serif);
+}
+.fs-stage{
+  height:clamp(340px,39vw,500px);max-height:calc(100svh - var(--study-viewport-space) - 24px);position:relative;overflow:hidden;isolation:isolate;touch-action:pan-y;
+  background:linear-gradient(145deg,#edf4f7,var(--study-mist));
+}
+.fs-canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.fs-caption{
+  position:absolute;left:42px;bottom:31px;display:flex;gap:16px;align-items:baseline;
+  pointer-events:none;font-size:10px;line-height:1.5;
+}
+.fs-name{font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+.fs-note{color:var(--study-muted);letter-spacing:-.03em}
+.fs-coordinates{
+  position:absolute;right:42px;bottom:32px;display:flex;gap:25px;pointer-events:none;
+  font-size:9px;line-height:1.5;letter-spacing:.05em;
+}
+.fs-coordinates>span:first-child{opacity:.50}
+.form-study button:focus-visible{outline:2px solid var(--study-blue);outline-offset:-5px}
+.fs-announcement{position:absolute!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;margin:-1px!important;overflow:hidden!important;white-space:nowrap!important}
+@media(max-width:600px){
+  .form-study{--study-viewport-space:96px}
+  .fs-stage{height:360px}
+  .fs-caption{left:22px;bottom:33px;gap:0}
+  .fs-name{font-size:10px}
+  .fs-note{display:none}
+  .fs-coordinates{right:22px;bottom:34px;font-size:8px;gap:0}
+  .fs-coordinates>span:first-child{display:none}
+}
+@media(max-height:700px){.form-study{--study-viewport-space:90px}}
+@media(max-height:520px){.fs-stage{max-height:none}}

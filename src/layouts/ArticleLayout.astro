@@ -1,0 +1,14 @@
+---
+import { render } from 'astro:content';
+import ReadingLayout from './ReadingLayout.astro';
+import ArticleVisual from '../components/ArticleVisual.astro';
+import { dateLabel, entryPath, readMinutes, type PortfolioEntry } from '../lib/content';
+interface Props { entry: PortfolioEntry; }
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const { title, description, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
+const isJournal = entry.collection === 'journal';
+---
+<ReadingLayout title={title} description={description} active={entry.collection} pageClass={isJournal ? 'journal-page' : 'work-page'}>
+  <main class="reading-shell" id="main"><div class="article-topline"><a class="back-link" href={isJournal ? '/journal/' : '/#works'}><span aria-hidden="true">←</span>{isJournal ? 'すべての記事' : 'すべての制作・活動'}</a><span>{isJournal ? 'JOURNAL' : 'SELECTED WORK'}</span></div><article><header class="article-header"><p class="article-kicker">{category}</p><h1 class="article-title" data-vt-key={entryPath(entry)}>{title}</h1><p class="article-description">{description}</p><div class="article-meta"><time datetime={date}>{dateLabel(date)}</time><span>{readMinutes(entry)}分で読めます</span>{isJournal && <span>Kenji</span>}</div></header><ArticleVisual visual={visual} /><div class="article-layout"><div class="article-copy"><Content /></div><aside class="article-toc" aria-label="記事の目次"><p class="toc-heading">ON THIS PAGE</p><ol>{headings.filter(heading => heading.depth === 2).map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></aside></div><div class="article-end"><span>{isJournal ? '思考の続きを、ここに。' : 'つくったことから、次の関心へ。'}</span>{related && relatedTitle && <a class="related-link" href={related}><span><small>{relatedLabel || 'あわせて読む'}</small><strong>{relatedTitle}</strong></span><span aria-hidden="true">↗</span></a>}</div></article></main>
+</ReadingLayout>

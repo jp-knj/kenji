@@ -1,0 +1,45 @@
+/* Independent water and dot layers settle into the shared page palette. */
+.cloth-hero{height:100svh;min-height:820px;max-height:1180px;background:var(--paper);color:var(--blue);isolation:isolate}
+.hero-background{position:absolute;inset:0;z-index:0;overflow:hidden;background:#dcebf2;pointer-events:none;isolation:isolate}
+.hero-background img,.hero-background canvas{display:block;width:100%;height:100%;max-width:none;filter:saturate(.82) contrast(.94);mix-blend-mode:normal;opacity:.82}
+.hero-background img{object-fit:cover;object-position:50% 50%}
+.hero-background canvas{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+.hero-background.has-live-image img{visibility:hidden}
+.hero-background.has-live-image canvas{visibility:visible}
+.hero-background:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#f3f7f80a 0%,#f3f7f81f 42%,#f3f7f8b3 78%,#f3f7f8 100%)}
+.cloth-hero .hero-art{inset:0;z-index:1;overflow:hidden;touch-action:pan-y;cursor:crosshair}
+.cloth-hero .hero-art canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:1;mask-image:linear-gradient(180deg,#000c 0%,#000 14%,#000 63%,#000a 84%,#0008 100%);touch-action:pan-y}
+.cloth-hero .hero-content{padding-top:120px;padding-bottom:108px;pointer-events:none}
+.cloth-hero .hero-kicker{position:absolute;top:127px;left:var(--gutter);font-size:8px;letter-spacing:.14em;color:var(--muted);margin:0}
+.cloth-hero h1{width:fit-content;max-width:100%;align-self:flex-start;font-size:clamp(144px,20vw,280px);font-weight:500;line-height:.98;letter-spacing:-.06em;text-shadow:none}
+.cloth-hero h1:focus-visible{outline:1px solid #5b819780;outline-offset:12px}
+.cloth-hero .hero-bottom{margin-top:27px}
+.cloth-hero .hero-intro{font-size:16px;line-height:1.85;letter-spacing:.05em}
+.cloth-hero .hero-intro span{font-size:11px;letter-spacing:.04em}
+.cloth-hero .circle-arrow{border-color:#5b81976b}
+.cloth-hero .scroll-link:hover .circle-arrow{background:var(--blue);color:var(--paper)}
+.cloth-hero .hero-caption{align-items:center;bottom:16px;padding-top:10px;gap:24px;border-color:var(--line);color:var(--blue)}
+.cloth-hero .hero-gesture{color:var(--muted)}
+.cloth-hero .hero-figure{margin-left:auto;color:var(--muted)}
+.hero-motion{display:flex;gap:8px;align-items:center;justify-content:center;min-width:64px;min-height:44px;padding:8px 0 8px 12px;background:transparent;font:9px/1 var(--label);letter-spacing:.04em;white-space:nowrap}
+.hero-motion:hover span{text-decoration:underline;text-underline-offset:4px}
+.hero-motion svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.2}
+.hero-play-icon{display:none}
+.cloth-hero[data-motion='off'] .hero-pause-icon{display:none}
+.cloth-hero[data-motion='off'] .hero-play-icon{display:initial}
+@media(max-width:1000px){.cloth-hero{min-height:770px}.cloth-hero .hero-kicker{top:110px}.cloth-hero h1{font-size:clamp(128px,21vw,230px)}.cloth-hero .hero-content{padding-bottom:111px}.cloth-hero .hero-bottom{margin-top:26px}}
+@media(max-width:680px){
+  .cloth-hero{height:100svh;min-height:730px;max-height:1000px}
+  .hero-background img,.hero-background canvas{opacity:.78}
+  .cloth-hero .hero-kicker{top:101px;left:24px;font-size:6px;letter-spacing:.13em}
+  .cloth-hero .hero-content{padding:140px 24px 105px}
+  .cloth-hero h1{font-size:clamp(112px,34vw,176px);line-height:.98;white-space:nowrap;letter-spacing:-.06em}
+  .cloth-hero h1 em{display:inline;margin-left:0;line-height:inherit}
+  .cloth-hero .title-period{display:inline}
+  .cloth-hero .hero-bottom{margin-top:25px;gap:14px}
+  .cloth-hero .hero-intro{font-size:14px;line-height:1.85}
+  .cloth-hero .hero-intro span{font-size:10px}
+  .cloth-hero .hero-caption{left:24px;right:24px;gap:12px;font-size:7px;bottom:14px;padding-top:5px}
+  .cloth-hero .hero-figure{display:none}
+  .cloth-hero .hero-motion{margin-left:auto;font-size:8px;max-width:none;text-align:left;min-width:60px}
+}

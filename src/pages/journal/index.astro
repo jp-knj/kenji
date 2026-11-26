@@ -1,0 +1,8 @@
+---
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { getJournal, entryPath, dateLabel, readMinutes } from '../../lib/content';
+const entries = await getJournal();
+---
+<ReadingLayout title="Journal" description="つくる途中で、考えたこと。Kenjiの制作ノートと、日々の気づきをまとめる場所。" active="journal" pageClass="journal-list-page">
+  <main class="reading-shell" id="main"><header class="journal-header"><div><p class="article-kicker">THOUGHTS, IN PROGRESS</p><h1>Journal.</h1></div><div class="journal-intro"><p>つくる途中で、考えたこと。<br />まだ輪郭のない気づきも、ここに。</p><p>この場所をつくる記録から、<br />少しずつ書きためていきます。</p></div></header><section class="journal-index" aria-label="記事一覧">{entries.map(entry => <a class="journal-entry" href={entryPath(entry)}><div class="journal-entry-meta"><time datetime={entry.data.date}>{dateLabel(entry.data.date)}</time><span>{entry.data.category} / {readMinutes(entry)} MIN</span></div><div><h2 data-vt-key={entryPath(entry)}>{entry.data.title}</h2><p>{entry.data.description}</p></div><span class="journal-entry-arrow" aria-hidden="true">↗</span></a>)}</section><div class="journal-elsewhere"><p>ウェブの技術について書いた記事は、Zennにも。</p><a href="https://zenn.dev/ignorant_kenji" target="_blank" rel="noopener noreferrer">Zennの記事を読む ↗</a></div></main>
+</ReadingLayout>

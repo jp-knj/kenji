@@ -1,0 +1,6 @@
+---
+interface Props { visual: 'none' | 'layers' | 'orbit'; }
+const { visual } = Astro.props;
+---
+{visual === 'layers' && <figure class="article-visual visual-layers"><img src="/assets/water-field-layers.svg" alt="背景の面と、その上を漂う点群。二つの層が別々の方向に動くイメージ。" width="1000" height="500" fetchpriority="high" /><figcaption class="layer-caption"><span>ONE SCENE, TWO RHYTHMS</span><span>背景とドット。それぞれの流れを重ねる。</span></figcaption></figure>}
+{visual === 'orbit' && <figure class="article-visual visual-orbit" aria-label="AstroとRustをつなぐ二つの軌道のイメージ"><span class="orbit-line" aria-hidden="true"></span><span class="orbit-title">Astro × Rust</span><figcaption class="visual-caption">VUE FES JAPAN / 2026</figcaption></figure>}

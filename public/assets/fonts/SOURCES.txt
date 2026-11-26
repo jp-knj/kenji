@@ -1,0 +1,41 @@
+Active fonts for knj's profile site (2026-11-25)
+
+Manrope variable, normal, weight 200-800, version 4.505
+Repository: https://github.com/google/fonts/tree/main/ofl/manrope
+Pinned source: https://raw.githubusercontent.com/google/fonts/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf
+Source TTF: 164700 bytes
+Source SHA256: 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6
+Output: manrope-variable.woff2 (53892 bytes)
+Output SHA256: 30b83738add8c9edd9e3450b98036a9a8fb5668d0cbd4eb0ce5fe6761197f21f
+License: SIL Open Font License 1.1; OFL-Manrope.txt and FONTLOG-Manrope.txt included.
+The full variable font is converted from the official TTF to WOFF2.
+
+Noto Sans JP variable, normal, weight 100-900, version 2.004
+Repository: https://github.com/google/fonts/tree/main/ofl/notosansjp
+Pinned source: https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf
+Source TTF: 9589900 bytes
+Source SHA256: c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
+Output: noto-sans-jp-subset.woff2 (268264 bytes in this build)
+Output SHA256: 7fa1e4be6602469fac00220e418558dcc955e63281083ffb6c877a794c61e973
+License: SIL Open Font License 1.1; OFL-Noto-Sans-JP.txt included.
+Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'.
+This is a glyph subset of the official font, covering current dist/**/*.html
+and dist/**/*.js text, ordinary Latin punctuation, and Japanese kana.
+The full original Japanese TTF is not deployed. The subset retains the
+variable weight axis, layout features, naming, and copyright/license metadata.
+
+Rebuild after changing website text:
+  python -m pip install fonttools brotli
+  python scripts/subset-fonts.py
+
+The script downloads the pinned source versions into a temporary cache and
+checks their SHA256 hashes before creating WOFF2 files. The Japanese output
+size/checksum above describes this build and changes when its glyph set changes.
+No remote font requests are needed by the deployed site.
+
+Earlier direction: Cormorant Garamond variable fonts (unused by active CSS)
+Source: https://github.com/google/fonts/tree/main/ofl/cormorantgaramond
+Upstream: https://github.com/CatharsisFonts/Cormorant
+License: SIL Open Font License 1.1 (included)
+Downloaded from official Google Fonts repository.
+Font binaries converted losslessly from TTF to WOFF2 with fontTools.

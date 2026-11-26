@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+dist/
+.astro/
+.sites-runtime/
+.env
+.env.*
+.sites-local/
