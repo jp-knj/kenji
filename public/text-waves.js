@@ -181,12 +181,14 @@ export function mountTextWaves() {
   }
 
   function ripple(element, entrance = true) {
+    if (controller.signal.aborted) return;
     targets.add(element);
     element.classList.add('water-text');
     pendingPageHeadings.delete(element);
     if (active.has(element)) finish(element);
     if (reduced.matches || document.hidden) { finish(element, reduced.matches ? 'reduced' : 'settled'); return; }
     if (isPageHeading(element) && transitionBusy()) {
+      if (element.dataset.waveManual !== undefined) { finish(element); return; }
       deferPageHeading(element);
       return;
     }
@@ -261,7 +263,7 @@ export function mountTextWaves() {
   }
 
   document.querySelectorAll('h1,h2,.hero-intro,.reveal p:not(.eyebrow),.reveal .note-title,.reveal .process-name')
-    .forEach(element => { if (!element.closest('.process-body')) observe(element); });
+    .forEach(element => { if (!element.closest('.process-body') && element.dataset.waveManual === undefined) observe(element); });
 
   function isPageHeading(element) {
     return element.matches('h1,h2');
@@ -303,7 +305,10 @@ export function mountTextWaves() {
     if (transitionBusy(state)) {
       heroLastFrame = 0;
       heroLetters?.setMotion(false);
-      for (const element of [...active.keys()]) if (isPageHeading(element)) deferPageHeading(element);
+      for (const element of [...active.keys()]) if (isPageHeading(element)) {
+        if (element.dataset.waveManual !== undefined) finish(element);
+        else deferPageHeading(element);
+      }
     } else {
       // Includes initial/unsupported: a restored page may have no transition.
       flushPageHeadings();
@@ -315,7 +320,7 @@ export function mountTextWaves() {
     if (!event.persisted) return;
     // A BFCache restore need not cross an IntersectionObserver threshold.
     // Revisit page headings once, after any incoming transition has ended.
-    for (const element of targets) if (isPageHeading(element)) deferPageHeading(element);
+    for (const element of targets) if (isPageHeading(element) && element.dataset.waveManual === undefined) deferPageHeading(element);
     flushPageHeadings();
   }, {signal: controller.signal});
 
@@ -436,6 +441,16 @@ export function mountTextWaves() {
   }, {signal: controller.signal});
 
   return {
+    play(element) {
+      if (!element || !element.isConnected || controller.signal.aborted) return;
+      ripple(element);
+      activeObserver.observe(element);
+    },
+    stop(element) {
+      if (!element || controller.signal.aborted) return;
+      finish(element);
+      if (!hasWork()) { cancelAnimationFrame(raf); raf = 0; }
+    },
     setHeroMotion(enabled) {
       heroMotion = Boolean(enabled);
       if (!heroHeading) return;

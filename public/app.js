@@ -22,10 +22,20 @@ const floatingCollections = [...document.querySelectorAll('[data-floating-collec
   });
 let reflectionStudy;
 try {
-  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'));
+  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'), {
+    motion: globalMotion,
+    onStateChange: ({heading, motion}) => {
+      if (motion) textWaves?.play(heading);
+      else textWaves?.stop(heading);
+    },
+    onMotionChange: (enabled, {source, running}) => {
+      if (!running) textWaves?.stop(document.querySelector('[data-profile-heading]'));
+      if (source === 'local') chooseInteractions(enabled, true);
+    },
+  });
   reflectionStudy?.setMotion(globalMotion, true);
 }
-catch (error) { console.warn('Reflection study is using its still image.', error); }
+catch (error) { console.warn('Profile is using its HTML and static diagrams.', error); }
 
 const menu = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
@@ -45,7 +55,7 @@ addEventListener('resize',updateScroll,{passive:true}); updateScroll();
 const sectionObserver = new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){navigation.querySelectorAll('a').forEach(link=>{if(link.dataset.section===entry.target.id||link.hash===`#${entry.target.id}`)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});}
 },{rootMargin:'-15% 0px -65% 0px',threshold:0});
-document.querySelectorAll('#works,#journal,#about,#study').forEach(section=>sectionObserver.observe(section));
+document.querySelectorAll('#works,#journal,#about').forEach(section=>sectionObserver.observe(section));
 
 // One clock feeds separate idle fields for the dots and background image mesh.
 // Interactive waves are shared, with a softer response in the photograph.
