@@ -1,0 +1,204 @@
+/* One cloud reflection, with ordinary HTML above the water. */
+.reflection-study {
+  --reflection-ink: #2f5d75;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 800px;
+  margin: 24px 0 0;
+  overflow: hidden;
+  color: var(--reflection-ink);
+  background: #d9e8f3;
+}
+
+.reflection-stage,
+.reflection-image,
+.reflection-canvas,
+.reflection-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reflection-stage {
+  z-index: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.reflection-stage:focus-visible {
+  outline: 2px solid #f2f7fa;
+  outline-offset: -10px;
+  box-shadow: inset 0 0 0 12px #2f5d7540;
+}
+
+.reflection-image {
+  object-fit: cover;
+  object-position: center;
+}
+
+.reflection-canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reflection-study[data-reflection-ready='true'] .reflection-canvas {
+  opacity: 1;
+}
+
+.reflection-wash {
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 0% 0%, #f2f7fa66 0%, #f2f7fa00 58%),
+    linear-gradient(0deg, #f2f7fac4 0%, #f2f7fa40 12%, #f2f7fa00 28%);
+}
+
+.reflection-heading {
+  position: absolute;
+  z-index: 2;
+  top: clamp(52px, 7.5vh, 100px);
+  left: var(--gutter);
+  right: var(--gutter);
+  pointer-events: none;
+}
+
+.reflection-study #study-heading {
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--display);
+  font-size: clamp(70px, 8.5vw, 132px);
+  font-weight: 500;
+  line-height: .92;
+  letter-spacing: -.065em;
+  text-wrap: nowrap;
+}
+
+.reflection-bottom {
+  position: absolute;
+  z-index: 3;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: clamp(32px, 5.5vh, 72px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.reflection-thought {
+  font: 450 clamp(16px, 1.2vw, 19px)/1.9 var(--sans);
+  letter-spacing: .075em;
+}
+
+.reflection-hint {
+  margin-top: 7px;
+  color: var(--reflection-ink);
+  font: 400 11px/1.8 var(--sans);
+  letter-spacing: .045em;
+}
+
+.reflection-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-bottom: 1px solid #2f5d754d;
+  pointer-events: auto;
+}
+
+.reflection-study [hidden] {
+  display: none !important;
+}
+
+.reflection-motion {
+  position: relative;
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  min-height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--reflection-ink);
+  font: 450 12px/1 var(--sans);
+  letter-spacing: .06em;
+  touch-action: manipulation;
+}
+
+.reflection-motion:hover {
+  background: #f2f7fa66;
+}
+
+.reflection-study button:focus-visible {
+  outline: 2px solid var(--reflection-ink);
+  outline-offset: -4px;
+  background: #f2f7fab3;
+}
+
+.reflection-motion-play,
+.reflection-study[data-reflection-motion='off'] .reflection-motion-pause {
+  display: none;
+}
+
+.reflection-study[data-reflection-motion='off'] .reflection-motion-play {
+  display: block;
+}
+
+@media (min-width: 1600px) {
+  .reflection-heading,
+  .reflection-bottom {
+    left: max(var(--gutter), calc((100% - 1440px) / 2));
+    right: max(var(--gutter), calc((100% - 1440px) / 2));
+  }
+}
+
+@media (max-width: 767px) {
+  .reflection-study {
+    height: 95svh;
+    min-height: 700px;
+    margin-top: 12px;
+  }
+
+  .reflection-heading {
+    top: 44px;
+  }
+
+  .reflection-study #study-heading {
+    font-size: clamp(56px, 11.5vw, 86px);
+  }
+
+  .reflection-wash {
+    background:
+      linear-gradient(180deg, #f2f7fa80 0%, #f2f7fa26 22%, #f2f7fa00 38%),
+      linear-gradient(0deg, #f2f7fad9 0%, #f2f7fa59 18%, #f2f7fa00 34%);
+  }
+
+  .reflection-bottom {
+    bottom: 28px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .reflection-controls {
+    padding-inline: 0;
+  }
+
+  .reflection-thought {
+    font-size: 15px;
+  }
+
+  .reflection-hint {
+    margin-top: 4px;
+    font-size: 10px;
+  }
+}

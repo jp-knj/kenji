@@ -1,12 +1,31 @@
-import { mountStudy } from './study.js';
+import { mountReflectionStudy } from './reflection-study.js';
+import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
 import { mountTextWaves } from './text-waves.js';
+import { readInteractionChoice, rememberInteractionChoice, mountInteractionNotice } from './interaction-notice.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 root.classList.add('js');
-const textWaves = mountTextWaves();
+let interactionChoice = readInteractionChoice();
+let globalMotion = interactionChoice === 'on' && !reducedMotion.matches;
+let explicitHeroMotion = false, textWaves = null;
+const floatingCollections = [...document.querySelectorAll('[data-floating-collection]')]
+  .flatMap(collection => {
+    try {
+      const instance = mountFloatingCollection(collection);
+      instance.setMotion(globalMotion, true);
+      return [instance];
+    }
+    catch (error) { console.warn('Floating collection is using its HTML list.', error); return []; }
+  });
+let reflectionStudy;
+try {
+  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'));
+  reflectionStudy?.setMotion(globalMotion, true);
+}
+catch (error) { console.warn('Reflection study is using its still image.', error); }
 
 const menu = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
@@ -34,33 +53,56 @@ document.querySelectorAll('#works,#journal,#about,#study').forEach(section=>sect
 const hero = document.querySelector('.hero');
 const heroCanvas = document.querySelector('#hero-cloth');
 const heroMotion = document.querySelector('#hero-motion');
+const heroHeading = document.querySelector('#hero-heading');
 const heroImage = document.querySelector('#hero-background-image');
-const imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
-  sourceElement: heroCanvas,
-});
-const cloth = mountClothField(heroCanvas, {
-  interactionElement: hero,
-  color: '#6288a3',
-  density: 76,
-  coverage: 'hero',
-  getAppearance: frame => imageSurface.getDotAppearance(frame),
-  onFrame: frame => imageSurface.render(frame),
-});
-heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.redraw(); }, {once: true});
-if (heroImage.complete && heroImage.naturalWidth) cloth.redraw();
+let imageSurface, cloth;
+try {
+  imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
+    sourceElement: heroCanvas,
+  });
+  cloth = mountClothField(heroCanvas, {
+    interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero',
+    getAppearance: frame => imageSurface.getDotAppearance(frame),
+    onFrame: frame => imageSurface.render(frame),
+  });
+  cloth.setMotion(globalMotion, true);
+  heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.invalidate(); }, {once: true});
+  if (heroImage.complete && heroImage.naturalWidth) cloth.invalidate();
+} catch (error) {
+  imageSurface?.destroy();
+  console.warn('Hero is using its still image.', error);
+}
 function syncHeroMotion() {
-  const motion = cloth.getState().motion;
+  const motion = globalMotion;
+  // The page owns the preference, so a media-query callback cannot enable a
+  // surface while the visitor is still deciding or has chosen a quiet visit.
+  cloth?.setMotion(motion, true);
   heroMotion.setAttribute('aria-pressed', String(motion));
   heroMotion.setAttribute('aria-label', motion ? '揺らぎを止める' : '揺らぎを再開する');
-  heroMotion.querySelector('span').textContent = motion ? 'Pause' : 'Play';
+  heroMotion.hidden = false;
   hero.dataset.motion = motion ? 'on' : 'off';
-  textWaves.setHeroMotion(motion);
+  root.dataset.interactions = interactionChoice ?? 'pending';
+  heroHeading?.setAttribute('tabindex', motion ? '0' : '-1');
+  if (motion) heroHeading?.setAttribute('aria-describedby', 'hero-letter-help');
+  else heroHeading?.removeAttribute('aria-describedby');
+  if (motion && !textWaves) textWaves = mountTextWaves();
+  textWaves?.setHeroMotion(motion);
+  for (const collection of floatingCollections) collection.setMotion(motion, true);
+  reflectionStudy?.setMotion(motion, true);
+}
+function chooseInteractions(enabled, explicit = false) {
+  interactionChoice = enabled ? 'on' : 'off';
+  rememberInteractionChoice(enabled);
+  explicitHeroMotion = explicit;
+  globalMotion = Boolean(enabled && (explicit || !reducedMotion.matches));
+  syncHeroMotion();
 }
 heroMotion.addEventListener('click', () => {
-  cloth.setMotion(!cloth.getState().motion);
+  chooseInteractions(!globalMotion, true);
+});
+reducedMotion.addEventListener('change', () => {
+  if (!explicitHeroMotion) globalMotion = interactionChoice === 'on' && !reducedMotion.matches;
   syncHeroMotion();
 });
-heroCanvas.addEventListener('clothmotionchange', syncHeroMotion);
-reducedMotion.addEventListener('change', () => requestAnimationFrame(syncHeroMotion));
 syncHeroMotion();
-mountStudy(document.querySelector('#form-study'));
+if (interactionChoice === null) mountInteractionNotice({onChoose: enabled => chooseInteractions(enabled)});

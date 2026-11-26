@@ -1,0 +1,8 @@
+---
+import { profiles } from '../../data/profiles';
+---
+<nav class="social-links" aria-label="プロフィール">
+  {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={profile.name} title={profile.name}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`/assets/brands/${profile.icon}.svg#brand`} /></svg>
+  </a>)}
+</nav>

@@ -2,4 +2,4 @@
 import { getJournal, entryPath, dateLabel } from '../lib/content';
 const entries = (await getJournal()).slice(0, 3);
 ---
-{entries.map(entry => <a class="journal-entry" href={entryPath(entry)}><div class="entry-meta"><time datetime={entry.data.date}>{dateLabel(entry.data.date)}</time><span>{entry.data.category}</span></div><h3 data-vt-key={entryPath(entry)}>{entry.data.title}</h3><p>{entry.data.description}</p><span class="row-arrow" aria-hidden="true">↗</span></a>)}
+{entries.map(entry => <a class="journal-entry" href={entryPath(entry)}><div class="entry-meta"><time datetime={entry.data.date}>{dateLabel(entry.data.date)}</time></div><h3 data-vt-key={entryPath(entry)}>{entry.data.title}</h3><p>{entry.data.description}</p><span class="row-arrow" aria-hidden="true">↗</span></a>)}

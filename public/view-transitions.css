@@ -1,14 +1,13 @@
-/* Native, same-origin document navigation; ordinary links remain ordinary links. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
+/* Every page uses this one root reveal and content lift. The head controller opts in only
+   after the visitor enables interactions and when reduced motion allows it. */
+@view-transition { navigation: none; }
 
 :root {
   --page-transition-duration: 650ms;
   --page-transition-ease: cubic-bezier(.22, .7, .18, 1);
 }
 
-/* Tight title bounds let the shared snapshot scale without stretching its type. */
+/* Keep the existing title layout, without a separate title/brand morph. */
 [data-vt-key] { width: fit-content; max-width: 100%; }
 
 ::view-transition-group(root) { animation: none; }
@@ -22,56 +21,14 @@
 ::view-transition-old(root) { z-index: 0; }
 ::view-transition-new(root) {
   z-index: 1;
+  transform-origin: 50% 50%;
   animation: water-page-reveal var(--page-transition-duration) var(--page-transition-ease) both;
 }
 
-/* Returning to a collection, or traversing history backwards, reverses the tide. */
-html[data-vt-direction="backwards"]::view-transition-new(root) {
-  z-index: 0;
-  animation: none;
-}
-html[data-vt-direction="backwards"]::view-transition-old(root) {
-  z-index: 1;
-  animation: water-page-recede var(--page-transition-duration) var(--page-transition-ease) both;
-}
-
 @keyframes water-page-reveal {
-  from { clip-path: ellipse(120% 0% at 50% 105%); }
-  to { clip-path: ellipse(120% 155% at 50% 105%); }
+  from { clip-path: ellipse(120% 0% at 50% 105%); transform:translate3d(0,18px,0) scale(.97); }
+  to { clip-path: ellipse(120% 155% at 50% 105%); transform:translate3d(0,0,0) scale(1); }
 }
-@keyframes water-page-recede {
-  from { clip-path: ellipse(120% 155% at 50% 105%); }
-  to { clip-path: ellipse(120% 0% at 50% 105%); }
-}
-
-/* Geometry moves; the letters themselves stay opaque throughout. */
-::view-transition-group(entry-title),
-::view-transition-group(site-brand) {
-  animation-duration: var(--page-transition-duration);
-  animation-timing-function: var(--page-transition-ease);
-  animation-fill-mode: both;
-}
-::view-transition-group(entry-title) { z-index: 2; }
-::view-transition-group(site-brand) { z-index: 3; }
-::view-transition-image-pair(entry-title),
-::view-transition-image-pair(site-brand) { isolation: isolate; }
-::view-transition-old(entry-title),
-::view-transition-old(site-brand) {
-  animation: none;
-  opacity: 0;
-  mix-blend-mode: normal;
-}
-::view-transition-new(entry-title),
-::view-transition-new(site-brand) {
-  animation: none;
-  opacity: 1;
-  mix-blend-mode: normal;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: left top;
-}
-
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   ::view-transition-group(*),

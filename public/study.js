@@ -4,7 +4,6 @@ import {mountStudyControls} from './study-links.js';
 let studyInstance = 0;
 const SHAPES = ['sphere', 'drape', 'orbit'];
 const NAMES = {sphere: 'Sphere', drape: 'Drape', orbit: 'Orbit'};
-const NOTES = {sphere: 'A surface, held in balance.', drape: 'Touch to set a wave in motion.', orbit: 'A continuous line of thought.'};
 const TAU = Math.PI * 2;
 const RIPPLE_LIFETIME = 4.2;
 const MAX_RIPPLES = 6;
@@ -57,8 +56,6 @@ export function mountStudy(root) {
   root.innerHTML = `
     <div class="fs-stage" role="group" id="${id}-panel" aria-label="インタラクティブな形">
       <canvas class="fs-canvas" aria-hidden="true"></canvas>
-      <div class="fs-caption" aria-hidden="true"><span class="fs-name">Sphere</span><span class="fs-note">${NOTES.sphere}</span></div>
-      <div class="fs-coordinates" aria-hidden="true"><span>X / Y / Z</span><span class="fs-point-count"></span></div>
     </div>
     <p class="fs-announcement" aria-live="polite" aria-atomic="true"></p>`;
 
@@ -66,9 +63,6 @@ export function mountStudy(root) {
   const ctx = canvas.getContext('2d', {alpha: true});
   const stage = root.querySelector('.fs-stage');
   const floatingControls = mountStudyControls(stage, {onSelect: choose});
-  const shapeLabel = root.querySelector('.fs-name');
-  const noteLabel = root.querySelector('.fs-note');
-  const countLabel = root.querySelector('.fs-point-count');
   const announcement = root.querySelector('.fs-announcement');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const density = 60;
@@ -107,7 +101,6 @@ export function mountStudy(root) {
     }
     from.set(positions);
     morph = 1;
-    countLabel.textContent = `${count.toLocaleString()} DOTS`;
   }
   function canDraw() { return !destroyed && visible && !document.hidden; }
   function request() { if (!raf && canDraw()) raf = requestAnimationFrame(frame); }
@@ -154,8 +147,6 @@ export function mountStudy(root) {
   function syncLabels(next, announce = true) {
     if (next === shape && root.dataset.form === next) return;
     shape = next;
-    shapeLabel.textContent = NAMES[shape];
-    noteLabel.textContent = NOTES[shape];
     root.dataset.form = shape;
     floatingControls.setSelected(shape);
     if (announce) updateAnnouncement();
