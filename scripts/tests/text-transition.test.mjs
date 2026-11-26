@@ -90,7 +90,7 @@ test('Hero lettering holds its current position during navigation and resumes af
   assert.deepEqual(f.drift.state, current); assert.equal(f.letterMotion.at(-1), false);
 });
 
-test('manual profile heading only plays on request and never replays on viewport or BFCache restore', async () => {
+test('manual headings only play on request and never replay on viewport or BFCache restore', async () => {
   const f = await fixture({manual: true}), heading = f.headings[1];
   f.enter(); f.state('complete'); assert.equal(heading.dataset.waveState, undefined);
   f.instance.play(heading); assert.equal(heading.dataset.waveState, 'rippling'); assert.equal(heading.dataset.waveDuration, '2000');

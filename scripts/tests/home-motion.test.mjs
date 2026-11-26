@@ -97,13 +97,11 @@ test('Hero pause and resume reach both collections, the reflection, and Hero tex
   f.button.dispatchEvent(new Event('click')); f.assertMotion(true);
 });
 
-test('profile callbacks use the existing heading effect and local motion updates every surface', async () => {
+test('profile heading has no switching effect and local motion updates every surface', async () => {
   const f = await fixture();
-  const heading = {};
-  f.reflection.options.onStateChange({heading, motion: true}); assert.deepEqual(f.plays, [heading]);
-  f.reflection.options.onStateChange({heading, motion: false}); assert.equal(f.stops.at(-1), heading);
-  const stops = f.stops.length;
-  f.reflection.options.onMotionChange(true, {source: 'lifecycle', running: false}); assert.equal(f.stops.length, stops+1);
+  assert.equal(f.reflection.options.onStateChange, undefined);
+  f.reflection.options.onMotionChange(true, {source: 'lifecycle', running: false});
+  assert.equal(f.plays.length, 0); assert.equal(f.stops.length, 0);
   f.reflection.options.onMotionChange(false, {source: 'local', running: false}); f.assertMotion(false);
   assert.deepEqual(f.savedChoices, ['off']);
   f.reflection.options.onMotionChange(true, {source: 'local', running: true}); f.assertMotion(true);

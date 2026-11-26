@@ -24,12 +24,7 @@ let reflectionStudy;
 try {
   reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'), {
     motion: globalMotion,
-    onStateChange: ({heading, motion}) => {
-      if (motion) textWaves?.play(heading);
-      else textWaves?.stop(heading);
-    },
-    onMotionChange: (enabled, {source, running}) => {
-      if (!running) textWaves?.stop(document.querySelector('[data-profile-heading]'));
+    onMotionChange: (enabled, {source}) => {
       if (source === 'local') chooseInteractions(enabled, true);
     },
   });

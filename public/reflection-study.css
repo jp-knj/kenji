@@ -11,7 +11,6 @@
   font-size: clamp(56px, 7vw, 96px);
   line-height: .98;
   letter-spacing: -.055em;
-  transform-origin: 10% 50%;
 }
 .profile-visual { position: relative; margin-top: 24px; scroll-margin-top: 120px; }
 .profile-entrances { position: relative; height: 100px; }

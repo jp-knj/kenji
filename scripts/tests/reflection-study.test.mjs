@@ -64,7 +64,7 @@ function fixture(config = {}) {
   const visible = value => observers.filter(observer => observer instanceof Intersection).forEach(observer => observer.callback([{isIntersecting: value}]));
   const resize = (width, height = 360) => { rect = {...rect, width, height, right: rect.left + width, bottom: rect.top + height}; observers.filter(observer => !(observer instanceof Intersection)).forEach(observer => observer.callback([])); };
   const transition = state => { document.documentElement.dataset.vtState = state; event(window, 'siteviewtransitionstatechange', {detail: {state}}); };
-  return {instance, root, buttons, panels, figures, canvas, entrances, status, motionButton, motionLabel, context,
+  return {instance, root, buttons, panels, figures, canvas, entrances, heading, status, motionButton, motionLabel, context,
     callbacks, observers, changes, motionChanges, document, window, reduced, event, step, visible, resize, transition};
 }
 
@@ -120,6 +120,30 @@ test('entrances drift within 2px/4px and freeze independently during mouse hover
   assert.notDeepEqual(f.buttons.slice(0,2).map(button => button.style.transform), held);
 });
 
+test('heading floats continuously without refraction or restarting on selection, and obeys motion preferences', t => {
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step();
+  const initial = f.heading.style.transform;
+  for (let i=0;i<180;i++) f.step();
+  assert.notEqual(f.heading.style.transform, initial);
+  const beforeSwitch = f.heading.style.transform;
+  f.event(f.buttons[1], 'click'); assert.equal(f.heading.style.transform, beforeSwitch);
+  f.step(); assert.notEqual(f.heading.style.transform, initial);
+  assert.ok(f.instance.getState().time > 6);
+  for (let i=0;i<540;i++) {
+    f.step();
+    const [x,y] = f.heading.style.transform.match(/-?\d+\.\d+/g).map(Number);
+    assert.ok(Math.abs(x)<=3 && Math.abs(y)<=5);
+    assert.doesNotMatch(f.heading.style.transform, /rotate|scale|skew/);
+    assert.equal(f.heading.style.filter, undefined);
+  }
+  f.instance.setMotion(false); f.step(); const paused=f.heading.style.transform;
+  f.event(f.buttons[2], 'click'); f.step(); f.step(1000);
+  assert.equal(f.heading.style.transform, paused);
+  f.instance.setMotion(true); f.step(); f.step(); assert.notEqual(f.heading.style.transform, paused);
+  f.reduced.matches=true; f.event(f.reduced,'change'); f.step(); const reduced=f.heading.style.transform;
+  f.instance.setMotion(true); f.step(); f.step(1000); assert.equal(f.heading.style.transform,reduced);
+});
+
 test('motion off switches immediately; OS reduced motion overrides even explicit enable', t => {
   const f = fixture(); t.after(() => f.instance.destroy()); f.step();
   f.event(f.motionButton, 'click'); assert.equal(f.motionChanges.at(-1).source, 'local');
@@ -144,8 +168,9 @@ test('offscreen, tab hiding, transitions and BFCache freeze time; restore remeas
     [() => f.event(f.window,'pagehide',{persisted:true}), () => f.event(f.window,'pageshow',{persisted:true})],
   ];
   for (const [stop,resume] of gates) {
-    stop(); const held=f.instance.getState(); f.step(1000);
+    stop(); const held=f.instance.getState(), heading=f.heading.style.transform; f.step(1000);
     assert.equal(f.instance.getState().time,held.time); assert.equal(f.instance.getState().frames,held.frames); assert.equal(f.callbacks.size,0);
+    assert.equal(f.heading.style.transform,heading);
     resume(); f.step(); f.step(); assert.ok(f.instance.getState().frames>held.frames); assert.equal(f.instance.getState().selected,'city');
   }
   for (const width of [320,390,768,1440]) { f.resize(width); f.step(); assert.equal(f.instance.getState().width,width); }
@@ -181,6 +206,7 @@ test('destroy cancels callbacks, restores baseline HTML and cannot restart from 
   assert.equal(f.instance.getState().selected,'letters'); assert.equal(f.entrances.hidden,true);
   assert.ok(f.panels.every(panel=>!panel.hidden)); assert.ok(f.figures.every(figure=>!figure.hidden));
   assert.ok(f.observers.every(observer=>!observer.targets.length));
+  assert.equal(f.heading.style.transform,'');
 });
 
 test('three language silhouettes have independent regions at both responsive layouts', () => {

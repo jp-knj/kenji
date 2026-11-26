@@ -1,4 +1,4 @@
-/** Profile enhancement: one 30fps clock for the same 1,600 points and three entrances. */
+/** One 30fps clock for 1,600 points, three entrances and the floating heading. */
 import { createProfileTargets, languageLayout, POINT_COUNT, rand } from './profile-shapes.js';
 const FRAME_INTERVAL = 1000 / 30;
 const TAU = Math.PI * 2;
@@ -9,11 +9,12 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   const canvas = root.querySelector('[data-reflection-canvas]');
   const surface = root.querySelector('[data-reflection-interaction]');
   const entrances = root.querySelector('[data-profile-entrances]');
-  const visibilityTarget = entrances?.parentElement ?? surface;
+  const visibilityTarget = root;
   const buttons = [...root.querySelectorAll('[data-profile-shape]')];
   const panels = [...root.querySelectorAll('[data-profile-panel]')];
   const figures = [...root.querySelectorAll('[data-profile-figure]')];
   const heading = root.querySelector('[data-profile-heading]');
+  const headingTransform = heading?.style.transform || '';
   const motionButton = root.querySelector('[data-reflection-motion]');
   const motionLabel = root.querySelector('[data-reflection-motion-label]');
   const status = root.querySelector('[data-reflection-status]');
@@ -117,6 +118,11 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   function paint() {
     if (!targets) return;
     paintLeaves();
+    if (heading) {
+      const x = Math.sin(time / 14 * TAU) * 3, y = Math.sin(time / 18 * TAU) * 5;
+      const prefix = headingTransform && headingTransform !== 'none' ? `${headingTransform} ` : '';
+      heading.style.transform = `${prefix}translate3d(${x.toFixed(3)}px, ${y.toFixed(3)}px, 0)`;
+    }
     const eased = smooth(morph), loosen = Math.sin(morph * Math.PI) * .10;
     const target = targets[selected], layouts = languageLayout(width);
     if (context) {
@@ -247,6 +253,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     entrances.hidden = true; if (motionButton) motionButton.hidden = true;
     panels.forEach(panel => { panel.hidden = false; }); figures.forEach(figure => { figure.hidden = false; });
     leaves.forEach(leaf => { leaf.button.style.transform = ''; });
+    if (heading) heading.style.transform = headingTransform;
     if (status) status.textContent = '';
   }
   return {
