@@ -28,7 +28,7 @@ class Page(HTMLParser):
 
 pages={path:Page(path) for path in DIST.rglob('*.html')}
 home=pages[DIST/'index.html']
-assert home.sections==['top','about','works','journal'], home.sections
+assert home.sections==['top','works','about','journal'], home.sections
 assert {'Lookingcloser.', 'A city,reflected.', 'In otherwords.'} <= set(home.headings)
 assert len(home.panels)==3
 assert all('hidden' not in attrs for attrs in home.panels), 'No-JS states must all be readable'
