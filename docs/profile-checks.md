@@ -8,7 +8,7 @@
 承認済み計画と `kenji-profile-handoff-20261126.zip` の3原稿・点描を使用。
 ZIPの即時実行スクリプトやGoogle Fontsの読み込みは追加していません。
 
-- Hero → About → Works → Journal → Closing。ヘッダーはAboutへ統合し、`#about` と内部の `#study` を維持。
+- Hero → About → Works → Journal → Closing。追加の希望に合わせ、共通ヘッダーのリンクはKenjiとJournalへ整理。スマートフォンもJournalを直接表示し、開閉メニューを削除。`#about` と内部の `#study` を維持。
 - 3原稿と図の意味を初期HTMLに含め、JavaScriptなしでは全状態を読める構成。
 - 通常のHTMLボタンを非対称に配置。44px以上の操作領域、下線、`aria-pressed`、Tab・逆Tab・循環する左右矢印に対応。タッチのホバーとスクロールでは切り替えない。
 - 表示エリアを画面幅いっぱい・高さ約700〜960pxへ拡大し、見出しを点描の前面に重ねる。従来の約3倍の表示面積を目安とし、本文は表示エリアの下に配置。スマートフォンでは塔・木々・池を縦向きの構図に再配置。
@@ -31,9 +31,10 @@ ZIPの即時実行スクリプトやGoogle Fontsの読み込みは追加して�
 | `mise exec -- pnpm check` | エラー0・警告0。既存のヒント2件 |
 | `mise exec -- pnpm build` | HTML 7ページとRSS生成 |
 | `mise exec -- node --experimental-vm-modules --test scripts/tests/*.test.mjs` | 55件成功 |
-| `python3 scripts/verify-profile-build.py` | 全7ページ・185件のローカル参照、セクション順、初期HTMLの3本文と図の意味、既存アンカー、Heroのみの雲画像を確認 |
+| `python3 scripts/verify-profile-build.py` | 全7ページ・173件のローカル参照、セクション順、初期HTMLの3本文と図の意味、既存アンカー、Heroのみの雲画像を確認 |
 | ローカルフォントの文字収録 | 新原稿を含む日本語文字の収録を確認 |
 | `git diff --check` / 変更JSの構文確認 | 問題なし |
+| ヘッダー整理 | 共通ヘッダーを使う6ページの生成HTMLでKenji・Journalだけになっていることを確認。check・build・55テスト成功。スマートフォンの最終目視は未実施 |
 | ローカルプレビュー | `http://127.0.0.1:4322/` がHTTP 200を返すことを確認 |
 | SVG静止図 | 暮らしの3構図とことばの2構図を生成し、Canvasと位置が一致することを自動検証。ことばのSVGファイルに含まれる4,800点を直接読んで比較 |
 | ネイティブChrome（構図統合前） | 拡大したビルドを再読み込みして320・390・768・1440px幅を確認。大きな塔・池と見出しの配置、390pxでの当時の縦3段とラベル、320pxでの本文の折り返し、入口のクリック切り替えを目視確認 |

@@ -32,15 +32,7 @@ try {
 }
 catch (error) { console.warn('Profile is using its HTML and static diagrams.', error); }
 
-const menu = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
-function closeMenu() { menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','メニューを開く'); navigation.classList.remove('is-open'); }
-menu.addEventListener('click', () => {
-  const open = menu.getAttribute('aria-expanded') !== 'true';
-  menu.setAttribute('aria-expanded',String(open)); menu.setAttribute('aria-label',open?'メニューを閉じる':'メニューを開く'); navigation.classList.toggle('is-open',open);
-});
-navigation.querySelectorAll('a').forEach(link => link.addEventListener('click',closeMenu));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}});
 
 const progress = document.querySelector('.reading-progress');
 let scrollFrame = 0;
