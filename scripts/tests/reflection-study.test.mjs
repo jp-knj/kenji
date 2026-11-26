@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setMaxListeners} from 'node:events';
 import {mountReflectionStudy} from '../../public/reflection-study.js';
-import {createProfileTargets, cityLayout, languageLayout} from '../../public/profile-shapes.js';
+import {createProfileTargets, cityLayout, languageLayout, POINT_COUNT, LANGUAGE_POINT_COUNT} from '../../public/profile-shapes.js';
 setMaxListeners(0);
 
 function fixture(config = {}) {
@@ -88,9 +88,9 @@ test('three entry methods share one selection; only keyboard and click changes a
   assert.deepEqual(f.figures.map(figure => figure.hidden), [true, false, true]);
 });
 
-test('the same 1600 points morph for 1.8 seconds; one clock caps paints at 30fps and DPR at 2', t => {
+test('the same 4800 points morph for 1.8 seconds; one clock caps paints at 30fps and DPR at 2', t => {
   const f = fixture(); t.after(() => f.instance.destroy()); f.step();
-  assert.equal(f.instance.getState().dpr, 2); assert.equal(f.instance.getState().points, 1600);
+  assert.equal(f.instance.getState().dpr, 2); assert.equal(f.instance.getState().points, 4800);
   f.event(f.buttons[1], 'click'); assert.equal(f.instance.getState().morph, 0);
   const frames = f.instance.getState().frames; f.step(16); assert.equal(f.instance.getState().frames, frames);
   f.step(18); assert.equal(f.instance.getState().frames, frames+1);
@@ -252,10 +252,10 @@ test('destroy cancels callbacks, restores baseline HTML and cannot restart from 
 test('three language silhouettes have independent regions at both responsive layouts', () => {
   for (const width of [272,320,390,520,521,768,1040,1440]) {
     const targets=createProfileTargets(width,360), layouts=languageLayout(width);
-    for (const points of Object.values(targets)) { assert.equal(points.length,4800); assert.ok([...points].every(Number.isFinite)); }
+    for (const points of Object.values(targets)) { assert.equal(points.length,POINT_COUNT*3); assert.ok([...points].every(Number.isFinite)); }
     const language=targets.language;
-    for (let i=0;i<1600;i++) {
-      const group=i<533?0:i<1066?1:2, center=layouts[group];
+    for (let i=0;i<POINT_COUNT;i++) {
+      const group=Math.floor(i/LANGUAGE_POINT_COUNT), center=layouts[group];
       const dx=Math.abs(language[i*3]-center.x)*width, dy=Math.abs(language[i*3+1]-center.y)*360;
       assert.ok(dx<center.size*.5 && dy<center.size*.5);
     }
@@ -263,11 +263,21 @@ test('three language silhouettes have independent regions at both responsive lay
   }
 });
 
+test('the enlarged silhouettes gain distinct points rather than stacking repeated samples', () => {
+  for (const [width,height] of [[320,760],[768,720],[1440,922]]) {
+    for (const [name,points] of Object.entries(createProfileTargets(width,height))) {
+      const positions = new Set();
+      for (let i=0;i<points.length;i+=3) positions.add(`${points[i]},${points[i+1]}`);
+      assert.ok(positions.size >= 4700, `${name} at ${width}px has ${positions.size} distinct points`);
+    }
+  }
+});
+
 test('Hangzhou landscape preserves pagoda proportions and keeps trees and pond inside the expanded desktop and phone fields', () => {
   let aspect=null;
   for (const [width,height] of [[320,760],[390,760],[768,720],[1440,922]]) {
     const points=createProfileTargets(width,height).city, layout=cityLayout(width,height), scene=[];
-    for(let i=0;i<1600;i++) scene.push({x:points[i*3]*width,y:points[i*3+1]*height,alpha:points[i*3+2]});
+    for(let i=0;i<POINT_COUNT;i++) scene.push({x:points[i*3]*width,y:points[i*3+1]*height,alpha:points[i*3+2]});
     const tower=scene.filter(p=>p.alpha>.81);
     assert.ok(tower.length>450);
     const ratio=(Math.max(...tower.map(p=>p.y))-Math.min(...tower.map(p=>p.y)))
@@ -286,7 +296,7 @@ test('wide, medium and portrait SVG compositions match Canvas positions in the e
     const actual=createProfileTargets(width,height).city, source=createProfileTargets(sourceWidth,sourceHeight).city;
     const scale=Math.min(width/sourceWidth,height/sourceHeight);
     const left=(width-sourceWidth*scale)*.5, top=(height-sourceHeight*scale)*.22;
-    for(let i=0;i<1600;i++) {
+    for(let i=0;i<POINT_COUNT;i++) {
       assert.ok(Math.abs(actual[i*3]*width-(left+source[i*3]*sourceWidth*scale))<.002);
       assert.ok(Math.abs(actual[i*3+1]*height-(top+source[i*3+1]*sourceHeight*scale))<.002);
     }

@@ -1,6 +1,7 @@
 /** Deterministic profile silhouettes shared by Canvas and local SVG fallbacks. */
 import { letterPoints } from './profile-letter-points.js';
-export const POINT_COUNT = 1600;
+export const POINT_COUNT = 4800;
+export const LANGUAGE_POINT_COUNT = POINT_COUNT / 3;
 export const rand = i => { const n = Math.sin(i * 127.1 + 78.233) * 43758.5453; return n - Math.floor(n); };
 const resample = (pool, count = POINT_COUNT) => Array.from({length: count}, (_, i) => pool[Math.min(pool.length - 1, Math.floor(i * pool.length / count))]);
 export function languageLayout(width) {
@@ -19,7 +20,7 @@ export function cityLayout(width, height) {
 }
 function cityShape(width, height) {
   const tower = [], trees = [], hills = [], shore = [], water = [];
-  const path = (pool, vertices, alpha = .75, spacing = 3.4) => {
+  const path = (pool, vertices, alpha = .75, spacing = 1.8) => {
     for (let edge = 1; edge < vertices.length; edge++) {
       const [ax, ay] = vertices[edge - 1], [bx, by] = vertices[edge];
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / spacing));
@@ -31,8 +32,8 @@ function cityShape(width, height) {
   };
   const polygon = (pool, vertices, alpha) => {
     const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
-    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 3.4) {
-      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 3.4) {
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1.8) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 1.8) {
         let inside = false;
         for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
           const [ax, ay] = vertices[i], [bx, by] = vertices[j];
@@ -44,7 +45,7 @@ function cityShape(width, height) {
   };
   // Five widening tiers, turned-up eaves, columns and a slender finial.
   const center = 465;
-  path(tower, [[center, 26], [center, 52]], .96, 2.8);
+  path(tower, [[center, 26], [center, 52]], .96);
   for (let tier = 0; tier < 5; tier++) {
     const y = 58 + tier * 38, w = 72 + tier * 20;
     const roof = [[center, y - 11], [center - w * .28, y + 3],
@@ -53,13 +54,13 @@ function cityShape(width, height) {
       [center + w * .57, y + 12], [center + w * .61, y + 1],
       [center + w * .52, y + 8], [center + w * .28, y + 3]];
     polygon(tower, roof, .88);
-    path(tower, [...roof, roof[0]], .96, 2.8);
+    path(tower, [...roof, roof[0]], .96);
     const wall = w * .32;
     path(tower, [[center - wall, y + 16], [center - wall, y + 35],
-      [center + wall, y + 35], [center + wall, y + 16]], .84, 2.8);
+      [center + wall, y + 35], [center + wall, y + 16]], .84);
     for (const column of [-.5, 0, .5]) path(tower, [[center + wall * column, y + 17], [center + wall * column, y + 33]], .72);
   }
-  path(tower, [[397, 248], [533, 248]], .78, 2.8);
+  path(tower, [[397, 248], [533, 248]], .78);
 
   // A willow leans over the left bank; long leaf-covered branches hang toward the pond.
   for (const offset of [-3, 0, 3]) path(trees, [[120 + offset, 248], [131 + offset, 183], [126 + offset, 117], [146 + offset, 91]], .8);
@@ -72,14 +73,14 @@ function cityShape(width, height) {
       const t = i / 20;
       return [x + Math.sin(t * Math.PI * .85) * curve, y + t * length];
     });
-    path(trees, vertices, .56 + rand(branch + 51) * .2, 4);
+    path(trees, vertices, .66 + rand(branch + 51) * .14);
   }
   // Low trees and reeds frame the opposite bank without enclosing the open water.
   for (const [x, y, radius] of [[641, 211, 29], [681, 199, 38], [723, 214, 27]]) {
     path(trees, [[x, 250], [x - 2, y]], .69);
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 270; i++) {
       const angle = rand(i + x) * Math.PI * 2, r = Math.sqrt(rand(i + y)) * radius;
-      trees.push([x + Math.cos(angle) * r, y + Math.sin(angle) * r * .63, .48 + rand(i + 7) * .24]);
+      trees.push([x + Math.cos(angle) * r, y + Math.sin(angle) * r * .63, .62 + rand(i + 7) * .18]);
     }
   }
   for (const x of [81, 97, 650, 666, 733]) {
@@ -92,18 +93,18 @@ function cityShape(width, height) {
     const y = 230 - 54 * Math.exp(-(((x - 292) / 101) ** 2)) - 31 * Math.exp(-(((x - 600) / 82) ** 2));
     return [x, y];
   });
-  path(hills, ridge, .38, 4);
+  path(hills, ridge, .46);
   const rim = Array.from({length: 241}, (_, i) => {
     const angle = i / 240 * Math.PI * 2;
     return [400 + Math.cos(angle) * 345, 330 + Math.sin(angle) * 88];
   });
-  path(shore, rim, .44, 4);
-  for (let row = 0; row < 7; row++) {
-    const y = 262 + row * 22;
-    for (let x = 64; x <= 736; x += 5) {
+  path(shore, rim, .56);
+  for (let row = 0; row < 11; row++) {
+    const y = 262 + row * 14;
+    for (let x = 64; x <= 736; x += 2.5) {
       if (((x - 400) / 332) ** 2 + ((y - 330) / 81) ** 2 > 1) continue;
       if (Math.sin(x * .035 + row * 2.3) < -.1) continue;
-      water.push([x, y + Math.sin(x * .023 + row) * 1.9, .28 + rand(x + row) * .22]);
+      water.push([x, y + Math.sin(x * .023 + row) * 1.9, .34 + rand(x + row) * .2]);
     }
   }
   const {scale, left, top, referenceWidth} = cityLayout(width, height);
@@ -119,10 +120,10 @@ function cityShape(width, height) {
     const reflectedY = 250 + (250 - y) * .58;
     if (y > 250 || Math.floor(reflectedY / 5) % 4 === 1
       || ((x - referenceWidth * .5) / (referenceWidth * 345 / 800)) ** 2 + ((reflectedY - 330) / 88) ** 2 > .98) return [];
-    return [[x + Math.sin(reflectedY * .11) * 1.4, reflectedY, alpha * .32 + rand(index + 9) * .07]];
+    return [[x + Math.sin(reflectedY * .11) * 1.4, reflectedY, alpha * .38 + rand(index + 9) * .06]];
   });
-  const pool = [...resample(pagoda, 560), ...resample(foliage, 310), ...resample(bank(hills), 70),
-    ...resample(bank(shore), 80), ...resample(bank(water), 240), ...resample(reflection, 340)];
+  const pool = [...resample(pagoda, 1800), ...resample(foliage, 1020), ...resample(bank(hills), 180),
+    ...resample(bank(shore), 240), ...resample(bank(water), 720), ...resample(reflection, 840)];
   pool.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return pool.map(([x, y, alpha]) => [(left + x * scale) / width, (top + y * scale) / height, alpha]);
 }
@@ -157,16 +158,16 @@ function languageShape(width, height) {
   ];
   masks.forEach((mask, index) => {
     const points = [], layout = layouts[index], unit = layout.size / 240;
-    for (let x = 2; x < 240; x += 4) for (let y = 2; y < 200; y += 4) {
+    for (let x = 2; x < 240; x += 1.6) for (let y = 2; y < 200; y += 1.6) {
       if (mask(x, y)) points.push([layout.x + (x - 120) * unit / width,
         layout.y + (y - 100) * unit / height, .86 + rand(index * 1000 + x * 37 + y) * .12]);
     }
-    pool.push(...resample(points, index === 2 ? 534 : 533));
+    pool.push(...resample(points, LANGUAGE_POINT_COUNT));
   });
   return pool;
 }
 export function createProfileTargets(width, height) {
-  const letters = resample(letterPoints).map(([x,y], i) => [.5 + x * .84, .5 + y * .84 * width / height, .66 + rand(i) * .29]);
+  const letters = resample(letterPoints).map(([x,y], i) => [.5 + x * .84, .5 + y * .84 * width / height, .8 + rand(i) * .18]);
   return Object.fromEntries(Object.entries({letters, city: cityShape(width, height), language: languageShape(width, height)})
     .map(([key, points]) => [key, new Float32Array(points.flat())]));
 }

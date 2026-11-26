@@ -40,8 +40,8 @@ for char in 'hello.':
     advance += glyph.width
 min_y = min(y for contour in contours for x,y in contour)
 max_y = max(y for contour in contours for x,y in contour)
-# The handoff samples a 290px font on a 6px grid. Keep that sampling density.
-step = 6 * font['head'].unitsPerEm / 290
+# A finer source grid supplies distinct samples for the expanded 4,800-point field.
+step = 3 * font['head'].unitsPerEm / 290
 points = []
 x = 0
 while x < advance:

@@ -1,5 +1,5 @@
-/** One 30fps clock for 1,600 points, three entrances and the floating heading. */
-import { createProfileTargets, cityLayout, languageLayout, POINT_COUNT, rand } from './profile-shapes.js';
+/** One 30fps clock for 4,800 points, three entrances and the floating heading. */
+import { createProfileTargets, cityLayout, languageLayout, POINT_COUNT, LANGUAGE_POINT_COUNT, rand } from './profile-shapes.js';
 const FRAME_INTERVAL = 1000 / 30;
 const TAU = Math.PI * 2;
 const smooth = t => t * t * (3 - 2 * t);
@@ -142,7 +142,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
         if (selected === 'city' && y > waterline) {
           x += (Math.sin((y - waterline) * 57 + time * 1.1) * .012 + Math.sin((y - waterline) * 87 - time * .6) * .005) * eased;
         } else if (selected === 'language') {
-          const group = i < 533 ? 0 : i < 1066 ? 1 : 2, center = layouts[group];
+          const group = Math.floor(i / LANGUAGE_POINT_COUNT), center = layouts[group];
           const angle = Math.sin(time * .5 + group * 2.1) * .014 * eased;
           const dx = (x - center.x) * width, dy = (y - center.y) * height;
           x = center.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) / width;
@@ -163,8 +163,8 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
       if (context) {
         try {
           context.globalAlpha = opacity;
-          context.fillStyle = selected === 'language' ? '#416a9a' : i % 9 < 3 ? '#2f5d75' : '#6288c2';
-          context.beginPath(); context.arc(px, py, (width < 440 ? .85 : 1.10) * (.82 + rand(i) * .40), 0, TAU); context.fill();
+          context.fillStyle = selected !== 'language' && i % 9 < 3 ? '#2f5d75' : '#416a9a';
+          context.beginPath(); context.arc(px, py, (width < 440 ? .9 : 1.25) * (.88 + rand(i) * .28), 0, TAU); context.fill();
         } catch (reason) { fail(reason); }
       }
     }
