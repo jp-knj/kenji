@@ -2,8 +2,10 @@
 import { profileScenes } from '../../data/profile';
 ---
 <section class="profile-study" id="about" data-reflection-study aria-labelledby="about-heading">
-  <div class="profile-shell page-width">
-    <h2 id="about-heading" data-profile-heading data-wave-manual>Always<br />curious.</h2>
+  <div class="profile-stage">
+    <div class="profile-heading profile-shell page-width">
+      <h2 id="about-heading" data-profile-heading data-wave-manual>Always<br />curious.</h2>
+    </div>
     <div class="profile-visual" id="study">
       <div class="profile-entrances" data-profile-entrances role="group" aria-label="Kenjiを知る3つの入口" hidden>
         {profileScenes.map((scene, index) => <button type="button" data-profile-shape={scene.key} aria-pressed={index === 0 ? 'true' : 'false'} aria-controls={`profile-copy-${scene.key}`}><span>{scene.label}</span></button>)}
@@ -11,9 +13,15 @@ import { profileScenes } from '../../data/profile';
       <div class="profile-diagrams" data-reflection-interaction>
         {profileScenes.map(scene => <figure class="profile-figure" data-profile-figure={scene.key}>
           <div class="profile-fallback" aria-hidden="true">
-            {scene.key === 'language'
+            {scene.key === 'city'
+              ? <>
+                  <img class="profile-city-wide" src="/assets/profile/city.svg" alt="" width="1040" height="572" loading="lazy" decoding="async" />
+                  <img class="profile-city-medium" src="/assets/profile/city-medium.svg" alt="" width="780" height="660" loading="lazy" decoding="async" />
+                  <img class="profile-city-compact" src="/assets/profile/city-compact.svg" alt="" width="350" height="440" loading="lazy" decoding="async" />
+                </>
+              : scene.key === 'language'
               ? ['visual', 'software', 'languages'].map(name => <img src={`/assets/profile/${name}.svg`} alt="" width="240" height="200" loading="lazy" decoding="async" />)
-              : <img src={`/assets/profile/${scene.key}.svg`} alt="" width={scene.key === 'city' ? 800 : 1040} height={scene.key === 'city' ? 440 : 360} loading="lazy" decoding="async" />}
+              : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
           </div>
           <figcaption class="visually-hidden" data-profile-description>{scene.description}</figcaption>
           {scene.key === 'language' && <div class="profile-diagram-labels">
@@ -25,6 +33,8 @@ import { profileScenes } from '../../data/profile';
         <canvas class="profile-canvas" data-reflection-canvas aria-hidden="true"></canvas>
       </div>
     </div>
+  </div>
+  <div class="profile-shell page-width">
     <div class="profile-bottom">
       <div class="profile-copy">
         {profileScenes.map(scene => <div id={`profile-copy-${scene.key}`} data-profile-panel={scene.key}>

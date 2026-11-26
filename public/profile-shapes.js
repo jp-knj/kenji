@@ -6,15 +6,16 @@ const resample = (pool, count = POINT_COUNT) => Array.from({length: count}, (_, 
 export function languageLayout(width) {
   return [0, 1, 2].map(index => ({
     x: width <= 520 ? .25 : [.18, .50, .82][index],
-    y: width <= 520 ? [.17, .50, .83][index] : .46,
-    size: width <= 520 ? Math.min(112, width * .38) : Math.min(184, width * .245),
+      y: width <= 520 ? [.32, .56, .80][index] : .52,
+      size: width <= 520 ? Math.min(144, width * .38) : Math.min(280, width * .245),
   }));
 }
 // Fit the landscape as one composition so the pagoda keeps its proportions on phones.
 export function cityLayout(width, height) {
-  const scale = Math.min(width * .94 / 800, height * .94 / 440);
-  const left = (width - 800 * scale) / 2, top = (height - 440 * scale) / 2;
-  return {scale, left, top, waterline: (top + 250 * scale) / height};
+  const referenceWidth = width <= 520 ? 350 : width <= 900 ? 520 : 800;
+  const scale = Math.min(width * .94 / referenceWidth, height * .94 / 440);
+  const left = (width - referenceWidth * scale) / 2, top = (height - 440 * scale) * .22;
+  return {scale, left, top, referenceWidth, waterline: (top + 250 * scale) / height};
 }
 function cityShape(width, height) {
   const tower = [], trees = [], hills = [], shore = [], water = [];
@@ -105,16 +106,24 @@ function cityShape(width, height) {
       water.push([x, y + Math.sin(x * .023 + row) * 1.9, .28 + rand(x + row) * .22]);
     }
   }
-  const reflection = [...tower, ...trees].flatMap(([x, y, alpha], index) => {
+  const {scale, left, top, referenceWidth} = cityLayout(width, height);
+  const compact = (800 - referenceWidth) / 450;
+  const blend = (a, b) => a + (b - a) * compact;
+  const towerCenter = blend(referenceWidth * center / 800, referenceWidth * .64);
+  const pagoda = tower.map(([x, y, alpha]) => [x - center + towerCenter, y, alpha]);
+  const foliage = trees.map(([x, y, alpha]) => [x < 300
+    ? blend(referenceWidth * 130 / 800, referenceWidth * .17) + (x - 130) * blend(1, .6)
+    : blend(referenceWidth * 695 / 800, referenceWidth * .91) + (x - 695) * blend(1, .35), y, alpha]);
+  const bank = points => points.map(([x, y, alpha]) => [x / 800 * referenceWidth, y, alpha]);
+  const reflection = [...pagoda, ...foliage].flatMap(([x, y, alpha], index) => {
     const reflectedY = 250 + (250 - y) * .58;
     if (y > 250 || Math.floor(reflectedY / 5) % 4 === 1
-      || ((x - 400) / 345) ** 2 + ((reflectedY - 330) / 88) ** 2 > .98) return [];
+      || ((x - referenceWidth * .5) / (referenceWidth * 345 / 800)) ** 2 + ((reflectedY - 330) / 88) ** 2 > .98) return [];
     return [[x + Math.sin(reflectedY * .11) * 1.4, reflectedY, alpha * .32 + rand(index + 9) * .07]];
   });
-  const pool = [...resample(tower, 560), ...resample(trees, 310), ...resample(hills, 70),
-    ...resample(shore, 80), ...resample(water, 240), ...resample(reflection, 340)];
+  const pool = [...resample(pagoda, 560), ...resample(foliage, 310), ...resample(bank(hills), 70),
+    ...resample(bank(shore), 80), ...resample(bank(water), 240), ...resample(reflection, 340)];
   pool.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const {scale, left, top} = cityLayout(width, height);
   return pool.map(([x, y, alpha]) => [(left + x * scale) / width, (top + y * scale) / height, alpha]);
 }
 const inRect = (x, y, left, top, w, h) => x >= left && x <= left + w && y >= top && y <= top + h;

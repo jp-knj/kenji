@@ -4,10 +4,10 @@ import {writeFile} from 'node:fs/promises';
 import {createProfileTargets, languageLayout, rand, POINT_COUNT} from '../public/profile-shapes.js';
 const width = 1040, height = 360, targets = createProfileTargets(width, height);
 const layouts = languageLayout(width);
-for (const [key, start, end] of [['letters',0,1600], ['city',0,1600], ['visual',0,533], ['software',533,1066], ['languages',1066,POINT_COUNT]]) {
+for (const [key, start, end] of [['letters',0,1600], ['city',0,1600], ['city-medium',0,1600], ['city-compact',0,1600], ['visual',0,533], ['software',533,1066], ['languages',1066,POINT_COUNT]]) {
   const group = key === 'visual' ? 0 : key === 'software' ? 1 : key === 'languages' ? 2 : -1;
-  const sourceWidth = key === 'city' ? 800 : width, sourceHeight = key === 'city' ? 440 : height;
-  const points = key === 'city' ? createProfileTargets(sourceWidth, sourceHeight).city : targets[group < 0 ? key : 'language'];
+  const [sourceWidth, sourceHeight] = ({city: [1040,572], 'city-medium': [780,660], 'city-compact': [350,440]})[key] ?? [width,height];
+  const points = key.startsWith('city') ? createProfileTargets(sourceWidth, sourceHeight).city : targets[group < 0 ? key : 'language'];
   const bands = new Map();
   for (let i = start; i < end; i++) {
     const at = i * 3, layout = layouts[group];

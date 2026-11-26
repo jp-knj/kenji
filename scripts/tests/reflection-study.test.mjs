@@ -263,17 +263,32 @@ test('three language silhouettes have independent regions at both responsive lay
   }
 });
 
-test('Hangzhou landscape retains a tall pagoda, bankside trees, broad pond and soft reflection on phones and desktop', () => {
-  for (const width of [272,320,390,768,1040,1440]) {
-    const height=360, points=createProfileTargets(width,height).city, layout=cityLayout(width,height);
-    const scene=[];
-    for (let i=0;i<1600;i++) scene.push({x:(points[i*3]*width-layout.left)/layout.scale,
-      y:(points[i*3+1]*height-layout.top)/layout.scale, alpha:points[i*3+2]});
-    assert.ok(scene.filter(p=>p.x>370 && p.x<560 && p.y<250 && p.alpha>.7).length>480);
-    assert.ok(scene.filter(p=>p.x<230 && p.y<250 && p.alpha>.45).length>150);
-    assert.ok(scene.some(p=>p.x<100 && p.y>270));
-    assert.ok(scene.some(p=>p.x>700 && p.y>270));
-    assert.ok(scene.filter(p=>p.y>250 && p.alpha<.4).length>300);
-    assert.ok(scene.every(p=>p.x>30 && p.x<770 && p.y>20 && p.y<425));
+test('Hangzhou landscape preserves pagoda proportions and keeps trees and pond inside the expanded desktop and phone fields', () => {
+  let aspect=null;
+  for (const [width,height] of [[320,760],[390,760],[768,720],[1440,922]]) {
+    const points=createProfileTargets(width,height).city, layout=cityLayout(width,height), scene=[];
+    for(let i=0;i<1600;i++) scene.push({x:points[i*3]*width,y:points[i*3+1]*height,alpha:points[i*3+2]});
+    const tower=scene.filter(p=>p.alpha>.81);
+    assert.ok(tower.length>450);
+    const ratio=(Math.max(...tower.map(p=>p.y))-Math.min(...tower.map(p=>p.y)))
+      /(Math.max(...tower.map(p=>p.x))-Math.min(...tower.map(p=>p.x)));
+    if(aspect===null) aspect=ratio; else assert.ok(Math.abs(ratio-aspect)<.001);
+    assert.ok(scene.filter(p=>p.x<width*.4 && p.y<layout.waterline*height && p.alpha>.45).length>150);
+    assert.ok(scene.some(p=>p.x<width*.15 && p.y>layout.waterline*height));
+    assert.ok(scene.some(p=>p.x>width*.85 && p.y>layout.waterline*height));
+    assert.ok(scene.filter(p=>p.y>layout.waterline*height && p.alpha<.4).length>300);
+    assert.ok(scene.every(p=>p.x>0 && p.x<width && p.y>0 && p.y<height));
+  }
+});
+
+test('wide, medium and portrait SVG compositions match Canvas positions in the expanded fields', () => {
+  for (const [width,height,sourceWidth,sourceHeight] of [[320,760,350,440],[390,760,350,440],[768,720,780,660],[1440,922,1040,572]]) {
+    const actual=createProfileTargets(width,height).city, source=createProfileTargets(sourceWidth,sourceHeight).city;
+    const scale=Math.min(width/sourceWidth,height/sourceHeight);
+    const left=(width-sourceWidth*scale)*.5, top=(height-sourceHeight*scale)*.22;
+    for(let i=0;i<1600;i++) {
+      assert.ok(Math.abs(actual[i*3]*width-(left+source[i*3]*sourceWidth*scale))<.002);
+      assert.ok(Math.abs(actual[i*3+1]*height-(top+source[i*3+1]*sourceHeight*scale))<.002);
+    }
   }
 });
