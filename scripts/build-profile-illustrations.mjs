@@ -7,16 +7,26 @@ const layouts = languageLayout(width);
 for (const [key, start, end] of [['letters',0,1600], ['city',0,1600], ['visual',0,533], ['software',533,1066], ['languages',1066,POINT_COUNT]]) {
   const group = key === 'visual' ? 0 : key === 'software' ? 1 : key === 'languages' ? 2 : -1;
   const points = targets[group < 0 ? key : 'language'];
-  let body = '';
+  const bands = new Map();
   for (let i = start; i < end; i++) {
     const at = i * 3, layout = layouts[group];
     const x = group < 0 ? points[at] * width : (points[at] - layout.x) * width / layout.size * 240 + 120;
     const y = group < 0 ? points[at+1] * height : (points[at+1] - layout.y) * height / layout.size * 240 + 100;
-    const radius = 1.1 * (.82 + rand(i) * .4) * (group < 0 ? 1 : 240 / layout.size);
+    const radiusBand = Math.min(3, Math.floor(rand(i) * 4));
+    const opacityBand = Math.round(points[at+2] * 10);
     const color = group < 0 ? i % 9 < 3 ? '#2f5d75' : '#6288c2' : '#416a9a';
-    body += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${radius.toFixed(2)}" fill="${color}" opacity="${points[at+2].toFixed(2)}"/>`;
+    const band = `${color},${radiusBand},${opacityBand}`;
+    if (!bands.has(band)) bands.set(band, []);
+    // Each zero-length, round-capped subpath is one dot. No subpaths connect.
+    bands.get(band).push(`M${x.toFixed(2)} ${y.toFixed(2)}h0`);
   }
+  const body = [...bands].map(([band, dots]) => {
+    const [color, radiusBand, opacityBand] = band.split(',');
+    const diameter = 2.2 * (.87 + Number(radiusBand) * .1);
+    // Keep dots legible when the letter silhouette scales down on a phone.
+    return `<path d="${dots.join('')}" stroke="${color}" stroke-width="${diameter.toFixed(2)}" opacity="${Number(opacityBand)/10}" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
   const w = group < 0 ? width : 240, h = group < 0 ? height : 200;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="${key === 'city' ? 'none' : 'xMidYMid meet'}">${body}</svg>\n`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="${key === 'city' ? 'none' : 'xMidYMid meet'}"><g fill="none" stroke-linecap="round">${body}</g></svg>\n`;
   await writeFile(new URL(`../public/assets/profile/${key}.svg`, import.meta.url), svg);
 }
