@@ -383,7 +383,10 @@ export function mountClothField(canvas, {
     if (changed) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      buildGrid(); draw(); diagnostics();
+      buildGrid();
+      // A resize may arrive while a tab or this surface is hidden. Keep its
+      // geometry current, then let visibility resume the existing frame clock.
+      if (canDraw()) { draw(); diagnostics(); }
     }
     request();
   }
@@ -423,6 +426,13 @@ export function mountClothField(canvas, {
 
   return {
     setMotion,
+    // Consumers that composite HTML use this same throttled clock, including
+    // one-off focus/image updates while continuous motion is paused.
+    invalidate() {
+      if (!canDraw()) return false;
+      request();
+      return true;
+    },
     redraw() {
       if (!canDraw()) return false;
       draw();
@@ -431,6 +441,10 @@ export function mountClothField(canvas, {
     },
     pulse(xNormalized = .5, yNormalized = .5, strength = 1) {
       return addRipple(xNormalized, yNormalized, strength, 'control');
+    },
+    pulseAt(clientX, clientY, strength = 1) {
+      const point = nearestPoint(clientX, clientY);
+      return point ? addRipple(point.u, point.v, strength, 'control') : false;
     },
     getState() {
       return {motion, reducedMotion: reduced.matches, width, height, points: count,
