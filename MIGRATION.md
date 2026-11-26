@@ -17,9 +17,10 @@ Astro Content Collectionsから生成します。旧 `scripts/build-content.mjs`
 CSSの内容と順序、画像、フォント、Canvasの処理、ページURLと見出しアンカーを維持しています。
 HTML-in-CanvasはPlaygroundの浮遊ボタンに引き続き使用し、未対応ブラウザでは同じHTMLボタンを表示します。
 
-`npm ci` の後、`npm run dev` で開発、`npm run check` で型チェック、`npm run build` で静的サイトを生成します。
+`mise install` でNode.jsとpnpmを揃え、`pnpm install --frozen-lockfile` で依存をインストールします。
+`pnpm dev` で開発、`pnpm check` で型チェック、`pnpm build` で静的サイトを生成します。
 `dist/` は生成物なので直接編集しません。配信先にはビルド後の `dist/` を指定します。
-Node.jsの要件と記事・フォントの更新手順は [README](README.md) を参照してください。
+Node.jsとpnpmのバージョンは `mise.toml`、依存パッケージのバージョンは `pnpm-lock.yaml` で管理します。
 
 公開先のURLは `astro.config.mjs` の `site` で変更できます。
 元ZIPは削除済みです。サイトの公開先の切り替えは行っていません。
