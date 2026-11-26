@@ -47,24 +47,23 @@
 .profile-figure[data-profile-figure='letters'] img { object-fit: contain; }
 .profile-figure[data-profile-figure='city'] img { object-fit: contain; object-position: center 22%; }
 .profile-city-medium, .profile-city-compact { display: none; }
-.profile-figure[data-profile-figure='language'] { min-height: 540px; }
-.profile-study .profile-figure[data-profile-figure='language'] img {
-  position: absolute; top: 52%; width: min(280px, 24.5cqw); height: auto;
+.profile-figure[data-profile-figure='language'] { height: clamp(540px, 64vw, 760px); min-height: 540px; }
+.profile-language-composition {
+  position: absolute; left: 50%; top: 52%; width: min(94%, 1100px); aspect-ratio: 20 / 11;
   transform: translate(-50%, -50%);
 }
-.profile-figure[data-profile-figure='language'] img:nth-child(1) { left: 18%; }
-.profile-figure[data-profile-figure='language'] img:nth-child(2) { left: 50%; }
-.profile-figure[data-profile-figure='language'] img:nth-child(3) { left: 82%; }
+.profile-study .profile-language-composition img { width: 100%; height: 100%; object-fit: contain; }
+.profile-language-compact { display: none; }
 .profile-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .profile-study[data-reflection-ready='true'] .profile-canvas { opacity: 1; }
 .profile-study[data-reflection-ready='true'] .profile-fallback { visibility: hidden; }
 .profile-diagram-labels { position: absolute; inset: 0; pointer-events: none; }
-.profile-diagram-labels span { position: absolute; top: calc(52% + min(140px, 12.25cqw)); width: 30%; text-align: center; }
-.profile-diagram-labels span:nth-child(1) { left: 3%; }
-.profile-diagram-labels span:nth-child(2) { left: 35%; }
-.profile-diagram-labels span:nth-child(3) { left: 67%; }
-.profile-diagram-labels strong { display: block; font: 500 20px/1.35 var(--display); letter-spacing: -.01em; }
-.profile-diagram-labels small { display: block; margin-top: 7px; font: 400 12px/1.5 var(--sans); letter-spacing: .04em; }
+.profile-diagram-labels span { position: absolute; top: 76.14%; width: 24%; text-align: center; transform: translateX(-50%); }
+.profile-diagram-labels span:nth-child(1) { left: 30.625%; }
+.profile-diagram-labels span:nth-child(2) { left: 55%; }
+.profile-diagram-labels span:nth-child(3) { left: 78.125%; top: 51.14%; }
+.profile-diagram-labels strong { display: block; font: 500 clamp(12px, 1.4cqw, 20px)/1.35 var(--display); letter-spacing: -.01em; }
+.profile-diagram-labels small { display: block; margin-top: clamp(3px, .4cqw, 7px); font: 400 clamp(9px, .9cqw, 12px)/1.5 var(--sans); letter-spacing: .04em; }
 .profile-bottom { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; margin-top: 8px; }
 .profile-copy { max-width: 44em; }
 .profile-copy h3 { font: 500 clamp(19px, 2.2vw, 25px)/1.65 var(--sans); letter-spacing: .02em; }
@@ -81,16 +80,16 @@
 @container (max-width: 520px) {
   .profile-city-medium { display: none; }
   .profile-city-compact { display: block; }
-  .profile-figure[data-profile-figure='language'] img:nth-child(n) { left: 25%; width: min(144px, 38cqw); }
-  .profile-figure[data-profile-figure='language'] img:nth-child(1) { top: 32%; }
-  .profile-figure[data-profile-figure='language'] img:nth-child(2) { top: 56%; }
-  .profile-figure[data-profile-figure='language'] img:nth-child(3) { top: 80%; }
-  .profile-diagram-labels span:nth-child(n) { left: 52%; width: 48%; top: auto; transform: translateY(-50%); text-align: left; }
-  .profile-diagram-labels span:nth-child(1) { top: 32%; }
-  .profile-diagram-labels span:nth-child(2) { top: 56%; }
-  .profile-diagram-labels span:nth-child(3) { top: 80%; }
-  .profile-diagram-labels strong { font-size: 18px; }
-  .profile-diagram-labels small { font-size: 11px; margin-top: 5px; }
+  .profile-study:not([data-profile-enhanced]) .profile-figure[data-profile-figure='language'] { height: max(540px, calc(131.6cqw + 32px)); }
+  .profile-language-composition { aspect-ratio: 5 / 7; }
+  .profile-language-wide { display: none; }
+  .profile-language-compact { display: block; }
+  .profile-diagram-labels span { width: 46%; top: 73.21%; }
+  .profile-diagram-labels span:nth-child(1) { left: 28%; }
+  .profile-diagram-labels span:nth-child(2) { left: 71.25%; }
+  .profile-diagram-labels span:nth-child(3) { left: 58.75%; top: 43.57%; }
+  .profile-diagram-labels strong { font-size: clamp(12px, 3.6cqw, 14px); }
+  .profile-diagram-labels small { font-size: clamp(9px, 2.6cqw, 10px); margin-top: 3px; }
 }
 @media (max-width: 600px) {
   .profile-entrances button:nth-child(1) { left: 5%; top: 24%; }

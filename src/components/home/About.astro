@@ -12,23 +12,26 @@ import { profileScenes } from '../../data/profile';
       </div>
       <div class="profile-diagrams" data-reflection-interaction>
         {profileScenes.map(scene => <figure class="profile-figure" data-profile-figure={scene.key}>
-          <div class="profile-fallback" aria-hidden="true">
-            {scene.key === 'city'
-              ? <>
+          {scene.key === 'language'
+            ? <div class="profile-language-composition">
+                <div class="profile-fallback" aria-hidden="true">
+                  <img class="profile-language-wide" src="/assets/profile/language.svg" alt="" width="800" height="440" loading="lazy" decoding="async" />
+                  <img class="profile-language-compact" src="/assets/profile/language-compact.svg" alt="" width="400" height="560" loading="lazy" decoding="async" />
+                </div>
+                <div class="profile-diagram-labels">
+                  <span><strong>Visual</strong><small>見え方をつくる</small></span>
+                  <span><strong>Software</strong><small>仕組みをつくる</small></span>
+                  <span><strong>Languages</strong><small>人と伝え合う</small></span>
+                </div>
+              </div>
+            : <div class="profile-fallback" aria-hidden="true">
+                {scene.key === 'city' ? <>
                   <img class="profile-city-wide" src="/assets/profile/city.svg" alt="" width="1040" height="572" loading="lazy" decoding="async" />
                   <img class="profile-city-medium" src="/assets/profile/city-medium.svg" alt="" width="780" height="660" loading="lazy" decoding="async" />
                   <img class="profile-city-compact" src="/assets/profile/city-compact.svg" alt="" width="350" height="440" loading="lazy" decoding="async" />
-                </>
-              : scene.key === 'language'
-              ? ['visual', 'software', 'languages'].map(name => <img src={`/assets/profile/${name}.svg`} alt="" width="240" height="200" loading="lazy" decoding="async" />)
-              : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
-          </div>
+                </> : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
+              </div>}
           <figcaption class="visually-hidden" data-profile-description>{scene.description}</figcaption>
-          {scene.key === 'language' && <div class="profile-diagram-labels">
-            <span><strong>Visual</strong><small>見え方をつくる</small></span>
-            <span><strong>Software</strong><small>仕組みをつくる</small></span>
-            <span><strong>Languages</strong><small>人と伝え合う</small></span>
-          </div>}
         </figure>)}
         <canvas class="profile-canvas" data-reflection-canvas aria-hidden="true"></canvas>
       </div>

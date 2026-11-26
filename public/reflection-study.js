@@ -1,5 +1,5 @@
 /** One 30fps clock for 4,800 points, three entrances and the floating heading. */
-import { createProfileTargets, cityLayout, languageLayout, POINT_COUNT, LANGUAGE_POINT_COUNT, rand } from './profile-shapes.js';
+import { createProfileTargets, cityLayout, POINT_COUNT, rand } from './profile-shapes.js';
 const FRAME_INTERVAL = 1000 / 30;
 const TAU = Math.PI * 2;
 const smooth = t => t * t * (3 - 2 * t);
@@ -126,7 +126,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
       heading.style.transform = `${prefix}translate3d(${x.toFixed(3)}px, ${y.toFixed(3)}px, 0)`;
     }
     const eased = smooth(morph), loosen = Math.sin(morph * Math.PI) * .10;
-    const target = targets[selected], layouts = languageLayout(width), waterline = cityLayout(width, height).waterline;
+    const target = targets[selected], waterline = cityLayout(width, height).waterline;
     if (context) {
       try { context.setTransform(dpr, 0, 0, dpr, 0, 0); context.clearRect(0, 0, width, height); }
       catch (reason) { fail(reason); }
@@ -142,11 +142,8 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
         if (selected === 'city' && y > waterline) {
           x += (Math.sin((y - waterline) * 57 + time * 1.1) * .012 + Math.sin((y - waterline) * 87 - time * .6) * .005) * eased;
         } else if (selected === 'language') {
-          const group = Math.floor(i / LANGUAGE_POINT_COUNT), center = layouts[group];
-          const angle = Math.sin(time * .5 + group * 2.1) * .014 * eased;
-          const dx = (x - center.x) * width, dy = (y - center.y) * height;
-          x = center.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) / width;
-          y = center.y + (dx * Math.sin(angle) + dy * Math.cos(angle) + Math.sin(time * .65 + group * 1.9) * 2 * eased) / height;
+          // The shared screen and conversation stay together as one illustration.
+          y += Math.sin(time * .65) * 2 * eased / height;
         } else y += Math.sin(time * .7 + x * 8) * .0024 * eased;
       }
       let px = x * width, py = y * height;

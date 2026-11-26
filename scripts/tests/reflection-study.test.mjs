@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setMaxListeners} from 'node:events';
+import {readFileSync} from 'node:fs';
 import {mountReflectionStudy} from '../../public/reflection-study.js';
-import {createProfileTargets, cityLayout, languageLayout, POINT_COUNT, LANGUAGE_POINT_COUNT} from '../../public/profile-shapes.js';
+import {createProfileTargets, cityLayout, languageComposition, POINT_COUNT} from '../../public/profile-shapes.js';
 setMaxListeners(0);
 
 function fixture(config = {}) {
@@ -249,17 +250,56 @@ test('destroy cancels callbacks, restores baseline HTML and cannot restart from 
   assert.equal(f.heading.style.transform,'');
 });
 
-test('three language silhouettes have independent regions at both responsive layouts', () => {
+test('the language workspace stays within one fitted composition on desktop and phones', () => {
   for (const width of [272,320,390,520,521,768,1040,1440]) {
-    const targets=createProfileTargets(width,360), layouts=languageLayout(width);
+    const height=width<=520?760:922;
+    const targets=createProfileTargets(width,height), layout=languageComposition(width,height);
     for (const points of Object.values(targets)) { assert.equal(points.length,POINT_COUNT*3); assert.ok([...points].every(Number.isFinite)); }
     const language=targets.language;
     for (let i=0;i<POINT_COUNT;i++) {
-      const group=Math.floor(i/LANGUAGE_POINT_COUNT), center=layouts[group];
-      const dx=Math.abs(language[i*3]-center.x)*width, dy=Math.abs(language[i*3+1]-center.y)*360;
-      assert.ok(dx<center.size*.5 && dy<center.size*.5);
+      const x=language[i*3]*width, y=language[i*3+1]*height;
+      assert.ok(x>0 && x<width && y>0 && y<height);
+      assert.ok(x>=layout.left && x<=layout.left+layout.referenceWidth*layout.scale);
+      assert.ok(y>=layout.top && y<=layout.top+layout.referenceHeight*layout.scale);
     }
-    assert.equal(layouts[0].x===layouts[1].x,width<=520);
+    assert.equal(layout.compact,width<=520);
+  }
+});
+
+test('the language screen, code and conversation drift together without separating', t => {
+  const f=fixture(); t.after(()=>f.instance.destroy()); f.step();
+  f.event(f.buttons[2],'click');
+  for(let i=0;i<60;i++) f.step();
+  const before=f.dots.map(point=>({...point}));
+  for(let i=0;i<15;i++) f.step();
+  const dx=f.dots[0].x-before[0].x, dy=f.dots[0].y-before[0].y;
+  assert.ok(Math.abs(dy)>.01);
+  assert.ok(f.dots.every((point,index)=>Math.abs(point.x-before[index].x-dx)<.00001
+    && Math.abs(point.y-before[index].y-dy)<.00001));
+});
+
+test('both language SVGs retain the Canvas composition and all 4800 points', () => {
+  for(const width of [320,390,520,521,768,1440]) {
+    const height=760, layout=languageComposition(width,height);
+    const svg=readFileSync(new URL(`../../public/assets/profile/language${layout.compact?'-compact':''}.svg`,import.meta.url),'utf8');
+    const dots=[...svg.matchAll(/M([\d.-]+) ([\d.-]+)h0/g)].map(match=>[Number(match[1]),Number(match[2])]);
+    assert.equal(dots.length,4800);
+    const positions=new Map();
+    for(const point of dots) {
+      const key=`${Math.floor(point[0]*10)},${Math.floor(point[1]*10)}`;
+      if(!positions.has(key)) positions.set(key,[]);
+      positions.get(key).push(point);
+    }
+    const target=createProfileTargets(width,height).language;
+    for(let i=0;i<POINT_COUNT;i++) {
+      const x=(target[i*3]*width-layout.left)/layout.scale, y=(target[i*3+1]*height-layout.top)/layout.scale;
+      let found=false;
+      for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) {
+        found ||= (positions.get(`${Math.floor(x*10)+dx},${Math.floor(y*10)+dy}`)||[])
+          .some(point=>Math.hypot(point[0]-x,point[1]-y)<.02);
+      }
+      assert.ok(found,`SVG and Canvas differ at ${width}px, point ${i}`);
+    }
   }
 });
 

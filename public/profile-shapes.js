@@ -4,12 +4,12 @@ export const POINT_COUNT = 4800;
 export const LANGUAGE_POINT_COUNT = POINT_COUNT / 3;
 export const rand = i => { const n = Math.sin(i * 127.1 + 78.233) * 43758.5453; return n - Math.floor(n); };
 const resample = (pool, count = POINT_COUNT) => Array.from({length: count}, (_, i) => pool[Math.min(pool.length - 1, Math.floor(i * pool.length / count))]);
-export function languageLayout(width) {
-  return [0, 1, 2].map(index => ({
-    x: width <= 520 ? .25 : [.18, .50, .82][index],
-      y: width <= 520 ? [.32, .56, .80][index] : .52,
-      size: width <= 520 ? Math.min(144, width * .38) : Math.min(280, width * .245),
-  }));
+export function languageComposition(width, height) {
+  const compact = width <= 520;
+  const referenceWidth = compact ? 400 : 800, referenceHeight = compact ? 560 : 440;
+  const scale = Math.min(width * .94, 1100) / referenceWidth;
+  return {compact, referenceWidth, referenceHeight, scale,
+    left: (width - referenceWidth * scale) / 2, top: height * .52 - referenceHeight * scale / 2};
 }
 // Fit the landscape as one composition so the pagoda keeps its proportions on phones.
 export function cityLayout(width, height) {
@@ -148,21 +148,56 @@ function bubble(x, y, left, top, w, h, tailRight) {
   return outer || tailEdge || dots;
 }
 function languageShape(width, height) {
-  const layouts = languageLayout(width), pool = [];
+  const {compact, scale, left, top} = languageComposition(width, height), pool = [];
+  const screen = compact ? [24, 200, 352, 270] : [120, 130, 450, 270];
+  const [sx, sy, sw, sh] = screen;
+  const designX = compact ? 112 : 245, designY = compact ? 329 : 243;
+  const code = compact ? [285, 330, .56] : [440, 250, .68];
+  const conversation = compact ? [235, 139, 1] : [570, 132, .9];
+  // One workspace: the visual and code share a screen, with conversation overlapping it.
   const masks = [
-    (x, y) => (inRect(x,y,24.5,30.5,191,139) && !inRect(x,y,31.5,37.5,177,125))
-      || circle(x,y,87,93,29) || inRect(x,y,139,70,47,61) || inRect(x,y,58,143,70,7),
-    (x, y) => line(x,y,67,54,25,100,12) || line(x,y,25,100,67,146,12)
-      || line(x,y,173,54,215,100,12) || line(x,y,215,100,173,146,12) || line(x,y,142,42,100,158,12),
-    (x, y) => (!inRect(x,y,89,85,140,114) && bubble(x,y,22,25,124,78,true)) || bubble(x,y,96,92,122,76,false),
+    (x, y) => circle(x,y,designX-20,designY,compact?30:37)
+      || inRect(x,y,designX+23,designY-29,compact?33:42,compact?58:65)
+      || inRect(x,y,designX-46,designY+53,compact?91:111,5),
+    (x, y) => {
+      x=(x-code[0])/code[2]+120; y=(y-code[1])/code[2]+100;
+      return line(x,y,67,54,25,100,12) || line(x,y,25,100,67,146,12)
+        || line(x,y,173,54,215,100,12) || line(x,y,215,100,173,146,12) || line(x,y,142,42,100,158,12);
+    },
+    (x, y) => {
+      x=(x-conversation[0])/conversation[2]+120; y=(y-conversation[1])/conversation[2]+100;
+      return (!inRect(x,y,89,85,140,114) && bubble(x,y,22,25,124,78,true)) || bubble(x,y,96,92,122,76,false);
+    },
   ];
-  masks.forEach((mask, index) => {
-    const points = [], layout = layouts[index], unit = layout.size / 240;
-    for (let x = 2; x < 240; x += 1.6) for (let y = 2; y < 200; y += 1.6) {
-      if (mask(x, y)) points.push([layout.x + (x - 120) * unit / width,
-        layout.y + (y - 100) * unit / height, .86 + rand(index * 1000 + x * 37 + y) * .12]);
+  const contour = [];
+  const path = vertices => {
+    for(let edge=1;edge<vertices.length;edge++) {
+      const [ax,ay]=vertices[edge-1], [bx,by]=vertices[edge];
+      const steps=Math.ceil(Math.hypot(bx-ax,by-ay));
+      for(let i=0;i<steps;i++) {
+        const x=ax+(bx-ax)*i/steps, y=ay+(by-ay)*i/steps;
+        const cx=(x-conversation[0])/conversation[2]+120, cy=(y-conversation[1])/conversation[2]+100;
+        // Let the bubbles cover the screen's corner, without drawing its rim through them.
+        if(inRect(cx,cy,18,21,132,104) || inRect(cx,cy,92,88,130,102)) continue;
+        contour.push([(left+x*scale)/width,(top+y*scale)/height,.94]);
+      }
     }
-    pool.push(...resample(points, LANGUAGE_POINT_COUNT));
+  };
+  path([[sx,sy],[sx+sw,sy],[sx+sw,sy+sh],[sx,sy+sh],[sx,sy]]);
+  const stand=sx+sw*.5, base=sy+sh+(compact?26:23), halfBase=compact?60:91;
+  path([[stand,sy+sh],[stand,base]]);
+  path([[stand-halfBase,base],[stand+halfBase,base]]);
+  masks.forEach((mask, index) => {
+    const points = [], spacing = index === 1 ? .8 : 1.3;
+    const [bx,by,bw,bh] = index === 0 ? [sx,sy,sw,sh+35]
+      : index === 1 ? [code[0]-120*code[2],code[1]-100*code[2],240*code[2],200*code[2]]
+        : [conversation[0]-120*conversation[2],conversation[1]-100*conversation[2],240*conversation[2],200*conversation[2]];
+    for (let x = bx; x < bx+bw; x += spacing) for (let y = by; y < by+bh; y += spacing) {
+      if (mask(x, y)) points.push([(left+x*scale)/width,
+        (top+y*scale)/height, .86 + rand(index * 1000 + x * 37 + y) * .12]);
+    }
+    pool.push(...(index===0 ? [...resample(contour,920),...resample(points,LANGUAGE_POINT_COUNT-920)]
+      : resample(points,LANGUAGE_POINT_COUNT)));
   });
   return pool;
 }
