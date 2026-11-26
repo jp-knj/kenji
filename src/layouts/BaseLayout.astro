@@ -29,6 +29,7 @@ const { title, description, bodyClass, styles, scripts = [], heroImage = false, 
   <script is:inline src="/typeface-choice.js"></script>
   <script is:inline src="/view-transitions.js"></script>
   {styles.map(href => <link rel="stylesheet" href={href} />)}
+  <link rel="stylesheet" href="/header-layout.css" />
   {scripts.map(src => <script is:inline type="module" src={src}></script>)}
 </head>
 <body class={bodyClass}>
