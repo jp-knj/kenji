@@ -1,9 +1,11 @@
 /* A personal collection: objects to explore, notes to read, room to wander. */
+/* This stylesheet is homepage-only. Keep its viewport edge in the Hero's
+   water tone and suppress rubber-band exposure above the document. */
+html{background:#dcebf2;overscroll-behavior-y:none}
 .portfolio-home{--gutter:clamp(24px,5.2vw,88px)}
 .page-width{width:calc(100% - var(--gutter)*2);max-width:1200px;margin-inline:auto}
 .portfolio-home .site-header{left:var(--gutter);right:var(--gutter);top:22px;transform:none;width:auto}
-.portfolio-home .nav-shell{max-width:1200px;margin:auto;border-radius:0;gap:34px;padding:13px 0 17px;border:0;border-bottom:1px solid #5b819738;background:transparent;box-shadow:none;backdrop-filter:none;transition:background .3s,padding .3s}
-.portfolio-home.has-scrolled .nav-shell{background:#f3f7f8f2;backdrop-filter:blur(14px);padding-inline:20px;border:1px solid var(--line)}
+.portfolio-home .nav-shell{max-width:1200px;margin:auto;border-radius:0;gap:34px;padding:13px 0 17px;border:0;border-bottom:1px solid #5b819738;background:transparent;box-shadow:none;backdrop-filter:none;transition:none}
 .portfolio-home .brand{padding:0;background:none;color:var(--blue);font-size:24px;gap:0;letter-spacing:-.05em}
 .portfolio-home .nav-links{margin-left:auto;gap:32px}
 .portfolio-home .nav-links a{font-size:13px}
@@ -108,7 +110,7 @@
 
 @media(max-width:900px){.portfolio-home .nav-shell{gap:24px}.work-grid{gap:24px;grid-template-columns:1fr 1fr}.work-visual,.tool-visual{aspect-ratio:1.2}.tool-sources{gap:10px}.tool-sources>span{min-width:48px;font-size:12px}.tool-core{padding:18px}.talk-row{grid-template-columns:1fr 140px 22px;gap:20px}.journal-layout{gap:8%;grid-template-columns:.85fr 1.4fr}.personal-grid{gap:9%}.personal-copy .japanese-lead{font-size:24px}}
 @media(max-width:680px){
- .portfolio-home .site-header{left:24px;right:24px;top:12px;width:auto}.portfolio-home .nav-shell{padding-block:13px;gap:12px}.portfolio-home .brand{font-size:23px}.portfolio-home.has-scrolled .nav-shell{padding-inline:13px}.portfolio-home .nav-links{margin-left:0;top:62px;gap:5px;border-radius:2px}.portfolio-home .nav-links a{padding:12px 8px;font-size:14px}.portfolio-home .menu-toggle{width:34px;height:36px;padding:7px}.portfolio-home .menu-toggle span{width:21px}
+ .portfolio-home .site-header{left:24px;right:24px;top:12px;width:auto}.portfolio-home .nav-shell{padding-block:13px;gap:12px}.portfolio-home .brand{font-size:23px}.portfolio-home .nav-links{margin-left:0;top:62px;gap:5px;border-radius:2px}.portfolio-home .nav-links a{padding:12px 8px;font-size:14px}.portfolio-home .menu-toggle{width:34px;height:36px;padding:7px}.portfolio-home .menu-toggle span{width:21px}
  .portfolio-home .cloth-hero{height:88svh;min-height:630px;max-height:900px}.portfolio-home .hero-content{padding:130px 24px 102px}.portfolio-home .cloth-hero h1{font-size:clamp(96px,28vw,170px);letter-spacing:-.07em}.portfolio-home .hero-intro{font-size:15px}.portfolio-home .hero-bottom{margin-top:26px}
  .selected-works{padding-block:48px 55px}.collection-heading{display:block;margin:0 0 28px}.collection-heading h2,.journal-intro h2,.personal-heading h2,.portfolio-home .study h2{font-size:clamp(40px,12vw,56px)}.work-grid{grid-template-columns:1fr;gap:36px}.work-visual,.tool-visual{aspect-ratio:1.35}.visual-name{font-size:65px;left:24px;bottom:26px}.work-title{margin-top:18px}.work-title h3{font-size:26px}.work-card>p{font-size:13px;margin-top:9px}.tool-map{width:80%;padding-top:15px}.tool-sources{gap:18px}.tool-sources>span{min-width:54px;padding:9px 8px;font-size:12px}.tool-connector{height:22px;margin-bottom:22px}.tool-connector:after{height:22px;top:-22px}.tool-core{padding:13px 19px}.tool-core>strong{font-size:20px}.tool-core>span{font-size:23px}
  .talk-row{grid-template-columns:1fr 24px;gap:13px;padding-block:24px;margin-top:32px}.talk-row>div{grid-column:1}.talk-row h3{font-size:24px}.talk-row p{font-size:13px}.talk-venue{grid-column:1;text-align:left;font-size:12px}.talk-venue br{display:none}.talk-venue time{margin-left:12px;font-size:12px}.talk-row>.row-arrow{grid-column:2;grid-row:1}.inline-link{font-size:13px;gap:18px}
