@@ -19,7 +19,7 @@ export function mountStudyControls(stage, {onSelect = () => {}, selected = 'sphe
   let native = canvas.content === 'drawable'
     && typeof ctx?.drawElementImage === 'function'
     && typeof canvas.requestPaint === 'function';
-  let width = 1, height = 1, dpr = 1, cardWidth = 174, cardHeight = 70;
+  let width = 1, height = 1, dpr = 1, cardWidth = 174, cardHeight = 70, topInset = 0, bottomInset = 66;
   let compact = false, destroyed = false, lastTime = null;
   let waterTime = 0, activeMotion = false, paintCount = 0;
   const controller = new AbortController();
@@ -54,7 +54,8 @@ export function mountStudyControls(stage, {onSelect = () => {}, selected = 'sphe
     const edge = 12;
     card.pose = {
       x: clamp(width * x + driftX, cardWidth / 2 + edge, width - cardWidth / 2 - edge),
-      y: clamp(height * y + driftY, cardHeight / 2 + 18, Math.max(cardHeight / 2 + 18, height - cardHeight / 2 - 66)),
+      y: clamp(topInset + (height - topInset) * y + driftY,
+        topInset + cardHeight / 2 + 18, Math.max(topInset + cardHeight / 2 + 18, height - cardHeight / 2 - bottomInset)),
       angle: Math.sin(t * .24 + phase) * .024,
     };
   }
@@ -180,6 +181,12 @@ export function mountStudyControls(stage, {onSelect = () => {}, selected = 'sphe
     compact = width < 600;
     cardWidth = compact ? Math.min(120, Math.max(100, width * .37)) : 174;
     cardHeight = compact ? 56 : 70;
+    // The homepage title shares the scene; reserve room for readable controls.
+    // Other study surfaces retain their existing positions with a zero inset.
+    const theme = getComputedStyle(stage);
+    topInset = clamp(parseFloat(theme.getPropertyValue('--study-controls-inset')) || 0,
+      0, Math.max(0, height - cardHeight - 100));
+    bottomInset = parseFloat(theme.getPropertyValue('--study-controls-bottom')) || 66;
     wrapper.classList.toggle('is-compact', compact);
     wrapper.style.setProperty('--float-card-width', `${cardWidth}px`);
     wrapper.style.setProperty('--float-card-height', `${cardHeight}px`);

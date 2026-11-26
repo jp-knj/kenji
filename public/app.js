@@ -1,4 +1,5 @@
-import { mountStudy } from './study.js';
+import { mountReflectionStudy } from './reflection-study.js';
+import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
 import { mountTextWaves } from './text-waves.js';
@@ -7,6 +8,14 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 root.classList.add('js');
 const textWaves = mountTextWaves();
+const floatingCollections = [...document.querySelectorAll('[data-floating-collection]')]
+  .flatMap(collection => {
+    try { return [mountFloatingCollection(collection)]; }
+    catch (error) { console.warn('Floating collection is using its HTML list.', error); return []; }
+  });
+let reflectionStudy;
+try { reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]')); }
+catch (error) { console.warn('Reflection study is using its still image.', error); }
 
 const menu = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
@@ -35,31 +44,42 @@ const hero = document.querySelector('.hero');
 const heroCanvas = document.querySelector('#hero-cloth');
 const heroMotion = document.querySelector('#hero-motion');
 const heroImage = document.querySelector('#hero-background-image');
-const imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
-  sourceElement: heroCanvas,
-});
-const cloth = mountClothField(heroCanvas, {
-  interactionElement: hero,
-  color: '#6288a3',
-  density: 76,
-  coverage: 'hero',
-  getAppearance: frame => imageSurface.getDotAppearance(frame),
-  onFrame: frame => imageSurface.render(frame),
-});
-heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.redraw(); }, {once: true});
-if (heroImage.complete && heroImage.naturalWidth) cloth.redraw();
+let imageSurface, cloth;
+let globalMotion = !reducedMotion.matches, explicitHeroMotion = false;
+try {
+  imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
+    sourceElement: heroCanvas,
+  });
+  cloth = mountClothField(heroCanvas, {
+    interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero',
+    getAppearance: frame => imageSurface.getDotAppearance(frame),
+    onFrame: frame => imageSurface.render(frame),
+  });
+  heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.invalidate(); }, {once: true});
+  if (heroImage.complete && heroImage.naturalWidth) cloth.invalidate();
+} catch (error) {
+  imageSurface?.destroy();
+  console.warn('Hero is using its still image.', error);
+}
 function syncHeroMotion() {
-  const motion = cloth.getState().motion;
+  const motion = cloth?.getState().motion ?? globalMotion;
+  globalMotion = motion;
   heroMotion.setAttribute('aria-pressed', String(motion));
   heroMotion.setAttribute('aria-label', motion ? '揺らぎを止める' : '揺らぎを再開する');
   hero.dataset.motion = motion ? 'on' : 'off';
   textWaves.setHeroMotion(motion);
+  for (const collection of floatingCollections) collection.setMotion(motion, explicitHeroMotion);
+  reflectionStudy?.setMotion(motion, explicitHeroMotion);
 }
 heroMotion.addEventListener('click', () => {
-  cloth.setMotion(!cloth.getState().motion);
-  syncHeroMotion();
+  explicitHeroMotion = true;
+  globalMotion = !globalMotion;
+  if (cloth) cloth.setMotion(globalMotion);
+  else syncHeroMotion();
 });
 heroCanvas.addEventListener('clothmotionchange', syncHeroMotion);
-reducedMotion.addEventListener('change', () => requestAnimationFrame(syncHeroMotion));
+reducedMotion.addEventListener('change', () => {
+  if (!explicitHeroMotion) globalMotion = !reducedMotion.matches;
+  syncHeroMotion();
+});
 syncHeroMotion();
-mountStudy(document.querySelector('#form-study'));

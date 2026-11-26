@@ -13,7 +13,7 @@ import Footer from '../components/home/Footer.astro';
   title="Kenji — 気づきを、かたちに。"
   description="気づきを、かたちに。Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
   bodyClass="portfolio-home"
-  styles={['/styles.css', '/study.css', '/study-links.css', '/hero.css', '/portfolio.css', '/display-fonts.css', '/view-transitions.css']}
+  styles={['/styles.css', '/hero.css', '/portfolio.css', '/floating-collection.css', '/water-list.css', '/reflection-study.css', '/social-links.css', '/display-fonts.css', '/view-transitions.css']}
   scripts={['/app.js']}
   heroImage
 >
@@ -22,10 +22,10 @@ import Footer from '../components/home/Footer.astro';
   <Header />
   <main id="main">
     <Hero />
-    <Works />
-    <Journal />
     <About />
+    <Works />
     <Playground />
+    <Journal />
     <Closing />
   </main>
   <Footer />

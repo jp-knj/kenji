@@ -76,6 +76,7 @@
 .personal-copy{padding-top:4px}
 .personal-copy .japanese-lead{font-size:26px;line-height:1.8}
 .personal-copy .body-copy{font-size:14px;margin-top:24px}
+.personal-copy .body-copy p+p{margin-top:1.5em}
 .now-note{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
 
 .now-note>p{font-size:14px;line-height:2;color:var(--muted)}
@@ -83,8 +84,12 @@
 .now-links a{border-bottom:1px solid var(--line);padding-block:7px}
 .now-links span{margin-left:9px}
 .portfolio-home .study{padding:20px 0 90px}
-.portfolio-home .study-intro{padding:0 0 35px;align-items:flex-end}
-.portfolio-home .study-intro>div{width:auto;max-width:46%}
+.portfolio-home .study-scene{--study-height:clamp(640px,74svh,820px);--study-controls-inset:160px;--study-controls-bottom:96px;position:relative;isolation:isolate;background:linear-gradient(145deg,#edf4f7,var(--mist))}
+.portfolio-home .study-intro{position:absolute;inset:32px;z-index:2;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:24px;padding:0;pointer-events:none}
+.portfolio-home .study-intro>div{width:300px;max-width:46%;align-self:flex-end;text-align:right}
+.portfolio-home .study-scene #form-study{min-height:var(--study-height);border:0;background:transparent}
+.portfolio-home .study-scene .fs-stage{height:var(--study-height);max-height:none;background:transparent}
+.portfolio-home .study-scene noscript p{padding:220px 24px 100px;text-align:center;font-size:14px}
 
 .portfolio-home .study-intro .body-copy{font-size:14px}
 .portfolio-home .closing{min-height:0;background:var(--blue);color:var(--paper)}
@@ -109,6 +114,6 @@
  .talk-row{grid-template-columns:1fr 24px;gap:13px;padding-block:24px;margin-top:32px}.talk-row>div{grid-column:1}.talk-row h3{font-size:24px}.talk-row p{font-size:13px}.talk-venue{grid-column:1;text-align:left;font-size:12px}.talk-venue br{display:none}.talk-venue time{margin-left:12px;font-size:12px}.talk-row>.row-arrow{grid-column:2;grid-row:1}.inline-link{font-size:13px;gap:18px}
  .journal-section{padding-block:45px 50px}.journal-layout{grid-template-columns:1fr;gap:28px;padding-top:0}.journal-intro{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}.journal-intro>.inline-link{font-size:13px;gap:12px;margin-top:0}.journal-entry{padding-bottom:26px;margin-bottom:22px}.entry-meta{font-size:12px}.entry-meta time{font-size:12px}.journal-entry h3{font-size:21px;margin-top:13px}.journal-entry p{font-size:13px}.journal-entry>.row-arrow{top:45px;font-size:22px}.journal-external{font-size:13px;gap:16px}
  .personal-about{padding-block:56px 48px}.personal-grid{grid-template-columns:1fr;gap:28px;padding-top:0}.personal-heading{display:block}.personal-copy .japanese-lead{font-size:23px}.personal-copy .body-copy{font-size:14px;margin-top:21px}.now-note>p{font-size:14px}.now-links{font-size:13px}
- .portfolio-home .study{padding:20px 0 50px}.portfolio-home .study-intro{padding:0 0 28px;gap:22px;align-items:stretch}.portfolio-home .study-intro>div{max-width:none;width:100%;display:block}.portfolio-home .study-intro .body-copy{font-size:13px}.portfolio-home .closing-inner{padding-block:50px}.portfolio-home .closing h2{font-size:56px}.portfolio-home .profile-links{font-size:14px;gap:10px 22px;margin-top:26px}.portfolio-home .footer-bottom{font-size:12px}
+ .portfolio-home .study{padding:20px 0 50px}.portfolio-home .study-scene{--study-height:clamp(520px,72svh,640px);--study-controls-inset:132px}.portfolio-home .study-intro{inset:24px;padding:0;gap:24px;align-items:flex-start}.portfolio-home .study-intro>div{max-width:100%;width:250px;display:block}.portfolio-home .study-intro .body-copy{font-size:13px}.portfolio-home .closing-inner{padding-block:50px}.portfolio-home .closing h2{font-size:56px}.portfolio-home .profile-links{font-size:14px;gap:10px 22px;margin-top:26px}.portfolio-home .footer-bottom{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.work-visual *,.portfolio-home .nav-shell{transition:none!important}.work-card:hover .field-visual>img,.work-card:focus-visible .field-visual>img,.work-card:hover .tool-sources>span{transform:none!important}}

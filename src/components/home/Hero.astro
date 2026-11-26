@@ -1,3 +1,6 @@
+---
+import ProfileLinks from './ProfileLinks.astro';
+---
     <section class="hero cloth-hero" id="top" aria-labelledby="hero-heading">
       <div class="hero-background" aria-hidden="true"><img id="hero-background-image" src="/assets/water-clouds-hero.png" alt="" width="1672" height="941" fetchpriority="high" decoding="async"><canvas id="hero-image-surface"></canvas></div>
       <div class="hero-art" id="hero-surface"><canvas id="hero-cloth" aria-hidden="true"></canvas></div>
@@ -5,7 +8,7 @@
         <h1 id="hero-heading" tabindex="0" aria-label="Kenji." aria-describedby="hero-letter-help">Kenji<span class="title-period">.</span></h1>
         <p id="hero-letter-help" class="visually-hidden">クリックで文字がほどけます。一文字ずつドラッグできます。キーボードではEnterまたはSpaceでほどき、矢印キーで揺らせます。</p>
         <div class="hero-bottom">
-          <p class="hero-intro">気づきを、かたちに。</p>
+          <div><p class="hero-intro">気づきを、かたちに。</p><ProfileLinks /></div>
         </div>
       </div>
       <button class="hero-motion" id="hero-motion" type="button" aria-pressed="true" aria-label="揺らぎを止める"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="hero-pause-icon" d="M5 3v10M11 3v10"/><path class="hero-play-icon" d="m5 3 8 5-8 5Z"/></svg></button>
