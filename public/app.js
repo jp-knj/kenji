@@ -22,20 +22,17 @@ const floatingCollections = [...document.querySelectorAll('[data-floating-collec
   });
 let reflectionStudy;
 try {
-  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'));
+  reflectionStudy = mountReflectionStudy(document.querySelector('[data-reflection-study]'), {
+    motion: globalMotion,
+    onMotionChange: (enabled, {source}) => {
+      if (source === 'local') chooseInteractions(enabled, true);
+    },
+  });
   reflectionStudy?.setMotion(globalMotion, true);
 }
-catch (error) { console.warn('Reflection study is using its still image.', error); }
+catch (error) { console.warn('Profile is using its HTML and static diagrams.', error); }
 
-const menu = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
-function closeMenu() { menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','メニューを開く'); navigation.classList.remove('is-open'); }
-menu.addEventListener('click', () => {
-  const open = menu.getAttribute('aria-expanded') !== 'true';
-  menu.setAttribute('aria-expanded',String(open)); menu.setAttribute('aria-label',open?'メニューを閉じる':'メニューを開く'); navigation.classList.toggle('is-open',open);
-});
-navigation.querySelectorAll('a').forEach(link => link.addEventListener('click',closeMenu));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}});
 
 const progress = document.querySelector('.reading-progress');
 let scrollFrame = 0;
@@ -45,7 +42,7 @@ addEventListener('resize',updateScroll,{passive:true}); updateScroll();
 const sectionObserver = new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){navigation.querySelectorAll('a').forEach(link=>{if(link.dataset.section===entry.target.id||link.hash===`#${entry.target.id}`)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});}
 },{rootMargin:'-15% 0px -65% 0px',threshold:0});
-document.querySelectorAll('#works,#journal,#about,#study').forEach(section=>sectionObserver.observe(section));
+document.querySelectorAll('#works,#journal,#about').forEach(section=>sectionObserver.observe(section));
 
 // One clock feeds separate idle fields for the dots and background image mesh.
 // Interactive waves are shared, with a softer response in the photograph.

@@ -1,22 +1,56 @@
-<section class="personal-about page-width" id="about" aria-labelledby="about-heading">
-  <div class="personal-grid">
-    <div class="personal-heading">
-      <h2 id="about-heading">Always<br>curious.</h2>
+---
+import { profileScenes } from '../../data/profile';
+---
+<section class="profile-study" id="about" data-reflection-study aria-labelledby="about-heading">
+  <div class="profile-stage">
+    <div class="profile-heading profile-shell page-width">
+      <h2 id="about-heading" data-profile-heading data-wave-manual>Always<br />curious.</h2>
     </div>
-    <div class="personal-copy">
-      <p class="japanese-lead">つくりながら、<br>世界を知る。</p>
-      <div class="body-copy">
-        <p>気になることを見つけたら、手を動かしてみる。つくり、触れ、人と話しながら、少しずつ考えを深めています。ひとつの肩書きよりも、何に興味を持ち、どう関わっていくかを大切にしています。</p>
-        <p>山口県出身で、現在は中国・杭州で暮らしています。マニラで働いていたこともあります。暮らす場所や出会う人が変わることも、いつもの見方を少し広げるきっかけになっています。</p>
-        <p>プレイドではデザインエンジニアとして、デザインと実装のあいだを行き来しています。ウェブの表現を試すこと、道具をつくること、考えたことを言葉にすること。仕事も個人の制作も、関心のあることから少しずつかたちにしています。</p>
-        <p>Astroを通じて、国や言語の違う人たちとも交流しています。コードやアイデアを持ち寄り、相手の視点に触れる。そのやりとりを楽しみながら、ひとりで試す時間と、人と学び合う時間を重ねています。</p>
+    <div class="profile-visual" id="study">
+      <div class="profile-entrances" data-profile-entrances role="group" aria-label="Kenjiを知る3つの入口" hidden>
+        {profileScenes.map((scene, index) => <button type="button" data-profile-shape={scene.key} aria-pressed={index === 0 ? 'true' : 'false'} aria-controls={`profile-copy-${scene.key}`}><span>{scene.label}</span></button>)}
       </div>
-      <div class="now-note">
+      <div class="profile-diagrams" data-reflection-interaction>
+        {profileScenes.map(scene => <figure class="profile-figure" data-profile-figure={scene.key}>
+          {scene.key === 'language'
+            ? <div class="profile-language-composition">
+                <div class="profile-fallback" aria-hidden="true">
+                  <img class="profile-language-wide" src="/assets/profile/language.svg" alt="" width="800" height="440" loading="lazy" decoding="async" />
+                  <img class="profile-language-compact" src="/assets/profile/language-compact.svg" alt="" width="400" height="560" loading="lazy" decoding="async" />
+                </div>
+                <div class="profile-diagram-labels">
+                  <span><strong>Visual</strong><small>見え方をつくる</small></span>
+                  <span><strong>Software</strong><small>仕組みをつくる</small></span>
+                  <span><strong>Languages</strong><small>人と伝え合う</small></span>
+                </div>
+              </div>
+            : <div class="profile-fallback" aria-hidden="true">
+                {scene.key === 'city' ? <>
+                  <img class="profile-city-wide" src="/assets/profile/city.svg" alt="" width="1040" height="572" loading="lazy" decoding="async" />
+                  <img class="profile-city-medium" src="/assets/profile/city-medium.svg" alt="" width="780" height="660" loading="lazy" decoding="async" />
+                  <img class="profile-city-compact" src="/assets/profile/city-compact.svg" alt="" width="350" height="440" loading="lazy" decoding="async" />
+                </> : <img src={`/assets/profile/${scene.key}.svg`} alt="" width="1040" height="360" loading="lazy" decoding="async" />}
+              </div>}
+          <figcaption class="visually-hidden" data-profile-description>{scene.description}</figcaption>
+        </figure>)}
+        <canvas class="profile-canvas" data-reflection-canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="profile-shell page-width">
+    <div class="profile-bottom">
+      <div class="profile-copy">
+        {profileScenes.map(scene => <div id={`profile-copy-${scene.key}`} data-profile-panel={scene.key}>
+          <h3>{scene.caption}</h3>
+          <p>{scene.body}</p>
+        </div>)}
         <nav class="now-links" aria-label="コミュニティと登壇">
           <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span></a>
           <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
+      <button class="profile-motion" type="button" data-reflection-motion aria-pressed="false" hidden><span data-reflection-motion-label>揺らぎを再開する</span></button>
     </div>
+    <p class="visually-hidden" data-reflection-status role="status" aria-live="polite" aria-atomic="true"></p>
   </div>
 </section>

@@ -28,7 +28,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     })[selector] ?? new Element(),
     querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : [],
   });
-  const collections = [], text = [], reflection = {motion: null};
+  const collections = [], text = [], plays = [], stops = [], reflection = {motion: null, options: null};
   let textMounts = 0;
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
@@ -38,7 +38,13 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
       mountInteractionNotice: options => { notice = options; },
     },
-    './reflection-study.js': {mountReflectionStudy: () => ({setMotion(enabled) { reflection.motion = enabled; }})},
+    './reflection-study.js': {mountReflectionStudy: (_root, options) => {
+      reflection.options = options;
+      return {setMotion(enabled) {
+        reflection.motion = enabled;
+        options.onMotionChange(enabled, {source: 'external', running: enabled});
+      }};
+    }},
     './floating-collection.js': {mountFloatingCollection: () => {
       const collection = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       collections.push(collection); return collection;
@@ -59,7 +65,9 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       return cloth;
     }},
     './image-surface.js': {createImageSurface: () => imageSurface},
-    './text-waves.js': {mountTextWaves: () => { textMounts++; return {setHeroMotion: motion => text.push(motion)}; }},
+    './text-waves.js': {mountTextWaves: () => { textMounts++; return {
+      setHeroMotion: motion => text.push(motion), play: heading => plays.push(heading), stop: heading => stops.push(heading),
+    }; }},
   };
   const context = createContext({
     document, matchMedia: () => reduced, console: {warn() {}}, scrollY: 0, innerHeight: 800,
@@ -80,13 +88,24 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     assert.equal(heading.getAttribute('tabindex'), expected ? '0' : '-1');
     if (cloth) assert.equal(cloth.motion, expected);
   }
-  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, get textMounts() { return textMounts; }};
+  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, reflection, plays, stops, get textMounts() { return textMounts; }};
 }
 
 test('Hero pause and resume reach both collections, the reflection, and Hero text', async () => {
   const f = await fixture(); f.assertMotion(true);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(false);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(true);
+});
+
+test('profile heading has no switching effect and local motion updates every surface', async () => {
+  const f = await fixture();
+  assert.equal(f.reflection.options.onStateChange, undefined);
+  f.reflection.options.onMotionChange(true, {source: 'lifecycle', running: false});
+  assert.equal(f.plays.length, 0); assert.equal(f.stops.length, 0);
+  f.reflection.options.onMotionChange(false, {source: 'local', running: false}); f.assertMotion(false);
+  assert.deepEqual(f.savedChoices, ['off']);
+  f.reflection.options.onMotionChange(true, {source: 'local', running: true}); f.assertMotion(true);
+  assert.deepEqual(f.savedChoices, ['off', 'on']);
 });
 
 test('motion preference changes propagate until the visitor makes an explicit choice', async () => {

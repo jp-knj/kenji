@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
 
-async function fixture({withHero = false} = {}) {
+async function fixture({withHero = false, manual = false} = {}) {
   class Element extends EventTarget {
     constructor(tag) {
       super(); this.tag = tag; this.dataset = {}; this.style = {transform: '', filter: ''};
@@ -20,6 +20,7 @@ async function fixture({withHero = false} = {}) {
     getBoundingClientRect() { return {left: 80, right: 280, top: 180, bottom: 224, width: 200, height: 44}; }
   }
   const headings = [new Element('h1'), new Element('h2'), new Element('h1')];
+  if (manual) headings[1].dataset.waveManual = '';
   headings[2].dataset.vtKey = '/journal/clouds-and-dots/';
   const hero = new Element('section');
   hero.getBoundingClientRect = () => ({left: 0, right: 1000, top: 0, bottom: 800, width: 1000, height: 800});
@@ -59,14 +60,14 @@ async function fixture({withHero = false} = {}) {
   }, {context}));
   await module.evaluate();
   const instance = module.namespace.mountTextWaves();
-  const headingObserver = observers.find(observer => headings.every(heading => observer.targets.has(heading)));
-  function enter() { headingObserver.callback(headings.map(target => ({target, isIntersecting: true, intersectionRatio: 1}))); }
+  const headingObserver = observers.find(observer => headings.filter(heading => heading.dataset.waveManual === undefined).every(heading => observer.targets.has(heading)));
+  function enter() { headingObserver.callback([...headingObserver.targets].map(target => ({target, isIntersecting: true, intersectionRatio: 1}))); }
   function state(value) {
     root.dataset.vtState = value;
     const event = new Event('siteviewtransitionstatechange'); Object.assign(event, {detail: {state: value}}); window.dispatchEvent(event);
   }
   function step(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback(now)); }
-  return {headings, instance, enter, state, step, drift, letterMotion};
+  return {headings, instance, enter, state, step, drift, letterMotion, window};
 }
 
 test('Home, Journal and article headings wait for the same page reveal before their entrance', async t => {
@@ -87,4 +88,16 @@ test('Hero lettering holds its current position during navigation and resumes af
   f.step(1102); f.step(1136); assert.ok(f.drift.state.x > held.x);
   const current = {...f.drift.state}; f.state('leaving'); f.step(1170); f.step(1204);
   assert.deepEqual(f.drift.state, current); assert.equal(f.letterMotion.at(-1), false);
+});
+
+test('manual headings only play on request and never replay on viewport or BFCache restore', async () => {
+  const f = await fixture({manual: true}), heading = f.headings[1];
+  f.enter(); f.state('complete'); assert.equal(heading.dataset.waveState, undefined);
+  f.instance.play(heading); assert.equal(heading.dataset.waveState, 'rippling'); assert.equal(heading.dataset.waveDuration, '2000');
+  f.instance.stop(heading); assert.equal(heading.style.filter, '');
+  f.instance.play(heading); f.state('leaving'); assert.equal(heading.style.filter, '');
+  f.state('complete'); assert.notEqual(heading.dataset.waveState, 'rippling');
+  f.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+  assert.notEqual(heading.dataset.waveState, 'rippling');
+  f.instance.destroy(); f.instance.play(heading); assert.equal(heading.style.filter, '');
 });
