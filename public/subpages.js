@@ -1,7 +1,13 @@
 import { mountTextWaves } from './text-waves.js';
+import { readInteractionChoice, rememberInteractionChoice, mountInteractionNotice } from './interaction-notice.js';
 
 // Keep reading quiet: only headings use the shared two-second entrance.
-mountTextWaves();
+const interactionChoice = readInteractionChoice();
+if (interactionChoice === 'on') mountTextWaves();
+if (interactionChoice === null) mountInteractionNotice({onChoose: enabled => {
+  rememberInteractionChoice(enabled);
+  if (enabled) mountTextWaves();
+}});
 
 const progress = document.querySelector('[data-article-progress]');
 const article = document.querySelector('.article-copy');

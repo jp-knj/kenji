@@ -14,6 +14,7 @@ const { title, description, active, pageClass } = Astro.props;
   bodyClass={`reading-page ${pageClass}`}
   styles={['/styles.css', '/subpages.css', '/display-fonts.css', '/view-transitions.css']}
   scripts={['/subpages.js']}
+  interactionNotice
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
   <header class="reading-header reading-shell"><a class="reading-brand" data-vt-brand href="/" aria-label="Kenji ホーム">Kenji.</a><nav class="reading-navigation" aria-label="メインナビゲーション"><a href="/#works" aria-current={active === 'works' ? 'page' : undefined}>Works</a><a href="/journal/" aria-current={active === 'journal' ? 'page' : undefined}>Journal</a><a href="/#about">About</a></nav></header>
