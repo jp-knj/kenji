@@ -105,21 +105,30 @@ test('the same 1600 points morph for 1.8 seconds; one clock caps paints at 30fps
   assert.ok(Math.abs(f.instance.getState().time - time - 1) < .001);
 });
 
-test('hovering the dots leaves the silhouette intact; clicks still create a ripple', t => {
+test('hover creates the same bounded ripple as a click, then settles without a persistent circular gap', t => {
   const f = fixture(); t.after(() => f.instance.destroy()); f.step();
-  const first = f.dots[0];
-  const hover = f.event(f.root.querySelector('[data-reflection-interaction]'), 'pointermove', {
-    pointerType: 'mouse', clientX: first.x + 10, clientY: first.y + 100,
-  });
-  assert.equal(hover.defaultPrevented, false); f.step();
-  const state = f.instance.getState(), target = createProfileTargets(state.width,state.height).letters;
-  const x = target[0], y = target[1] + Math.sin(state.time * .7 + x * 8) * .0024;
-  assert.ok(Math.abs(f.dots[0].x - x * state.width) < .00001);
-  assert.ok(Math.abs(f.dots[0].y - y * state.height) < .00001);
-  f.event(f.root.querySelector('[data-reflection-interaction]'), 'pointerdown', {
-    pointerType:'mouse', clientX:f.dots[0].x+10, clientY:f.dots[0].y+100,
-  });
-  f.step(); assert.ok(Math.abs(f.dots[0].x - x * state.width) > 1);
+  const surface=f.root.querySelector('[data-reflection-interaction]'), first=f.dots[0];
+  const position={pointerType:'mouse',clientX:first.x+10,clientY:first.y+100};
+  const hover=f.event(surface,'pointermove',position);
+  assert.equal(hover.defaultPrevented,false); assert.equal(f.instance.getState().ripples,1);
+  f.step();
+  const state=f.instance.getState(), target=createProfileTargets(state.width,state.height).letters;
+  const x=target[0];
+  assert.ok(Math.abs(f.dots[0].x-x*state.width)>1);
+  for(let i=0;i<20;i++) f.event(surface,'pointermove',position);
+  assert.equal(f.instance.getState().ripples,1);
+  for(let i=0;i<80;i++) f.step();
+  assert.equal(f.instance.getState().ripples,0);
+  const y=target[1]+Math.sin(f.instance.getState().time*.7+x*8)*.0024;
+  assert.ok(Math.abs(f.dots[0].x-x*state.width)<.00001);
+  assert.ok(Math.abs(f.dots[0].y-y*state.height)<.00001);
+  f.event(surface,'pointermove',position); assert.equal(f.instance.getState().ripples,0);
+  f.event(surface,'pointermove',{...position,clientX:position.clientX+40}); assert.equal(f.instance.getState().ripples,1);
+  f.event(surface,'pointermove',{...position,pointerType:'touch',clientX:position.clientX+100}); assert.equal(f.instance.getState().ripples,1);
+  for(let i=0;i<8;i++) f.event(surface,'pointerdown',position);
+  assert.equal(f.instance.getState().ripples,4);
+  f.instance.setMotion(false); assert.equal(f.instance.getState().ripples,0);
+  f.event(surface,'pointermove',{...position,clientX:position.clientX+200}); assert.equal(f.instance.getState().ripples,0);
 });
 
 test('entrances drift within 2px/4px and freeze independently during mouse hover and focus', t => {

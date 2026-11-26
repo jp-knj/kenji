@@ -28,7 +28,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   let width = 0, height = 0, dpr = 1, targets = null;
   let current = new Float32Array(POINT_COUNT * 3), from = new Float32Array(POINT_COUNT * 3);
   let morph = 1, time = 0, frames = 0, raf = 0, lastStamp = null, lastPaint = null, dirty = true;
-  let pulse = null, lastInput = 'initial';
+  let pulses = [], lastHover = null, lastInput = 'initial';
   let headingHovered = false, headingTime = 0;
 
   const motion = () => requestedMotion && !reduced.matches;
@@ -73,7 +73,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     from.set(current); selected = key; lastInput = input;
     morph = motion() && running() ? 0 : 1;
     if (morph === 1 && targets) current.set(targets[selected]);
-    pulse = null; dirty = true;
+    pulses = []; lastHover = null; dirty = true;
     syncContent();
     if (status && (input === 'keyboard' || input === 'click')) {
       status.textContent = panels.find(panel => panel.dataset.profilePanel === selected).textContent.trim();
@@ -87,7 +87,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     requestedMotion = Boolean(enabled);
     if (!motion()) {
       morph = 1; if (targets) current.set(targets[selected]); from.set(current);
-      pulse = null; dirty = true;
+      pulses = []; lastHover = null; dirty = true;
     }
     reconcile(source);
   }
@@ -106,6 +106,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     if (changed || !targets) {
       targets = createProfileTargets(width, height);
       current.set(targets[selected]); from.set(current); morph = 1;
+      pulses = []; lastHover = null;
     }
     dirty = true;
     measureVisibility(); reconcile();
@@ -149,10 +150,15 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
         } else y += Math.sin(time * .7 + x * 8) * .0024 * eased;
       }
       let px = x * width, py = y * height;
-      if (pulse && motion()) {
-        const dx = px - pulse.x, dy = py - pulse.y, distance = Math.hypot(dx, dy), age = time - pulse.t;
-        const edge = distance - age * 100, force = Math.exp(-edge * edge / 1000) * Math.max(0, 1 - age / 2.5) * 9;
-        if (distance > 1) { px += dx / distance * force; py += dy / distance * force; }
+      if (pulses.length && motion()) {
+        let waveX = 0, waveY = 0;
+        for (const pulse of pulses) {
+          const dx = px - pulse.x, dy = py - pulse.y, distance = Math.hypot(dx, dy), age = time - pulse.t;
+          const edge = distance - age * 100, force = Math.exp(-edge * edge / 1000) * Math.max(0, 1 - age / 2.5) * 9;
+          if (distance > 1) { waveX += dx / distance * force; waveY += dy / distance * force; }
+        }
+        const limit = Math.min(1, 12 / Math.max(1, Math.hypot(waveX, waveY)));
+        px += waveX * limit; py += waveY * limit;
       }
       if (context) {
         try {
@@ -178,7 +184,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     time += dt; morph = Math.min(1, morph + dt / 1.8);
     if (headingHovered) headingTime += dt;
     for (const leaf of leaves) if (!leaf.hovered && !leaf.focused) leaf.time += dt;
-    if (pulse && time - pulse.t > 2.5) pulse = null;
+    pulses = pulses.filter(pulse => time - pulse.t < 2.5);
     paint(); wake();
   }
 
@@ -213,7 +219,18 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   heading?.addEventListener('pointerleave', () => { headingHovered = false; }, options);
   heading?.addEventListener('pointercancel', () => { headingHovered = false; }, options);
   const point = event => { const box = surface.getBoundingClientRect(); return {x: event.clientX - box.left, y: event.clientY - box.top}; };
-  surface.addEventListener('pointerdown', event => { if (motion() && running()) pulse = {...point(event), t: time}; }, {...options, passive: true});
+  function ripple(event, hover = false) {
+    if (!motion() || !running() || (hover && event.pointerType !== 'mouse')) return;
+    const at = point(event);
+    if (hover && lastHover && (time - lastHover.t < .55 || Math.hypot(at.x - lastHover.x, at.y - lastHover.y) < 28)) return;
+    pulses.push({...at, t: time});
+    if (pulses.length > 4) pulses.shift();
+    if (hover) lastHover = {...at, t: time};
+  }
+  surface.addEventListener('pointerenter', event => ripple(event, true), {...options, passive: true});
+  surface.addEventListener('pointermove', event => ripple(event, true), {...options, passive: true});
+  surface.addEventListener('pointerleave', () => { lastHover = null; }, options);
+  surface.addEventListener('pointerdown', event => ripple(event), {...options, passive: true});
   canvas.addEventListener('contextlost', event => { event.preventDefault(); fail('Canvas context lost'); dirty = true; wake(); }, options);
   motionButton?.addEventListener('click', () => { if (!reduced.matches) setMotion(!motion(), 'local'); }, options);
   reduced.addEventListener('change', () => setMotion(requestedMotion, 'preference'), options);
@@ -245,7 +262,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     if (destroyed) return;
     destroyed = true; stop(); abort.abort(); resizeObserver.disconnect(); intersectionObserver.disconnect();
     onMotionChange?.(false, {source: 'destroy', running: false});
-    context = null; targets = null; pulse = null;
+    context = null; targets = null; pulses = []; lastHover = null;
     root.removeAttribute('data-profile-enhanced'); root.removeAttribute('data-reflection-ready');
     entrances.hidden = true; if (motionButton) motionButton.hidden = true;
     panels.forEach(panel => { panel.hidden = false; }); figures.forEach(figure => { figure.hidden = false; });
@@ -257,7 +274,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     setMotion: enabled => setMotion(enabled),
     getState: () => ({selected, motion: motion(), requestedMotion, running: running() && motion(),
       renderer: context ? 'canvas2d' : 'static', ready: Boolean(context && frames),
-      width, height, dpr, time, frames, morph, points: POINT_COUNT, lastInput, error, destroyed}),
+      width, height, dpr, time, frames, morph, points: POINT_COUNT, ripples: pulses.length, lastInput, error, destroyed}),
     destroy,
   };
 }
