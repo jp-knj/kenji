@@ -29,6 +29,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
   let current = new Float32Array(POINT_COUNT * 3), from = new Float32Array(POINT_COUNT * 3);
   let morph = 1, time = 0, frames = 0, raf = 0, lastStamp = null, lastPaint = null, dirty = true;
   let pointer = null, pulse = null, lastInput = 'initial';
+  let headingHovered = false, headingTime = 0;
 
   const motion = () => requestedMotion && !reduced.matches;
   const busy = () => ['entering', 'active', 'leaving'].includes(transitionState);
@@ -119,7 +120,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     if (!targets) return;
     paintLeaves();
     if (heading) {
-      const x = Math.sin(time / 14 * TAU) * 3, y = Math.sin(time / 18 * TAU) * 5;
+      const x = Math.sin(headingTime / 14 * TAU) * 3, y = Math.sin(headingTime / 18 * TAU) * 5;
       const prefix = headingTransform && headingTransform !== 'none' ? `${headingTransform} ` : '';
       heading.style.transform = `${prefix}translate3d(${x.toFixed(3)}px, ${y.toFixed(3)}px, 0)`;
     }
@@ -183,6 +184,7 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
     const dt = motion() && lastPaint !== null ? Math.min((stamp - lastPaint) / 1000, .07) : 0;
     lastPaint = stamp;
     time += dt; morph = Math.min(1, morph + dt / 1.8);
+    if (headingHovered) headingTime += dt;
     for (const leaf of leaves) if (!leaf.hovered && !leaf.focused) leaf.time += dt;
     if (pulse && time - pulse.t > 2.5) pulse = null;
     paint(); wake();
@@ -213,6 +215,11 @@ export function mountReflectionStudy(root, {motion: initialMotion, onStateChange
       }
     }, options);
   });
+  heading?.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') headingHovered = true;
+  }, options);
+  heading?.addEventListener('pointerleave', () => { headingHovered = false; }, options);
+  heading?.addEventListener('pointercancel', () => { headingHovered = false; }, options);
   const point = event => { const box = surface.getBoundingClientRect(); return {x: event.clientX - box.left, y: event.clientY - box.top}; };
   surface.addEventListener('pointermove', event => { if (motion() && event.pointerType === 'mouse') pointer = point(event); }, {...options, passive: true});
   surface.addEventListener('pointerleave', () => { pointer = null; }, options);

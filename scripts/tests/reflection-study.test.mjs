@@ -120,13 +120,23 @@ test('entrances drift within 2px/4px and freeze independently during mouse hover
   assert.notDeepEqual(f.buttons.slice(0,2).map(button => button.style.transform), held);
 });
 
-test('heading floats continuously without refraction or restarting on selection, and obeys motion preferences', t => {
+test('heading floats only during mouse hover, holds on leave, and obeys motion preferences', t => {
   const f = fixture(); t.after(() => f.instance.destroy()); f.step();
   const initial = f.heading.style.transform;
   for (let i=0;i<180;i++) f.step();
+  assert.equal(f.heading.style.transform, initial);
+  f.event(f.heading, 'pointerenter', {pointerType: 'touch'}); f.step();
+  assert.equal(f.heading.style.transform, initial);
+  f.event(f.heading, 'pointerenter', {pointerType: 'mouse'}); f.step();
   assert.notEqual(f.heading.style.transform, initial);
+  f.event(f.heading, 'pointerleave'); const held=f.heading.style.transform;
+  for (let i=0;i<60;i++) f.step();
+  assert.equal(f.heading.style.transform, held);
+  f.event(f.buttons[1], 'click'); f.step(); assert.equal(f.heading.style.transform, held);
+  f.event(f.heading, 'pointerenter', {pointerType: 'mouse'}); f.step();
+  assert.notEqual(f.heading.style.transform, held);
   const beforeSwitch = f.heading.style.transform;
-  f.event(f.buttons[1], 'click'); assert.equal(f.heading.style.transform, beforeSwitch);
+  f.event(f.buttons[0], 'click'); assert.equal(f.heading.style.transform, beforeSwitch);
   f.step(); assert.notEqual(f.heading.style.transform, initial);
   assert.ok(f.instance.getState().time > 6);
   for (let i=0;i<540;i++) {
@@ -140,6 +150,9 @@ test('heading floats continuously without refraction or restarting on selection,
   f.event(f.buttons[2], 'click'); f.step(); f.step(1000);
   assert.equal(f.heading.style.transform, paused);
   f.instance.setMotion(true); f.step(); f.step(); assert.notEqual(f.heading.style.transform, paused);
+  f.event(f.heading, 'pointercancel'); const cancelled=f.heading.style.transform; f.step();
+  assert.equal(f.heading.style.transform, cancelled);
+  f.event(f.heading, 'pointerenter', {pointerType: 'mouse'});
   f.reduced.matches=true; f.event(f.reduced,'change'); f.step(); const reduced=f.heading.style.transform;
   f.instance.setMotion(true); f.step(); f.step(1000); assert.equal(f.heading.style.transform,reduced);
 });
@@ -160,7 +173,7 @@ test('motion off switches immediately; OS reduced motion overrides even explicit
 });
 
 test('offscreen, tab hiding, transitions and BFCache freeze time; restore remeasures and keeps selection', t => {
-  const f = fixture(); t.after(() => f.instance.destroy()); f.step(); f.event(f.buttons[1], 'click'); f.step();
+  const f = fixture(); t.after(() => f.instance.destroy()); f.step(); f.event(f.heading,'pointerenter',{pointerType:'mouse'}); f.event(f.buttons[1], 'click'); f.step();
   const gates = [
     [() => f.visible(false), () => f.visible(true)],
     [() => {f.document.hidden=true; f.event(f.document,'visibilitychange');}, () => {f.document.hidden=false; f.event(f.document,'visibilitychange');}],
