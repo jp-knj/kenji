@@ -29,6 +29,7 @@ async function fixture(config={}) {
   for(const key of ['letters','city','language']){
     const button=new Element('[data-profile-scene]');button.dataset.profileScene=key;buttons.push(button);
     const panel=new Element('[data-profile-panel]');panel.dataset.profilePanel=key;
+    panel.getBoundingClientRect=()=>{const width=Math.min(rect.width,config.shellWidth??rect.width);const left=(rect.width-width)/2;return {...rect,left,right:left+width,width};};
     const heading=new Element('.kp-heading'),copy=new Element('.kp-copy'),thought=new Element('.kp-thought');thought.textContent=key;
     panel.children.push(heading,copy,thought);panels.push(panel);
   }
@@ -127,4 +128,15 @@ test('losing a live WebGL context switches engines without losing the focused th
   assert.equal(f.buttons[1].getAttribute('aria-pressed'),'true');
   assert.deepEqual(f.stats(),{rendererCount:2,destroyCount:1});
   f.event(f.canvas,'webglcontextrestored');assert.equal(f.api.getState().engine,'canvas2d');
+});
+
+test('a wide background keeps the foreground centered in the shared content shell',async t=>{
+  const f=await fixture({motion:false,shellWidth:1376});t.after(()=>f.api.destroy());
+  f.event(f.buttons[2],'click');f.resize(1920,1080);
+  const wide=f.frames.at(-1).points.slice();
+  f.resize(2560,1080);const wider=f.frames.at(-1).points;
+  for(let i=0;i<2100;i++){
+    assert.ok(Math.abs(wider[i*8]-wide[i*8]-320)<.001);
+    assert.equal(wider[i*8+1],wide[i*8+1]);
+  }
 });

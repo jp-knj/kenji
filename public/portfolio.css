@@ -2,16 +2,15 @@
 /* This stylesheet is homepage-only. Keep its viewport edge in the Hero's
    water tone and suppress rubber-band exposure above the document. */
 html{background:#dcebf2;overscroll-behavior-y:none}
-.portfolio-home{--gutter:clamp(24px,5.2vw,88px)}
-.page-width{width:calc(100% - var(--gutter)*2);max-width:1200px;margin-inline:auto}
+.page-width{width:calc(100% - var(--gutter)*2);max-width:var(--content-max-width);margin-inline:auto}
 .portfolio-home .site-header{left:var(--gutter);right:var(--gutter);top:22px;transform:none;width:auto}
-.portfolio-home .nav-shell{max-width:1200px;margin:auto;border-radius:0;gap:34px;padding:13px 0 17px;border:0;border-bottom:1px solid #5b819738;background:transparent;box-shadow:none;backdrop-filter:none;transition:none}
+.portfolio-home .nav-shell{max-width:var(--content-max-width);margin:auto;border-radius:0;gap:34px;padding:13px 0 17px;border:0;border-bottom:1px solid #5b819738;background:transparent;box-shadow:none;backdrop-filter:none;transition:none}
 .portfolio-home .brand{padding:0;background:none;color:var(--blue);font-size:24px;gap:0;letter-spacing:-.05em}
 .portfolio-home .nav-links{margin-left:auto;gap:32px}
 .portfolio-home .nav-links a{font-size:13px}
 
 .portfolio-home .cloth-hero{height:88svh;min-height:680px;max-height:1000px}
-.portfolio-home .hero-content{max-width:calc(1200px + var(--gutter)*2);margin:auto;padding-bottom:108px}
+.portfolio-home .hero-content{max-width:calc(var(--content-max-width) + var(--gutter)*2);margin:auto;padding-bottom:108px}
 .portfolio-home .cloth-hero h1{font-size:clamp(138px,19vw,270px);letter-spacing:-.065em}
 
 .portfolio-home .hero-intro{font-size:18px}
@@ -95,13 +94,13 @@ html{background:#dcebf2;overscroll-behavior-y:none}
 
 .portfolio-home .study-intro .body-copy{font-size:14px}
 .portfolio-home .closing{min-height:0;background:var(--blue);color:var(--paper)}
-.portfolio-home .closing-inner{max-width:calc(1200px + var(--gutter)*2);margin:auto;padding-block:64px 68px}
+.portfolio-home .closing-inner{max-width:calc(var(--content-max-width) + var(--gutter)*2);margin:auto;padding-block:64px 68px}
 .portfolio-home .closing h2{font-size:clamp(56px,5.4vw,78px);color:inherit}
 
 .portfolio-home .profile-links{font-size:14px;margin-top:26px;color:#e4eef3}
 .portfolio-home .profile-links a{border-color:#e4eef35c}
 .portfolio-home .profile-links a:hover{color:white;border-color:white}
-.portfolio-home .site-footer{padding-inline:max(var(--gutter),calc((100% - 1200px)/2));background:var(--blue);color:var(--paper)}
+.portfolio-home .site-footer{padding-inline:max(var(--gutter),calc((100% - var(--content-max-width))/2));background:var(--blue);color:var(--paper)}
 
 .portfolio-home .footer-bottom{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:16px 24px;border-top:1px solid #e4eef33b;color:#c4d9e4;font:12px/1.6 var(--label);letter-spacing:0}
 .portfolio-home .footer-bottom a:hover{color:white}

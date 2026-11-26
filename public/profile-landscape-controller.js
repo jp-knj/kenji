@@ -21,7 +21,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   let renderer = null, disposed = false, motion = Boolean(initialMotion), visible = false;
   let suspended = false, transitionState = document.documentElement.dataset.vtState;
   let canvasEvents = new AbortController(), fontsDirty = false;
-  let width = 0, height = 0, dpr = 1, frame = 0, last = null, lastPaint = null, time = 0;
+  let width = 0, height = 0, layoutWidth = 0, layoutLeft = 0, dpr = 1, frame = 0, last = null, lastPaint = null, time = 0;
   let morph = 1, cityMix = selected === 'city' ? 1 : 0, fromCityMix = cityMix;
   let targets = {}, current = new Float32Array(), from = new Float32Array(), points = new Float32Array();
   let kinds = new Uint8Array(), flex = new Float32Array(), sizes = new Float32Array(), seeds = new Float32Array(), capacity = 0;
@@ -54,11 +54,11 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   }
 
   function projection() {
-    const compact = width <= 600;
+    const compact = layoutWidth <= 600;
     const yaw = -.1, pitch = .39, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const scale = compact ? Math.min(58, width / 6.45) : Math.min(86, width / 13.8);
-    const ox = width * (width >= 1100 ? .63 : .51);
-    const oy = height * (compact ? .578 : width >= 1100 ? .675 : .64);
+    const scale = compact ? Math.min(58, layoutWidth / 6.45) : Math.min(86, layoutWidth / 13.8);
+    const ox = layoutLeft + layoutWidth * (layoutWidth >= 1100 ? .63 : .51);
+    const oy = height * (compact ? .578 : layoutWidth >= 1100 ? .675 : .64);
     return (x, y, z) => {
       const depth = -x * sy + z * cy;
       return [ox + (x * cy + z * sy) * scale, oy - y * cp * scale + depth * sp * scale, depth];
@@ -68,7 +68,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   function transformModel(p) {
     let [x, y, z] = p;
     const kind = p[4];
-    if (width <= 600) {
+    if (layoutWidth <= 600) {
       const tower = kind === 0;
       const willow = kind === 1 || (kind === 4 && x < -1.1 && Math.abs(y) > .13);
       const tree = kind === 5 || (kind === 4 && x > 3.2 && Math.abs(y) > .13);
@@ -98,8 +98,8 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     const measured = c.measureText('hello.').width;
     c.fillText('hello.', 600, 170);
     const pixels = c.getImageData(0, 0, 1200, 360).data, pool = [];
-    const unit = width * (width >= 1100 ? .57 : .84) / measured;
-    const cx = width * (width >= 1100 ? .67 : .5), centerY = height * (width <= 600 ? .47 : .51);
+    const unit = layoutWidth * (layoutWidth >= 1100 ? .57 : .84) / measured;
+    const cx = layoutLeft + layoutWidth * (layoutWidth >= 1100 ? .67 : .5), centerY = height * (layoutWidth <= 600 ? .47 : .51);
     for (let x = 0; x < 1200; x += 5) for (let y = 0; y < 360; y += 5) {
       if (pixels[(y * 1200 + x) * 4 + 3] > 100) pool.push([cx + (x - 600) * unit, centerY + (y - 180) * unit, .72 + rand(x + y * 57) * .25]);
     }
@@ -107,7 +107,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   }
 
   function languageLayout() {
-    return [0, 1, 2].map(i => ({ x: width * (width <= 600 ? .24 : [.2, .5, .8][i]), y: height * (width <= 600 ? [.36, .48, .6][i] : .51), size: width <= 600 ? Math.min(142, width * .42) : Math.min(265, width * .24) }));
+    return [0, 1, 2].map(i => ({ x: layoutLeft + layoutWidth * (layoutWidth <= 600 ? .24 : [.2, .5, .8][i]), y: height * (layoutWidth <= 600 ? [.36, .48, .6][i] : .51), size: layoutWidth <= 600 ? Math.min(142, layoutWidth * .42) : Math.min(265, layoutWidth * .24) }));
   }
 
   function languageShape() {
@@ -182,8 +182,11 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   function rebuild(force = false) {
     if (disposed || suspended || !renderer) return;
     const r = stage.getBoundingClientRect();
-    if (!r.width || !r.height || (!force && r.width === width && r.height === height)) return;
-    width = r.width; height = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    // Foreground projection shares the HTML shell; atmosphere still uses the full stage.
+    const nextLayoutWidth = Math.min(r.width, activePanel().getBoundingClientRect().width || r.width);
+    if (!r.width || !r.height || (!force && r.width === width && r.height === height && nextLayoutWidth === layoutWidth)) return;
+    width = r.width; height = r.height; layoutWidth = nextLayoutWidth; layoutLeft = (width - layoutWidth) / 2;
+    dpr = Math.min(2, devicePixelRatio || 1);
     const city = buildCity();
     targets = { city, letters: letterShape(), language: languageShape() };
     current = new Float32Array(targets[selected]); from = new Float32Array(current); points = new Float32Array(capacity * 8);
@@ -383,6 +386,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     rebuild(fontsDirty); fontsDirty = false; reconcile();
   });
   const resizeObserver = new ResizeObserver(() => rebuild()); resizeObserver.observe(stage);
+  panels.forEach(panel => resizeObserver.observe(panel));
   const visibilityObserver = new IntersectionObserver(entries => {
     if (disposed) return;
     visible = entries[0].isIntersecting;

@@ -16,7 +16,7 @@
 .cloth-hero .hero-bottom{margin-top:27px}
 .cloth-hero .hero-intro{font-size:16px;line-height:1.85;letter-spacing:.05em}
 
-.hero-motion{position:absolute;z-index:2;right:max(var(--gutter),calc((100% - 1200px)/2));bottom:24px;display:grid;place-items:center;width:44px;height:44px;padding:12px;border:1px solid #5b81974d;border-radius:50%;background:transparent;color:var(--blue);touch-action:manipulation}
+.hero-motion{position:absolute;z-index:2;right:max(var(--gutter),calc((100% - var(--content-max-width))/2));bottom:24px;display:grid;place-items:center;width:44px;height:44px;padding:12px;border:1px solid #5b81974d;border-radius:50%;background:transparent;color:var(--blue);touch-action:manipulation}
 
 .hero-motion:hover{background:#f3f7f880}
 .hero-motion svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.2}

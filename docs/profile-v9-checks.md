@@ -17,25 +17,26 @@ Sitesに記録されたソースコミットは `7291e8067c5469f14a2db856b725fc4
 - 初期状態は保存済みの動作設定に従う。未選択なら停止し、Heroボタンと同期する。OSの動作低減設定を優先する。
 - 画面外、タブ非表示、View Transition中は描画時計と見出し演出を停止する。BFCacheでは同寸法のテーマ・時刻・補間状態を維持する。破棄後のイベントで再開しない。
 - ホームのHeaderにWorks・Journal・Aboutと680px以下の開閉メニューを追加した。Escape、リンク選択、PC幅への変更、履歴復帰で閉じる。JavaScriptなしでもリンクを表示する。
-- 記事・一覧ページにも3リンクを追加し、共通の最大幅1200pxを維持した。Heroの背景、作品・記事本文、ページURL、既存アンカーは維持した。
+- 記事・一覧ページにも3リンクを追加した。Heroの背景、作品・記事本文、ページURL、既存アンカーは維持した。
+- Header・Hero・Works・About・Journal・Footerと記事ページの外枠は、共通の最大幅1200pxと左右余白を使用する。680px以下の左右余白は24px。
 - 日本語フォントのサブセットを再生成し、旧About専用のJS・CSS・図・生成スクリプトを削除した。
 
 ## 検証結果
 
-Node.js 24.22.2、pnpm 12.23.0を使用。ロックファイルと依存定義の変更なし。
+初回はNode.js 24.22.2、幅の統一後は24.22.3で確認。pnpmは12.23.0を使用。ロックファイルと依存定義の変更なし。
 
 | 項目 | 結果 |
 | --- | --- |
 | `pnpm install --frozen-lockfile` | 成功 |
 | `pnpm check` | エラー0、警告0、既存のヒント2件 |
 | `pnpm build` | HTML 7ページとRSSを生成 |
-| `node --experimental-vm-modules --test scripts/tests/*.test.mjs` | 54件成功 |
+| `node --experimental-vm-modules --test scripts/tests/*.test.mjs` | 55件成功 |
 | `python3 scripts/verify-profile-build.py` | 7ページ、180件のローカル参照、初期HTMLとアンカーを確認 |
 | `python3 scripts/subset-fonts.py` | 日本語文字の収録を確認 |
 | `git diff --check` | 成功 |
 
 追加テストでは、ホバー速度、移動量の上限、復帰、固定物の座標、波の減衰、30fpsの時計、停止設定、テーマ選択、タッチのフォーカス、メニュー、描画方式の代替、コンテキスト喪失、BFCacheを検証した。
-320・390・768・1440pxでの点の座標計算も確認した。
+320・390・768・1440pxでの点の座標計算も確認した。1920pxから2560pxに広げても、Aboutの図の大きさと中央からの位置が変わらないことを検証した。
 
 ## 未確認項目
 
