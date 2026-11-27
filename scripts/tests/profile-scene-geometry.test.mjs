@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAssembly, createFlock, createCityGeometry} from '../../src/scripts/profile-scene-geometry.js';
+import {createWindmill, createFlock, createCityGeometry} from '../../src/scripts/profile-scene-geometry.js';
 import {profileModel} from '../../src/data/profile-model.js';
 
 const box = {x: 36, y: 40, width: 600, height: 720};
@@ -27,19 +27,53 @@ test('the tower uses three quarters of the field with uniform scaling at every s
 });
 
 test('procedural scenes are deterministic and keep the existing point budgets', () => {
-  const assembly = createAssembly(box, capacity);
-  assert.deepEqual(assembly, createAssembly(box, capacity));
-  assert.equal(assembly.length, capacity * 4);
-  assert.equal(assembly.filter((v,i) => i % 4 === 2 && v > 0).length, 2800);
+  const windmill = createWindmill(box, capacity);
+  assert.deepEqual(windmill.points, createWindmill(box, capacity).points);
+  assert.equal(windmill.points.length, capacity * 4);
+  assert.equal(windmill.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2800);
   const flock = createFlock(box, capacity);
   assert.deepEqual(flock.points, createFlock(box, capacity).points);
   assert.equal(flock.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2100);
-  for (const data of [assembly, flock.points]) {
+  for (const data of [windmill.points, flock.points]) {
     assert.ok(data.every(Number.isFinite));
     for (let i = 0; i < capacity; i++) {
       assert.ok(data[i*4] >= box.x && data[i*4] <= box.x + box.width);
       assert.ok(data[i*4+1] >= box.y && data[i*4+1] <= box.y + box.height);
     }
+  }
+});
+
+test('windmill sails turn within the field while the mast and axle only follow the water', () => {
+  for (const [width, height] of [[252,480], [342,480], [600,720], [840,672]]) {
+    const field = {...box, width, height};
+    const windmill = createWindmill(field, capacity), data = windmill.points;
+    const paused = new Float32Array(data);
+    windmill.update(6, true);
+    for (let blade = 0; blade < 4; blade++) {
+      const first = blade * 520 * 4, last = (blade + 1) * 520 * 4;
+      assert.ok(data.slice(first, last).some((v, i) => i % 4 < 2 && Math.abs(v - paused[first + i]) > 20), 'Every sail rotates');
+    }
+    for (let time = 0; time <= 40; time += .125) {
+      windmill.update(time, true);
+      assert.equal(windmill.points, data, 'Animation reuses the point buffer');
+      for (let i = 0; i < 2800; i++) {
+        const at = i * 4;
+        assert.ok(data[at] >= field.x && data[at] <= field.x + field.width);
+        assert.ok(data[at+1] >= field.y && data[at+1] <= field.y + field.height);
+        assert.ok(data[at+2] > 0 && data[at+2] <= 1);
+        if (i >= 2080) {
+          assert.ok(Math.abs(data[at] - paused[at]) <= 1.401, 'The frame does not rotate');
+          assert.ok(Math.abs(data[at+1] - paused[at+1]) <= .401);
+          assert.equal(data[at+3], paused[at+3]);
+        }
+      }
+      assert.ok(data[2479*4+1] > data[2080*4+1], 'The mast stays upright');
+    }
+    windmill.update(100, false); assert.deepEqual(data, paused);
+    windmill.update(6, true);
+    const resumed = new Float32Array(data);
+    windmill.update(100, false); windmill.update(6, true);
+    assert.deepEqual(data, resumed, 'The scene follows the shared time deterministically');
   }
 });
 

@@ -527,7 +527,7 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
   }
 });
 
-test('all objects fit desktop and stacked fields with three distinct birds on the water', async () => {
+test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fields', async () => {
   for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
     const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
     const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
@@ -542,6 +542,7 @@ test('all objects fit desktop and stacked fields with three distinct birds on th
         assert.ok(x >= objectRegion.left && x <= objectRegion.left + objectRegion.width, `Scene ${scene} fits width ${width}`);
         assert.ok(y >= objectRegion.top && y <= objectRegion.top + objectRegion.height, `Scene ${scene} fits height ${width}`);
       }
+      if (scene !== 1) assert.equal(f.frame.waterline, objectRegion.top, 'The windmill and flock share the water surface');
     }
     const points = f.frame.points;
     const bounds = (first, last) => {
@@ -553,55 +554,58 @@ test('all objects fit desktop and stacked fields with three distinct birds on th
     assert.ok(birds[0].bottom < birds[1].top && birds[1].bottom < birds[2].top);
     assert.ok(birds[0].right - birds[0].left > birds[1].right - birds[1].left);
     assert.ok(birds[1].right - birds[1].left > birds[2].right - birds[2].left);
-    assert.equal(f.frame.waterline, objectRegion.top, 'Water covers the flock field');
     f.api.destroy();
   }
 });
 
-test('birds move on the shared clock, morph from their current positions and stop deterministically', async () => {
-  const f = await fixture({scene: 'language'});
-  f.advance(32);
-  const first = new Float32Array(f.frame.points);
-  f.advance(12);
-  assert.notDeepEqual(f.frame.points.slice(0,2100*8), first.slice(0,2100*8));
-  const before = new Float32Array(f.frame.points);
-  f.buttons[0].dispatchEvent(new Event('click'));
-  for (let i = 0; i < 2100; i++) {
-    assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
-    assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
+test('the windmill and birds use the shared clock, morph from current positions and stop deterministically', async () => {
+  for (const [scene, button, count] of [['letters',0,2800], ['language',2,2100]]) {
+    const f = await fixture({scene});
+    f.advance(32);
+    const first = new Float32Array(f.frame.points);
+    f.advance(12);
+    assert.notDeepEqual(f.frame.points.slice(0,count*8), first.slice(0,count*8));
+    const before = new Float32Array(f.frame.points);
+    f.buttons[button === 0 ? 2 : 0].dispatchEvent(new Event('click'));
+    for (let i = 0; i < count; i++) {
+      assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
+      assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
+    }
+    f.buttons[button].dispatchEvent(new Event('click'));
+    f.api.setMotion(false);
+    const paused = new Float32Array(f.frame.points);
+    assert.equal(paused.filter((v,i) => i%8===3 && v > 0).length, count);
+    f.advance(10);
+    assert.deepEqual(f.frame.points, paused);
+    assert.equal(f.raf.size, 0);
+    f.api.setMotion(true); f.advance(12);
+    assert.notDeepEqual(f.frame.points, paused);
+    f.api.destroy();
   }
-  f.buttons[2].dispatchEvent(new Event('click'));
-  f.api.setMotion(false);
-  const paused = new Float32Array(f.frame.points);
-  assert.equal(paused.filter((v,i) => i%8===3 && v > 0).length, 2100);
-  f.advance(10);
-  assert.deepEqual(f.frame.points, paused);
-  assert.equal(f.raf.size, 0);
-  f.api.setMotion(true); f.advance(12);
-  assert.notDeepEqual(f.frame.points, paused);
-  f.api.destroy();
 });
 
-test('the water surface blends into the flock scene and restores the unchanged Hangzhou shore', async () => {
-  const f = await fixture({scene: 'city'});
-  const cityWaterline = f.frame.waterline;
-  f.advance(1);
-  f.buttons[2].dispatchEvent(new Event('click'));
-  assert.equal(f.frame.waterline, cityWaterline, 'Selecting a scene does not jump the surface');
-  f.advance(10);
-  const halfWaterline = f.frame.waterline;
-  assert.ok(halfWaterline < cityWaterline);
-  f.buttons[1].dispatchEvent(new Event('click'));
-  assert.equal(f.frame.waterline, halfWaterline, 'Interruptions start at the current surface');
-  f.advance(20);
-  assert.equal(f.frame.waterline, cityWaterline);
-  f.buttons[2].dispatchEvent(new Event('click'));
-  f.advance(20);
-  assert.ok(f.frame.waterline < halfWaterline);
-  f.buttons[1].dispatchEvent(new Event('click'));
-  f.api.setMotion(false);
-  assert.equal(f.frame.waterline, cityWaterline, 'Disabling motion settles the selected scene immediately');
-  f.api.destroy();
+test('the shared water surface blends into both scenes and restores the unchanged Hangzhou shore', async () => {
+  for (const button of [0, 2]) {
+    const f = await fixture({scene: 'city'});
+    const cityWaterline = f.frame.waterline;
+    f.advance(1);
+    f.buttons[button].dispatchEvent(new Event('click'));
+    assert.equal(f.frame.waterline, cityWaterline, 'Selecting a scene does not jump the surface');
+    f.advance(10);
+    const halfWaterline = f.frame.waterline;
+    assert.ok(halfWaterline < cityWaterline);
+    f.buttons[1].dispatchEvent(new Event('click'));
+    assert.equal(f.frame.waterline, halfWaterline, 'Interruptions start at the current surface');
+    f.advance(20);
+    assert.equal(f.frame.waterline, cityWaterline);
+    f.buttons[button].dispatchEvent(new Event('click'));
+    f.advance(20);
+    assert.ok(f.frame.waterline < halfWaterline);
+    f.buttons[1].dispatchEvent(new Event('click'));
+    f.api.setMotion(false);
+    assert.equal(f.frame.waterline, cityWaterline, 'Disabling motion settles the selected scene immediately');
+    f.api.destroy();
+  }
 });
 
 test('a wide background keeps foreground size and alignment within the shared content shell', async t => {

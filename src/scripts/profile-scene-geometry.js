@@ -28,42 +28,70 @@ export function createCityGeometry(points, box) {
     feet: [willow(-3.55, 0, -1.1), project(1.55, 0, -2.5), tree(4.7, 0, -.45)]};
 }
 
-function sculptureCamera(x, y, z) {
-  const yaw = -.42, pitch = .32;
-  const depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
-  return [x * Math.cos(yaw) + z * Math.sin(yaw), y * Math.cos(pitch) - depth * Math.sin(pitch), depth];
-}
-
-function fitSculpture(pool, box, capacity) {
-  const xs = pool.map(p => p[0]), ys = pool.map(p => p[1]);
-  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-  const scale = Math.min(box.width * .84 / (right - left), box.height * .78 / (bottom - top));
-  const points = new Float32Array(capacity * 4);
-  pool.forEach((p, i) => points.set([box.x + box.width * .5 + (p[0] - (left + right) / 2) * scale,
-    box.y + box.height * .49 + (p[1] - (top + bottom) / 2) * scale, .52 + .35 * (p[2] + 1) / 2, p[2]], i * 4));
-  for (let i = pool.length; i < capacity; i++) {
-    const source = (i % pool.length) * 4;
-    points.set([points[source], points[source + 1], 0, points[source + 3]], i * 4);
-  }
-  return points;
-}
-
-export function createAssembly(box, capacity) {
-  const pool = [];
-  // A spherical shell above a detached square plane; a partial orbit frames them.
-  for (let i = 0; i < 1400; i++) {
-    const y = 1 - 2 * (i + .5) / 1400, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653;
-    pool.push(sculptureCamera(.35 + Math.cos(a) * r * .68, -.55 + y * .68, Math.sin(a) * r * .68));
-  }
-  for (let i = 0; i < 1000; i++) {
-    const u = (i % 32) / 31 - .5, v = Math.floor(i / 32) / 31 - .5;
-    pool.push(sculptureCamera(-.35 + u * 1.35, .67 + v * .95, .22 + u * .35 + v * .45));
+export function createWindmill(box, capacity) {
+  // Four curved sails and their spars rotate around a fixed axle and slender mast.
+  // 2,080 rotor points, 400 mast points, 160 axle points and 160 hub points.
+  const rotor = [], frame = [];
+  for (let blade = 0; blade < 4; blade++) {
+    const angle = blade * Math.PI / 2, cos = Math.cos(angle), sin = Math.sin(angle);
+    const append = (x, y, z, alpha) => rotor.push([x * cos - y * sin, x * sin + y * cos, z, alpha]);
+    for (let i = 0; i < 480; i++) {
+      const u = (i + .5) / 480, v = fract(i * .61803398875);
+      const radius = .20 + u * .80;
+      append(.025 + v * (.065 + u * .29), -radius,
+        .035 + Math.sin(v * Math.PI) * .16 * u, .43 + .26 * v + .13 * u);
+    }
+    for (let i = 0; i < 40; i++) append(0, -.10 - i / 39 * .91, -.015, .85);
   }
   for (let i = 0; i < 400; i++) {
-    const a = -.25 + i / 399 * Math.PI * 1.65;
-    pool.push(sculptureCamera(Math.cos(a) * 1.18, Math.sin(a) * 1.45, -.25 + Math.cos(a) * .3));
+    const y = i / 399 * 2.05, angle = i * 2.399963229728653;
+    const radius = .035 - .008 * y / 2.05;
+    frame.push([Math.cos(angle) * radius, y, -.14 + Math.sin(angle) * radius,
+      .54 + .20 * (Math.cos(angle) + 1) / 2]);
   }
-  return fitSculpture(pool, box, capacity);
+  for (let i = 0; i < 160; i++) {
+    const angle = i * 2.399963229728653, z = -.24 + i / 159 * .46;
+    frame.push([Math.cos(angle) * .055, Math.sin(angle) * .055, z, .78]);
+  }
+  for (let i = 0; i < 160; i++) {
+    const y = 1 - 2 * (i + .5) / 160, r = Math.sqrt(1 - y * y), angle = i * 2.399963229728653;
+    frame.push([Math.cos(angle) * r * .115, y * .115, .19 + Math.sin(angle) * r * .07,
+      .70 + .20 * (Math.sin(angle) + 1) / 2]);
+  }
+  const scale = Math.min(box.width * .82 / 2.16, box.height * .80 / 3.18);
+  const cx = box.x + box.width * .5, cy = box.y + box.height * .5 - scale * .52;
+  const yaw = -.34, pitch = .10, cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw);
+  const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
+  const points = new Float32Array(capacity * 4);
+  for (let i = 0; i < capacity; i++) { points[i*4] = cx; points[i*4+1] = cy; }
+  const write = (i, x, y, z, alpha, time, moving) => {
+    const depth = -x * sinYaw + z * cosYaw;
+    let px = cx + (x * cosYaw + z * sinYaw) * scale;
+    let py = cy + (y * cosPitch - depth * sinPitch) * scale;
+    if (moving) {
+      px += Math.sin((py - box.y) * .065 + time * .7) * 1.4;
+      py += Math.sin((px - box.x) * .025 - time * .5) * .4;
+    }
+    const at = i * 4;
+    points[at] = px; points[at + 1] = py;
+    points[at + 2] = alpha * (moving ? .94 + .06 * Math.sin((py - box.y) * .08 + time * .6) : 1);
+    points[at + 3] = depth;
+  };
+  const update = (time, moving) => {
+    // Integrating the varying speed keeps every blade continuous and turning forward.
+    const angle = -.70 + (moving ? time * .18 + .12 * Math.sin(time * .32) : 0);
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    for (let i = 0; i < rotor.length; i++) {
+      const p = rotor[i];
+      write(i, p[0] * cos - p[1] * sin, p[0] * sin + p[1] * cos, p[2], p[3], time, moving);
+    }
+    for (let i = 0; i < frame.length; i++) {
+      const p = frame[i];
+      write(rotor.length + i, p[0], p[1], p[2], p[3], time, moving);
+    }
+  };
+  update(0, false);
+  return {points, update};
 }
 
 export function createFlock(box, capacity) {
