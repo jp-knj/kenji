@@ -191,8 +191,8 @@ const { scenes, initialScene } = Astro.props;
   margin-top: var(--kp-layout-gap);
 }
 :global(.profile-landscape) .kp-thought {
-  margin: 0 0 24px;
-  font: 400 24px/1.7 'Noto Sans JP', sans-serif;
+  margin: 0 0 32px;
+  font: 400 28px/1.7 'Noto Sans JP', sans-serif;
   letter-spacing: .025em;
   text-wrap: balance;
 }
@@ -202,7 +202,7 @@ const { scenes, initialScene } = Astro.props;
 }
 :global(.profile-landscape) .kp-description {
   margin: 0;
-  font: 400 14px/2.05 'Noto Sans JP', sans-serif;
+  font: 400 18px/1.9 'Noto Sans JP', sans-serif;
   letter-spacing: .025em;
 }
 :global(.profile-landscape) .kp-links {
@@ -238,7 +238,7 @@ const { scenes, initialScene } = Astro.props;
 :global(.profile-landscape.kp-enhanced) .kp-stage {
   width: var(--kp-field-width, 100vw);
   margin-inline-start: calc((100% - var(--kp-field-width, 100vw)) / 2);
-  height: calc(var(--kp-composition-top, 424px) + var(--kp-composition-height) + var(--kp-space));
+  height: calc(max(var(--kp-composition-top, 424px) + var(--kp-copy-space, 320px), var(--kp-space-top) + var(--kp-object-space)) + 96px);
   overflow: clip;
 }
 :global(.profile-landscape.kp-enhanced) .kp-content {
@@ -264,7 +264,7 @@ const { scenes, initialScene } = Astro.props;
   position: absolute;
   top: var(--kp-composition-top, 424px);
   inset-inline: 0;
-  height: var(--kp-composition-height);
+  height: var(--kp-copy-space, 320px);
   padding: 0;
   border: 0;
   display: grid;
@@ -288,17 +288,32 @@ const { scenes, initialScene } = Astro.props;
   display: block;
   position: absolute;
   top: calc(var(--kp-space-top) - var(--kp-composition-top, 424px));
-  bottom: 0;
-  left: 20%;
-  width: 90%;
-  height: auto;
+  left: 44%;
+  width: 56%;
+  height: var(--kp-object-space);
   min-width: 0;
   pointer-events: none;
 }
+@container (max-width: 840px) {
+  :global(.profile-landscape) .kp-stage {
+    --kp-layout-gap: 40px;
+  }
+  :global(.profile-landscape.kp-enhanced) .kp-stage {
+    height: calc(var(--kp-composition-top, 424px) + var(--kp-copy-space, 320px) + 48px + var(--kp-object-space) + 96px);
+  }
+  :global(.profile-landscape.kp-enhanced) .kp-panel {
+    height: calc(var(--kp-copy-space, 320px) + 48px + var(--kp-object-space));
+    display: block;
+  }
+  :global(.profile-landscape.kp-enhanced) .kp-object-region {
+    top: calc(var(--kp-copy-space, 320px) + 48px);
+    left: 0;
+    width: 100%;
+  }
+}
 @container (max-width: 600px) {
   :global(.profile-landscape) .kp-stage {
-    --kp-object-space: clamp(420px, 115cqw, 520px);
-    --kp-composition-height: calc(var(--kp-copy-space, 320px) + var(--kp-object-space) + var(--kp-layout-gap));
+    --kp-layout-gap: 40px;
   }
   :global(.profile-landscape) .kp-shell {
     --kp-list-size: clamp(28px, 7cqw, 34px);
@@ -308,22 +323,11 @@ const { scenes, initialScene } = Astro.props;
     padding: 20px 0;
   }
   :global(.profile-landscape) .kp-thought {
-    font-size: 20px;
-    margin-bottom: 16px;
+    font-size: 24px;
+    margin-bottom: 24px;
   }
   :global(.profile-landscape) .kp-description {
-    font-size: 13px;
-  }
-  :global(.profile-landscape.kp-enhanced) .kp-panel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--kp-copy-space, 320px) var(--kp-object-space);
-  }
-  :global(.profile-landscape.kp-enhanced) .kp-object-region {
-    position: relative;
-    inset: auto;
-    grid-row: 2;
-    width: 100%;
-    height: 100%;
+    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

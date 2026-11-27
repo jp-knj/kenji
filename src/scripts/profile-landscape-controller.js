@@ -3,6 +3,7 @@ import { createProfileCanvasRenderer } from './profile-canvas-renderer.js';
 import { makeLandscape } from './profile-landscape.js';
 import { createProfileInteractionField } from './profile-interaction-field.js';
 import { createProfileHTMLSurface } from './profile-html-surface.js';
+import { createCityGeometry, createAssembly, createConversation } from './profile-scene-geometry.js';
 
 const mountedProfiles = new WeakMap();
 const modelCache = new WeakMap();
@@ -31,7 +32,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   let morph = 1, cityMix = selected === 'city' ? 1 : 0, fromCityMix = cityMix;
   let targets = {}, current = new Float32Array(), from = new Float32Array(), points = new Float32Array();
   let kinds = new Uint8Array(), flex = new Float32Array(), sizes = new Float32Array(), seeds = new Float32Array(), capacity = 0;
-  let objectBox = null;
+  let objectBox = null, conversation = null;
   let projector, landscape, waterline = 0, textureVersion = 0, masks = [];
   let pointer = null, ripples = [], lastRipple = -100, renders = 0, fixedSignature = 0;
   let interaction = null, maxOffset = 0, maxLight = 0;
@@ -42,7 +43,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const rand = i => { const v = Math.sin(i * 127.1 + 78.233) * 43758.5453; return v - Math.floor(v); };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = v => v * v * (3 - 2 * v);
-  const objectHeightScale = 1.2;
   const activePanel = () => panels.find(p => p.dataset.profilePanel === selected);
   const animated = () => motion && !reduce.matches;
   const transitionBusy = () => ['entering', 'active', 'leaving'].includes(transitionState);
@@ -61,117 +61,19 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
       visible: visible && pageActive && !document.hidden && !transitionBusy() && !disposed });
   }
 
-  function cityViewport() {
-    if (!objectBox || contentWidth <= 600) return objectBox;
-    // Give Hangzhou its own right-hand panorama, lower than the broad hello
-    // and diagrams. Keep the pagoda clear of the copy and the first heading.
-    return {x: (width - contentWidth) / 2 + contentWidth * .42,
-      y: objectBox.y + objectBox.height * .27,
-      width: contentWidth * .62, height: objectBox.height * .73};
-  }
-
-  function projection() {
-    const compact = contentWidth <= 600;
-    const box = cityViewport();
-    const yaw = -.1, pitch = .39, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const scale = box
-      ? Math.min(compact ? 58 : 86, box.width / (compact ? 7 : 13.8), box.height / (8 * objectHeightScale))
-      : compact ? Math.min(58, contentWidth / 6.45) : Math.min(86, contentWidth / 13.8);
-    const ox = box ? box.x + box.width * (compact ? .46 : .5) : width * (contentWidth >= 1100 ? .63 : .51);
-    const oy = box ? box.y + box.height * (compact ? .82 : .85) : height * (compact ? .63 : contentWidth >= 1100 ? .675 : .64);
-    return (x, y, z) => {
-      const depth = -x * sy + z * cy;
-      return [ox + (x * cy + z * sy) * scale, oy - y * cp * scale * objectHeightScale + depth * sp * scale, depth];
-    };
-  }
-
-  function transformModel(p) {
-    let [x, y, z] = p;
-    const kind = p[4];
-    if (contentWidth <= 600) {
-      const tower = kind === 0;
-      const willow = kind === 1 || (kind === 4 && x < -1.1 && Math.abs(y) > .13);
-      const tree = kind === 5 || (kind === 4 && x > 3.2 && Math.abs(y) > .13);
-      if (tower) { x = .72 + (x - 1.55) * .84; y *= .84; z = -2.1 + (z + 2.5) * .84; }
-      else if (willow) { x = -1.68 + (x + 3.55) * .62; y *= .62; z = -.8 + (z + 1.1) * .62; }
-      else if (tree) { x = 2.35 + (x - 4.7) * .55; y *= .55; z = -.5 + (z + .45) * .55; }
-      else { x *= .49; z *= .68; }
-    }
-    return projector(x, y, z);
-  }
-
-  function resample(pool, amount) {
-    const result = new Float32Array(capacity * 4);
-    if (!pool.length) return result;
-    for (let i = 0; i < capacity; i++) {
-      const p = pool[Math.min(pool.length - 1, Math.floor((i % amount) * pool.length / amount))];
-      result.set([p[0], p[1], i < amount ? p[2] : 0, p[3] || 0], i * 4);
-    }
-    return result;
-  }
-
-  function letterShape() {
-    const mask = document.createElement('canvas'); mask.width = 1200; mask.height = 360;
-    const c = mask.getContext('2d');
-    if (!c) return resample([], 2800);
-    c.fillStyle = '#000'; c.font = '700 310px Syne, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const measured = c.measureText('hello.').width;
-    c.fillText('hello.', 600, 170);
-    const pixels = c.getImageData(0, 0, 1200, 360).data, pool = [];
-    const unit = (objectBox?.width || contentWidth) * .94 / measured;
-    const unitY = Math.min(unit * objectHeightScale, (objectBox?.height || height) * .8 / mask.height);
-    const cx = objectBox ? objectBox.x + objectBox.width * .5 : (width - contentWidth) / 2 + contentWidth * .5;
-    const centerY = objectBox ? objectBox.y + objectBox.height * .45 : height * .5;
-    for (let x = 0; x < 1200; x += 5) for (let y = 0; y < 360; y += 5) {
-      if (pixels[(y * 1200 + x) * 4 + 3] > 100) pool.push([cx + (x - 600) * unit, centerY + (y - 180) * unitY, .72 + rand(x + y * 57) * .25]);
-    }
-    return resample(pool, 2800);
-  }
-
-  function languageLayout() {
-    const compact = contentWidth <= 600;
-    if (objectBox) return [0, 1, 2].map(i => ({
-      x: objectBox.x + objectBox.width * (compact ? .24 : [.33, .6, .87][i]),
-      y: objectBox.y + objectBox.height * (compact ? [.17, .5, .83][i] : .44),
-      size: Math.min(compact ? 142 : 265, objectBox.width * (compact ? .42 : .29)),
-    }));
-    return [0, 1, 2].map(i => ({ x: (width - contentWidth) / 2 + contentWidth * (compact ? .24 : [.2, .5, .8][i]), y: height * (compact ? [.44, .54, .64][i] : .51), size: compact ? Math.min(142, contentWidth * .42) : Math.min(265, contentWidth * .24) }));
-  }
-
-  function languageShape() {
-    const pool = [], layouts = languageLayout();
-    const mask = document.createElement('canvas'); mask.width = 240; mask.height = 200;
-    const c = mask.getContext('2d');
-    if (!c) return resample([], 2100);
-    const bubble = (x, y, w, h, right) => {
-      const r = 13, tail = right ? x + w - 33 : x + 33;
-      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
-      c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      c.lineTo(tail + 10, y + h); c.lineTo(tail + (right ? 16 : -16), y + h + 18); c.lineTo(tail - 10, y + h);
-      c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); c.stroke();
-      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x + w * .5 + (i - 1) * 19, y + h * .48, 5, 0, Math.PI * 2); c.fill(); }
-    };
-    const draws = [
-      () => { c.lineWidth = 7; c.strokeRect(28, 34, 184, 132); c.beginPath(); c.arc(87, 93, 29, 0, Math.PI * 2); c.fill(); c.fillRect(139, 70, 47, 61); c.fillRect(58, 143, 70, 7); },
-      () => { c.font = '500 156px ui-monospace, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('</>', 120, 105, 216); },
-      () => { c.lineWidth = 7; c.lineJoin = 'round'; bubble(22, 25, 124, 78, true); c.clearRect(89, 85, 140, 114); bubble(96, 92, 122, 76, false); },
-    ];
-    draws.forEach((draw, index) => {
-      c.clearRect(0, 0, 240, 200); c.fillStyle = '#000'; c.strokeStyle = '#000'; draw();
-      const pixels = c.getImageData(0, 0, 240, 200).data, sample = [], l = layouts[index], unit = l.size / 240;
-      // Keep the taller compact diagrams within their own third of the field.
-      const unitY = Math.min(unit * objectHeightScale, (objectBox?.height || height) * (contentWidth <= 600 ? .3 : .8) / mask.height);
-      for (let x = 2; x < 240; x += 4) for (let y = 2; y < 200; y += 4) {
-        if (pixels[(y * 240 + x) * 4 + 3] > 100) sample.push([l.x + (x - 120) * unit, l.y + (y - 100) * unitY, .86 + rand(index * 1000 + x * 37 + y) * .12]);
-      }
-      for (let i = 0; i < 700; i++) pool.push(sample[Math.min(sample.length - 1, Math.floor(i * sample.length / 700))]);
-    });
-    return resample(pool, 2100);
+  function sceneBox() {
+    const box = objectBox || {x: (width - contentWidth) / 2, y: height * .15, width: contentWidth, height: height * .72};
+    if (contentWidth <= 840) return box;
+    // Keep the objects clear of the body, while allowing them behind the list.
+    const left = Math.max(box.x, (width - contentWidth) / 2 + contentWidth * .44);
+    const right = Math.min(box.x + box.width, (width + contentWidth) / 2);
+    return {...box, x: left, width: right - left};
   }
 
   function buildCity() {
-    projector = projection();
-    landscape = makeLandscape(width, height, projector, {compact: contentWidth <= 600});
+    const geometry = createCityGeometry(model.points, sceneBox());
+    projector = geometry.project;
+    landscape = makeLandscape(width, height, projector, {compact: false, feet: geometry.feet});
     const world = model.points;
     const additional = landscape.additionalPoints || [];
     capacity = world.length + additional.length;
@@ -180,11 +82,10 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     for (let i = 0; i < capacity; i++) { sizes[i] = .87 + rand(i) * .3; seeds[i] = rand(i + 41); }
     const city = new Float32Array(capacity * 4);
     [...world, ...additional].forEach((p, i) => {
-      const v = i < world.length ? transformModel(p) : projector(p[0], p[1], p[2]);
+      const v = i < world.length ? geometry.point(p) : projector(p[0], p[1], p[2]);
       city.set([v[0], v[1], p[3], v[2]], i * 4); kinds[i] = p[4]; flex[i] = p[5];
     });
-    const box = cityViewport();
-    waterline = box ? box.y + box.height * (contentWidth <= 600 ? .8 : .83) : height * (contentWidth <= 600 ? .62 : contentWidth >= 1100 ? .624 : .595);
+    waterline = landscape.waterlineY;
     return city;
   }
 
@@ -253,7 +154,8 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     if (!r.width || !r.height || (!force && !regionChanged && r.width === width && r.height === height && nextContentWidth === contentWidth && nextDpr === dpr)) return;
     width = r.width; contentWidth = nextContentWidth; height = r.height; dpr = nextDpr;
     const city = buildCity();
-    targets = { city, letters: letterShape(), language: languageShape() };
+    conversation = createConversation(sceneBox(), capacity);
+    targets = { city, letters: createAssembly(sceneBox(), capacity), language: conversation.points };
     current = new Float32Array(targets[selected]); from = new Float32Array(current); points = new Float32Array(capacity * 8);
     interaction = createProfileInteractionField(capacity); pointer = null; ripples = [];
     morph = 1; cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix;
@@ -284,6 +186,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
 
   function paint(dt = 0) {
     if (!renderer || disposed || !targets[selected]) return;
+    if (selected === 'language') conversation.update(time, animated());
     const eased = smooth(morph), target = targets[selected];
     cityMix = fromCityMix + ((selected === 'city' ? 1 : 0) - fromCityMix) * eased;
     if (foreground) {

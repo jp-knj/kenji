@@ -6,6 +6,7 @@ import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
 import { createProfileInteractionField } from '../../src/scripts/profile-interaction-field.js';
 import { makeLandscape } from '../../src/scripts/profile-landscape.js';
 import { profileModel } from '../../src/data/profile-model.js';
+import * as sceneGeometry from '../../src/scripts/profile-scene-geometry.js';
 
 const model = JSON.stringify(profileModel);
 function event(type, values = {}) {
@@ -88,6 +89,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     './profile-canvas-renderer.js': { createProfileCanvasRenderer() { if (!canvas2d) throw new Error('No Canvas2D'); return renderer('canvas2d'); } },
     './profile-interaction-field.js': { createProfileInteractionField },
     './profile-landscape.js': { makeLandscape },
+    './profile-scene-geometry.js': sceneGeometry,
     './profile-html-surface.js': { createProfileHTMLSurface: () => null },
   };
   const context = createContext({
@@ -454,7 +456,7 @@ test('the selector list shares a large background field spanning the list and co
       assert.ok(overlapsList, 'The architecture can extend behind the list');
     }
     if (i === 2) for (let at = 0; at < 2100 * 8; at += 8) {
-      assert.ok(f.frame.points[at] > 552, 'The three diagrams stay to the right of the body copy');
+      assert.ok(f.frame.points[at] > 552, 'The conversation stays to the right of the body copy');
     }
   }
   f.api.destroy(); assert.ok(f.panels.every(p => !p.hidden));
@@ -519,38 +521,56 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
   }
 });
 
-test('taller objects fit the expanded field and compact diagrams remain vertically separated', async () => {
-  const bounds = (points, first, count) => {
-    const xs = [], ys = [];
-    for (let i = first; i < first + count; i++) { xs.push(points[i * 8]); ys.push(points[i * 8 + 1]); }
-    return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
-  };
-  for (const options of [
-    {width: 1440, contentWidth: 1200, objectRegion: {left: 360, top: 172, width: 1080, height: 719}},
-    {width: 768, contentWidth: 671, objectRegion: {left: 174, top: 128, width: 604, height: 799}},
-    {width: 390, contentWidth: 325, objectRegion: {left: 24, top: 760, width: 325, height: 420}},
-    {width: 320, contentWidth: 255, objectRegion: {left: 24, top: 820, width: 255, height: 420}},
-  ]) {
-    const f = await fixture({...options, motion: false});
-    const box = options.objectRegion;
-    const letters = bounds(f.frame.points, 0, 2800);
-    assert.ok(letters.bottom - letters.top > box.width * .42, 'Letter points use a taller vertical span');
-    assert.ok(letters.top > box.top && letters.bottom < box.top + box.height);
-    f.buttons[1].focus();
-    for (let at = 0; at < f.frame.points.length; at += 8) if (f.frame.points[at + 5] === 0) {
-      assert.ok(f.frame.points[at + 1] >= box.top && f.frame.points[at + 1] <= box.top + box.height, 'The taller tower fits');
+test('all redesigned objects fit desktop and stacked fields without hiding either conversation body', async () => {
+  for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
+    const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
+    const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
+      width: contentWidth * (stacked ? 1 : .56), height: Math.max(480, Math.min(720, contentWidth * .8))};
+    const f = await fixture({width, contentWidth, objectRegion, motion: false});
+    for (const [scene, count] of [[0,2800], [1,5840], [2,2100]]) {
+      f.buttons[scene].focus();
+      const points = f.frame.points;
+      for (let i = 0; i < count; i++) {
+        const x = points[i * 8], y = points[i * 8 + 1];
+        assert.ok(Number.isFinite(x) && Number.isFinite(y));
+        assert.ok(x >= objectRegion.left && x <= objectRegion.left + objectRegion.width, `Scene ${scene} fits width ${width}`);
+        assert.ok(y >= objectRegion.top && y <= objectRegion.top + objectRegion.height, `Scene ${scene} fits height ${width}`);
+      }
     }
-    f.buttons[2].focus();
-    const diagrams = [0, 1, 2].map(i => bounds(f.frame.points, i * 700, 700));
-    for (const diagram of diagrams) {
-      assert.ok(diagram.bottom - diagram.top > (diagram.right - diagram.left) * .9, 'Diagrams use a taller vertical span');
-      assert.ok(diagram.top > box.top && diagram.bottom < box.top + box.height);
-    }
-    if (options.contentWidth <= 600) {
-      assert.ok(diagrams[0].bottom < diagrams[1].top && diagrams[1].bottom < diagrams[2].top);
-    }
+    const points = f.frame.points;
+    const bounds = (first, last) => {
+      const xs = [], ys = [];
+      for (let i = first; i < last; i++) { xs.push(points[i*8]); ys.push(points[i*8+1]); }
+      return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
+    };
+    const round = bounds(0,990), square = bounds(990,1980);
+    assert.ok(round.right < square.left && round.bottom < square.bottom);
     f.api.destroy();
   }
+});
+
+test('conversation packets move on the shared clock, morph from their current positions and stop deterministically', async () => {
+  const f = await fixture({scene: 'language'});
+  f.advance(32);
+  const first = new Float32Array(f.frame.points);
+  f.advance(12);
+  assert.notDeepEqual(f.frame.points.slice(1980*8,2100*8), first.slice(1980*8,2100*8));
+  const before = new Float32Array(f.frame.points);
+  f.buttons[0].dispatchEvent(new Event('click'));
+  for (let i = 1980; i < 2100; i++) {
+    assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
+    assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
+  }
+  f.buttons[2].dispatchEvent(new Event('click'));
+  f.api.setMotion(false);
+  const paused = new Float32Array(f.frame.points);
+  assert.ok(paused.some((v,i) => i >= 1980*8 && i < 2100*8 && i%8===3 && v > 0));
+  f.advance(10);
+  assert.deepEqual(f.frame.points, paused);
+  assert.equal(f.raf.size, 0);
+  f.api.setMotion(true); f.advance(12);
+  assert.notDeepEqual(f.frame.points, paused);
+  f.api.destroy();
 });
 
 test('a wide background keeps foreground size and alignment within the shared content shell', async t => {
