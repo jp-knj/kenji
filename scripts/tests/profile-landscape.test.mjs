@@ -223,17 +223,17 @@ test('keyboard focus and native clicks select immediately and preserve semantic 
   f.api.destroy();
 });
 
-test('mouse hover waits for intent, ignores crossings, and keeps the selected scene after leaving', async () => {
+test('mouse hover waits 400ms, ignores crossings, and keeps the selected scene after leaving', async () => {
   const f = await fixture();
   f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
   f.advance(1, 100);
   assert.equal(f.root.dataset.scene, 'letters');
   f.buttons[1].dispatchEvent(event('pointerleave'));
-  f.advance(1, 100);
+  f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'letters');
   assert.equal(f.timers.size, 0);
   f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-  f.advance(1, 149);
+  f.advance(1, 399);
   assert.equal(f.root.dataset.scene, 'letters');
   f.advance(1, 1);
   assert.equal(f.root.dataset.scene, 'city');
@@ -258,7 +258,7 @@ test('touch waits for a completed tap and never prevents native scrolling, inclu
     f.buttons[1].focus({visible: false});
     const cancel = event('pointercancel', {pointerType: 'touch'});
     f.buttons[1].dispatchEvent(cancel);
-    f.advance(5);
+    f.advance(1, 500);
     assert.equal(f.root.dataset.scene, 'letters');
     assert.equal(down.defaultPrevented, false);
     assert.equal(cancel.defaultPrevented, false);
@@ -266,14 +266,14 @@ test('touch waits for a completed tap and never prevents native scrolling, inclu
     f.buttons[1].dispatchEvent(new Event('click'));
     assert.equal(f.root.dataset.scene, 'city');
     f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'touch'}));
-    f.advance(5);
+    f.advance(1, 500);
     assert.equal(f.root.dataset.scene, 'city');
     f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse', buttons: 1}));
-    f.advance(5);
+    f.advance(1, 500);
     assert.equal(f.root.dataset.scene, 'city', 'Dragging must not select a theme');
     if (!canHover) {
       f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-      f.advance(5); assert.equal(f.root.dataset.scene, 'city');
+      f.advance(1, 500); assert.equal(f.root.dataset.scene, 'city');
     }
     f.api.destroy();
   }
@@ -282,13 +282,22 @@ test('touch waits for a completed tap and never prevents native scrolling, inclu
 test('keyboard and click choices cancel pending hover, including a click on the already selected theme', async () => {
   const f = await fixture({motion: false});
   f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-  f.buttons[2].focus(); f.advance(5);
+  f.advance(1, 100);
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.root.dataset.scene, 'city', 'Click selects immediately while hover is still waiting');
+  assert.equal(f.timers.size, 0);
+  f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'city');
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].focus();
+  assert.equal(f.root.dataset.scene, 'language', 'Keyboard focus selects immediately');
+  f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
   f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-  f.buttons[2].dispatchEvent(new Event('click')); f.advance(5);
+  f.buttons[2].dispatchEvent(new Event('click')); f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
   f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-  f.buttons[2].dispatchEvent(event('keydown', {key: 'Home'})); f.advance(5);
+  f.buttons[2].dispatchEvent(event('keydown', {key: 'Home'})); f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.focused, f.buttons[0]);
   f.api.destroy();
 });
@@ -309,7 +318,7 @@ test('scroll, input changes, suspension and teardown discard pending hover inste
     const f = await fixture({motion: false});
     f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
     assert.equal(f.timers.size, 1);
-    interrupt(f); f.advance(5);
+    interrupt(f); f.advance(1, 500);
     assert.equal(f.timers.size, 0); assert.equal(f.root.dataset.scene, 'letters');
     f.api.destroy();
   }
@@ -318,10 +327,10 @@ test('scroll, input changes, suspension and teardown discard pending hover inste
 test('hover never hides focused panel content and remains usable with the HTML fallback', async () => {
   const f = await fixture({webgl: false, canvas2d: false});
   f.panels[0].heading.focus();
-  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.panels[0].hidden, false);
   f.buttons[0].focus();
-  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
   assert.equal(f.root.dataset.scene, 'city'); assert.equal(f.api.getState().engine, 'html');
   assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
   f.api.destroy();
@@ -330,7 +339,7 @@ test('hover never hides focused panel content and remains usable with the HTML f
 test('paused and reduced-motion selections update the shape immediately and keep no animation loop', async () => {
   for (const options of [{ motion: false }, { reduced: true }]) {
     const f = await fixture(options);
-    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
     assert.equal(f.api.getState().morph, 1); assert.equal(f.api.getState().running, false);
     assert.equal(f.api.getState().maxOffset, 0); assert.equal(f.raf.size, 0);
     assert.ok(f.frame.points.some((v, i) => i % 8 === 5 && v === 0));
