@@ -6,3 +6,40 @@ import { profiles } from '../../data/profiles';
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`/assets/brands/${profile.icon}.svg#brand`} /></svg>
   </a>)}
 </nav>
+
+<style>
+.social-links {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:fit-content;
+  margin-top:20px;
+  pointer-events:auto;
+}
+.social-links a {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border:1px solid #5b819754;
+  border-radius:50%;
+  transition:background .2s;
+}
+.social-links a:hover {
+  background:#ffffff94;
+}
+.social-links svg {
+  width:20px;
+  height:20px;
+  fill:currentColor;
+}
+@media(max-width:480px) {
+  .social-links {
+    gap:10px;
+  }
+}
+.social-links a:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 5px;
+}
+</style>

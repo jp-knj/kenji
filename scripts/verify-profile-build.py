@@ -1,55 +1,133 @@
 #!/usr/bin/env python3
-"""Verify static profile content, section order and local links after pnpm build."""
+"""Check generated profile content, model provenance, anchors and local references."""
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
+import hashlib
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
+
 class Page(HTMLParser):
     def __init__(self, path):
-        super().__init__(); self.path=path; self.ids=set(); self.refs=[]; self.sections=[]
-        self.panels=[]; self.figures=[]; self.headings=[]; self.in_heading=False; self.heading=''
+        super().__init__()
+        self.path = path
+        self.ids = set()
+        self.refs = []
+        self.sections = []
+        self.panels = []
+        self.buttons = []
+        self.headings = []
+        self.class_scopes = {}
+        self.in_heading = False
         self.feed(path.read_text())
-    def handle_starttag(self, tag, pairs):
-        attrs=dict(pairs)
-        if tag=='br' and self.in_heading: self.heading+=' '
-        if 'id' in attrs: self.ids.add(attrs['id'])
-        if tag=='section' and 'id' in attrs: self.sections.append(attrs['id'])
-        if 'data-profile-panel' in attrs: self.panels.append(attrs)
-        if 'data-profile-figure' in attrs: self.figures.append(attrs)
-        if tag=='h2': self.in_heading=True; self.heading=''
-        for name in ('src','href'):
-            if name in attrs and attrs[name]: self.refs.append(attrs[name])
-    def handle_data(self, value):
-        if self.in_heading: self.heading+=value
-    def handle_endtag(self, tag):
-        if tag=='h2' and self.in_heading: self.headings.append(self.heading.strip()); self.in_heading=False
 
-pages={path:Page(path) for path in DIST.rglob('*.html')}
-home=pages[DIST/'index.html']
-assert home.sections==['top','about','works','journal'], home.sections
-assert sum(re.sub(r'\s+',' ', h)=='Always curious.' for h in home.headings)==1
-assert len(home.panels)==len(home.figures)==3
-assert all('hidden' not in attrs for attrs in home.panels+home.figures), 'No-JS states must all be readable'
-assert {'about','study','works','journal','top'} <= home.ids
-html=(DIST/'index.html').read_text()
-for text in ('Kenjiです。','山口県出身。','見た目で伝えること。','見え方をつくる','仕組みをつくる','人と伝え合う','Astro Japan','Talks'):
-    assert text in html, text
-assert html.count('/assets/water-clouds-hero.png')==2, 'Hero image and preload only'
-assert 'Playground' not in html
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        scopes = {name for name in attrs if name.startswith('data-astro-cid-')}
+        for name in attrs.get('class', '').split():
+            self.class_scopes.setdefault(name, set()).update(scopes)
+        if tag == 'br' and self.in_heading:
+            self.heading += ' '
+        if 'id' in attrs:
+            self.ids.add(attrs['id'])
+        if tag == 'section' and 'id' in attrs:
+            self.sections.append(attrs['id'])
+        if 'data-profile-panel' in attrs:
+            self.panels.append(attrs)
+        if tag == 'button' and 'data-profile-scene' in attrs:
+            self.buttons.append(attrs)
+        if tag == 'h2':
+            self.in_heading = True
+            self.heading = ''
+            self.heading_label = attrs.get('aria-label')
+        for name in ('src', 'href'):
+            if name in attrs and attrs[name]:
+                self.refs.append(attrs[name])
+
+    def handle_data(self, value):
+        if self.in_heading:
+            self.heading += value
+
+    def handle_endtag(self, tag):
+        if tag == 'h2' and self.in_heading:
+            self.headings.append(self.heading_label or self.heading.strip())
+            self.in_heading = False
+
+pages = {path: Page(path) for path in DIST.rglob('*.html')}
+home = pages[DIST / 'index.html']
+example = pages[DIST / 'examples/profile-landscape/index.html']
+assert home.sections == ['top', 'works', 'about', 'journal'], home.sections
+for page in (home, example):
+    assert len(page.panels) == 3
+    assert len(page.buttons) == 3
+    assert all('hidden' not in attrs for attrs in page.panels), 'No-JS panels must all be readable'
+    assert {'about', 'study', 'profile-letters', 'profile-city', 'profile-language'} <= page.ids
+    assert [p['data-profile-panel'] for p in page.panels] == ['letters', 'city', 'language']
+    assert {'Looking closer', 'Live in Hangzhou', 'Communicate with them'} <= set(page.headings)
+    for button in page.buttons:
+        assert button['aria-controls'] in page.ids
+        assert button['aria-pressed'] in ('true', 'false')
+    html = page.path.read_text()
+    for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', '見え方をつくる', '仕組みをつくる', '人と伝え合う', 'Astro Japan', 'Talks', '新しいタブで開く'):
+        assert text in html, text
+    assert html.count('data-profile-landscape') == 1
+    assert html.count('data-profile-model') == 1
+    assert 'data-reflection-study' not in html
+    assert 'data-reflection-motion' not in html
+    assert 'data-profile-model' in html
+    assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
+assert 'data-initial-scene="letters"' in home.path.read_text()
+assert 'data-initial-scene="city"' in example.path.read_text()
+html = home.path.read_text()
+assert html.count('/assets/water-clouds-hero.png') == 2, 'Hero image and preload only'
+assert 'Playground' not in html and 'Always curious.' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
-assert all('aria-pressed' in attrs for attrs in re.findall(r'<button[^>]+data-profile-shape[^>]*>',html))
-checked=0
+assert 'ソースと反映ガイドをダウンロード' not in html
+assert 'ソースと反映ガイドをダウンロード' in example.path.read_text()
+assert (ROOT / 'README.md').read_text().strip() == '# Kenji'
+
+# Check the generated selectors, including elements created by JavaScript:
+# their ancestor carries the component scope while the new canvas/letter does not.
+for page in (home, example):
+    css = '\n'.join((DIST / ref.lstrip('/')).read_text() for ref in page.refs if ref.endswith('.css'))
+    css += '\n' + '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', page.path.read_text(), re.S))
+    classes = ['profile-section', 'profile-landscape', 'kp-stage', 'kp-tabs', 'kp-copy']
+    if page is home:
+        classes += ['site-header', 'cloth-hero', 'selected-works', 'journal-section', 'floating-collection', 'closing', 'site-footer', 'social-links', 'interaction-notice']
+    for name in classes:
+        scopes = page.class_scopes.get(name, set())
+        assert scopes, f'{name} must retain its Astro component scope'
+        assert any(f'.{name}[{scope}]' in css for scope in scopes), f'Missing scoped CSS for {name}'
+    dynamic = [('kp-stage', 'kp-html-canvas')]
+    if page is home:
+        dynamic += [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
+    for ancestor, child in dynamic:
+        selector = re.escape(ancestor if ancestor.startswith('#') else '.' + ancestor)
+        assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
+    assert not any(ref in page.refs for ref in ('/hero.css', '/portfolio.css', '/profile-landscape.css', '/floating-collection.css', '/water-list.css', '/social-links.css', '/interaction-notice.css'))
+
+model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
+assert len(model['points']) == 7850
+visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
+assert len(visible) == 5840
+assert (ROOT / 'public/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
+archive = ROOT / 'public/downloads/kenji-water-landscape-handoff-20261126.zip'
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == '9774aa1115440a47a869f6f139e9f72b783ac0a7638635bf3518bea6eaa8b0f2'
+
+checked = 0
 for page in pages.values():
     for ref in page.refs:
-        url=urlsplit(ref)
-        if url.scheme or url.netloc: continue
-        path=(DIST/unquote(url.path).lstrip('/')) if url.path.startswith('/') else page.path.parent/unquote(url.path)
-        if path.is_dir(): path/= 'index.html'
+        url = urlsplit(ref)
+        if url.scheme or url.netloc:
+            continue
+        path = DIST / unquote(url.path).lstrip('/') if url.path.startswith('/') else page.path.parent / unquote(url.path)
+        if path.is_dir():
+            path /= 'index.html'
         assert path.is_file(), f'{page.path.relative_to(DIST)} → {ref}'
-        if url.fragment and path.suffix=='.html':
+        if url.fragment and path.suffix == '.html':
             assert unquote(url.fragment) in pages[path].ids, f'Missing anchor: {ref}'
-        checked+=1
-print(f'{len(pages)} pages; {checked} local references; profile HTML and anchors passed')
+        checked += 1
+print(f'{len(pages)} pages; {checked} local references; scoped CSS, profile copy, controls, anchors, model and original ZIP passed')

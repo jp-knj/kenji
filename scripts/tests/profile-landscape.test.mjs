@@ -1,0 +1,398 @@
+/** Exercise the controller with the real model/physics and isolated drawing backends. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
+import { createProfileInteractionField } from '../../public/profile-interaction-field.js';
+import { makeLandscape } from '../../public/profile-landscape.js';
+
+const model = readFileSync(new URL('../../src/data/hangzhou-point-cloud.json', import.meta.url), 'utf8');
+function event(type, values = {}) {
+  return Object.assign(new Event(type, { cancelable: true }), values);
+}
+
+async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
+  let focus = null, stamp = 0, id = 0, failDraw = false;
+  const raf = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
+  media.matches = reduced;
+  class Element extends EventTarget {
+    dataset = {}; hidden = false; textContent = ''; attributes = new Map(); style = {};
+    classes = new Set();
+    classList = { add: (...names) => names.forEach(name => this.classes.add(name)), remove: (...names) => names.forEach(name => this.classes.delete(name)) };
+    offsetWidth = width;
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+    getAttribute(name) { return this.attributes.get(name); }
+    focus() { focus = this; this.dispatchEvent(new Event('focus')); }
+    matches(selector) { return selector === ':focus-visible' && focus === this; }
+    getBoundingClientRect() { return { left: 0, top: 0, width, height: width <= 600 ? 1180 : 1080 }; }
+    querySelectorAll() { return []; }
+    closest() { return null; }
+    cloneNode() { return new Element(); }
+    replaceWith(replacement) { canvas = replacement; }
+  }
+  let canvas = new Element();
+  const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element(), labels = new Element();
+  const panels = ['letters', 'city', 'language'].map((key, index) => {
+    const panel = new Element(), heading = new Element(), copy = new Element(), thought = new Element();
+    thought.textContent = `${key} lead`;
+    panel.dataset.profilePanel = key; panel.heading = heading;
+    copy.getBoundingClientRect = () => ({left: 0, top: 0, width: contentWidth * .36, height: panel.hidden ? 0 : copyHeights[index]});
+    heading.closest = () => panel;
+    panel.querySelector = selector => ({ '.kp-heading': heading, '.kp-copy': copy, '.kp-thought': thought, '.kp-object-region': objectRegion ? {getBoundingClientRect: () => objectRegion} : null })[selector];
+    panel.querySelectorAll = () => [];
+    return panel;
+  });
+  const buttons = panels.map(panel => { const b = new Element(); b.dataset.profileScene = panel.dataset.profilePanel; return b; });
+  const label = new Element();
+  label.getBoundingClientRect = () => textRects[0] || {width: 0, height: 0};
+  label.getClientRects = () => textRects;
+  root.dataset.initialScene = scene;
+  if (bleed) root.dataset.profileBleed = 'true';
+  root.style.setProperty = (key, value) => { root.style[key] = value; };
+  const modelNode = {textContent: model};
+  const shell = new Element();
+  shell.getBoundingClientRect = () => ({width: contentWidth});
+  root.closest = () => sharedModel ? {querySelector: () => modelNode} : null;
+  root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '.kp-diagram-labels': labels, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
+  root.querySelectorAll = selector => ({'[data-profile-scene]': buttons, '[data-profile-panel]': panels, '.kp-tab-label': [label]})[selector] || [];
+  const win = new EventTarget();
+  const document = Object.assign(new EventTarget(), {
+    hidden: false, documentElement: { dataset: {}, clientWidth: width }, fonts: { ready: Promise.resolve() },
+    createRange() { let element; return {selectNodeContents(el) {element = el;}, getClientRects: () => element.getClientRects()}; },
+    createElement() {
+      const c = new Element();
+      const context = new Proxy({
+        measureText: () => ({ width: 900 }),
+        getImageData(_x, _y, w, h) { const data = new Uint8ClampedArray(w * h * 4); for (let i = 3; i < data.length; i += 4) data[i] = 255; return { data }; },
+      }, { get: (target, key) => target[key] ?? (() => {}) });
+      c.getContext = () => context;
+      return c;
+    },
+  });
+  function renderer(engine) {
+    const r = { engine, frames: [], destroyed: false, resize() {},
+      render(frame) {
+        if (failDraw && engine === 'webgl') throw new Error('Simulated GPU draw failure');
+        r.frames.push({ ...frame, points: new Float32Array(frame.points) });
+      },
+      destroy() { r.destroyed = true; },
+    };
+    renderers.push(r); return r;
+  }
+  const dependencies = {
+    './profile-water-renderer.js': { createProfileRenderer() { if (!webgl) throw new Error('No WebGL'); return renderer('webgl'); } },
+    './profile-canvas-renderer.js': { createProfileCanvasRenderer() { if (!canvas2d) throw new Error('No Canvas2D'); return renderer('canvas2d'); } },
+    './profile-interaction-field.js': { createProfileInteractionField },
+    './profile-landscape.js': { makeLandscape },
+    './profile-html-surface.js': { createProfileHTMLSurface: () => null },
+  };
+  const context = createContext({
+    document, window: win, Event, AbortController, Float32Array, Uint8Array, devicePixelRatio: 3,
+    matchMedia: query => query.includes('reduced-motion') ? media : { matches: true },
+    performance: { now: () => stamp },
+    requestAnimationFrame: callback => { raf.set(++id, callback); return id; },
+    cancelAnimationFrame: id => raf.delete(id),
+    IntersectionObserver: class {
+      constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
+      observe(target) { this.targets.push(target); }
+      disconnect() { this.disconnected = true; }
+    },
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; this.targets = []; resizeObservers.push(this); }
+      observe(target) { this.targets.push(target); }
+      disconnect() { this.disconnected = true; }
+    },
+  });
+  const module = new SourceTextModule(readFileSync(new URL('../../public/profile-landscape-controller.js', import.meta.url), 'utf8'), { context });
+  await module.link(specifier => new SyntheticModule(Object.keys(dependencies[specifier]), function () {
+    for (const [name, value] of Object.entries(dependencies[specifier])) this.setExport(name, value);
+  }, { context }));
+  await module.evaluate();
+  const mount = module.namespace.mountProfileLandscape;
+  const api = mount(root, { motion });
+  await Promise.resolve();
+  observers[0].callback([{ isIntersecting: true, target: stage }]);
+  function advance(frames = 1, step = 40) {
+    for (let i = 0; i < frames; i++) {
+      stamp += step;
+      const pending = [...raf.values()]; raf.clear();
+      pending.forEach(callback => callback(stamp));
+    }
+  }
+  return {
+    api, root, stage, buttons, panels, status, labels, media, document, win, raf, renderers, observers, resizeObservers,
+    mountAgain: () => mount(root), advance,
+    set failDraw(value) { failDraw = value; },
+    get focused() { return focus; }, get canvas() { return canvas; },
+    get frame() { return renderers.at(-1)?.frames.at(-1); },
+  };
+}
+
+test('fixed architecture and land respond in light only; movable points are bounded and return', () => {
+  for (const kind of [0, 4, 1, 5, 6, 7]) {
+    const field = createProfileInteractionField(1);
+    let response;
+    for (let i = 0; i < 30; i++) response = { ...field.sample(0, 115, 100, kind, 1, .08, { x: 100, y: 100, vx: 1200, vy: 500 }, [], i * .08, 160) };
+    assert.ok(response.light > 0);
+    if (kind === 0 || kind === 4) assert.equal(Math.hypot(response.x, response.y), 0);
+    else {
+      assert.ok(Math.hypot(response.x, response.y) > 1);
+      assert.ok(Math.hypot(response.x, response.y) <= (kind === 1 || kind === 5 ? 18.001 : kind === 7 ? 38.001 : 54.001));
+      for (let i = 0; i < 240; i++) response = { ...field.sample(0, 115, 100, kind, 1, 1 / 60, null, [], i / 60, 160) };
+      assert.ok(Math.hypot(response.x, response.y) < .001);
+    }
+    field.reset();
+    assert.equal(field.sample(0, 115, 100, kind, 1, 0, null, [], 0, 160).x, 0);
+  }
+});
+
+test('wave packets propagate through the shared physics and expire after 4.2 seconds', () => {
+  const field = createProfileInteractionField(1), ripple = { x: 0, y: 0, t: 0, strength: 1 };
+  const early = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 0, 160) };
+  const reached = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 1, 160) };
+  assert.ok(reached.light > early.light + .1);
+  field.reset();
+  const expired = field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 4.3, 160);
+  assert.equal(expired.light, 0); assert.equal(expired.x, 0);
+});
+
+test('real city model creates 6128 slots without mirror/water points and fixes architectural coordinates', async () => {
+  const f = await fixture({ scene: 'city' });
+  assert.equal(f.api.getState().points, 6128);
+  const before = f.frame.points;
+  let leaf;
+  for (let i = 0; i < before.length; i += 8) {
+    assert.ok(before[i + 5] !== 2 && before[i + 5] !== 3);
+    if (!leaf && before[i + 5] === 1) leaf = { x: before[i], y: before[i + 1] };
+  }
+  f.stage.dispatchEvent(event('pointermove', { clientX: leaf.x + 12, clientY: leaf.y, pointerType: 'mouse' }));
+  f.advance(20);
+  assert.ok(f.api.getState().maxOffset > 0);
+  const after = f.frame.points;
+  for (let i = 0; i < before.length; i += 8) if ([0, 4].includes(before[i + 5])) {
+    assert.equal(after[i], before[i]); assert.equal(after[i + 1], before[i + 1]);
+  }
+  assert.equal(f.root.dataset.lastInput, 'hover');
+  f.api.destroy();
+});
+
+test('only focus, keyboard and clicks switch panels; hover keeps the current selection', async () => {
+  const f = await fixture();
+  assert.equal(f.root.dataset.scene, 'letters');
+  assert.equal(f.api.getState().headingMotion, false);
+  f.buttons[1].dispatchEvent(event('pointerenter', { pointerType: 'touch' }));
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.buttons[1].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
+  assert.equal(f.root.dataset.scene, 'letters');
+  assert.equal(f.status.textContent, '');
+  f.buttons[0].focus();
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.buttons[1].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.root.dataset.scene, 'city'); assert.equal(f.status.textContent, 'city lead');
+  f.buttons[2].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
+  assert.equal(f.root.dataset.scene, 'city');
+  assert.deepEqual(f.panels.map(p => p.hidden), [true, false, true]);
+  f.buttons[1].dispatchEvent(event('keydown', { key: 'End' }));
+  assert.equal(f.focused, f.buttons[2]); assert.equal(f.root.dataset.scene, 'language');
+  assert.equal(f.status.textContent, 'language lead');
+  f.buttons[2].dispatchEvent(event('keydown', { key: 'ArrowRight' }));
+  assert.equal(f.focused, f.buttons[0]);
+  f.buttons[0].dispatchEvent(event('keydown', { key: 'ArrowLeft' }));
+  assert.equal(f.focused, f.buttons[2]);
+  f.buttons[2].dispatchEvent(event('keydown', { key: 'Home' }));
+  assert.equal(f.focused, f.buttons[0]);
+  f.buttons[0].dispatchEvent(event('keydown', {key: 'ArrowDown'}));
+  assert.equal(f.focused, f.buttons[1]);
+  f.buttons[1].dispatchEvent(event('keydown', {key: 'ArrowUp'}));
+  assert.equal(f.focused, f.buttons[0]);
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
+  assert.deepEqual(f.panels.map(p => p.hidden), [true, false, true]);
+  assert.ok(f.panels.every(p => !p.heading.classes.has('kp-refract')));
+  f.api.destroy();
+});
+
+test('paused and reduced-motion selections update the shape immediately and keep no animation loop', async () => {
+  for (const options of [{ motion: false }, { reduced: true }]) {
+    const f = await fixture(options);
+    f.buttons[1].focus();
+    assert.equal(f.api.getState().morph, 1); assert.equal(f.api.getState().running, false);
+    assert.equal(f.api.getState().maxOffset, 0); assert.equal(f.raf.size, 0);
+    assert.ok(f.frame.points.some((v, i) => i % 8 === 5 && v === 0));
+    f.buttons[2].focus();
+    assert.ok(f.frame.points.every((v, i) => i % 8 !== 5 || v === 7));
+    assert.equal(f.root.dataset.renderTime, '0.000');
+    f.api.destroy();
+  }
+});
+
+test('motion reset clears displacements and rings; links and controls can initiate at most six rings', async () => {
+  const f = await fixture();
+  for (let i = 0; i < 10; i++) f.stage.dispatchEvent(event('pointerdown', { clientX: 100, clientY: 400, pointerType: 'touch' }));
+  f.advance(2); assert.equal(f.root.dataset.ripples, '6');
+  f.api.setMotion(false);
+  assert.equal(f.root.dataset.ripples, '0'); assert.equal(f.root.dataset.interactionOffset, '0.00');
+  assert.equal(f.raf.size, 0);
+  f.api.setMotion(true);
+  f.stage.closest = () => f.buttons[0];
+  f.stage.dispatchEvent(event('focusin'));
+  assert.equal(f.root.dataset.lastInput, 'focus');
+  f.buttons[0].focus(); f.advance(2);
+  assert.equal(f.root.dataset.lastInput, 'focus');
+  f.advance(110); assert.equal(f.root.dataset.ripples, '0');
+  f.api.destroy();
+});
+
+test('WebGL failure uses Canvas2D, then HTML retains selection, controls and focus', async () => {
+  const f = await fixture({ webgl: false });
+  assert.equal(f.api.getState().engine, 'canvas2d');
+  f.buttons[1].focus();
+  f.canvas.dispatchEvent(event('contextlost'));
+  assert.equal(f.api.getState().engine, 'html');
+  assert.equal(f.focused, f.buttons[1]); assert.equal(f.panels[1].hidden, false);
+  f.buttons[1].dispatchEvent(event('keydown', { key: 'End' }));
+  assert.equal(f.focused, f.buttons[2]); assert.equal(f.panels[2].hidden, false);
+  assert.equal(f.root.classes.has('kp-enhanced'), false);
+  f.api.destroy();
+  const html = await fixture({ webgl: false, canvas2d: false });
+  assert.equal(html.root.dataset.engine, 'html');
+  html.buttons[2].focus(); assert.equal(html.panels[2].hidden, false);
+  html.api.destroy();
+});
+
+test('draw-time WebGL failures hand off to exactly one Canvas2D frame loop', async () => {
+  const f = await fixture(); f.advance(2);
+  f.failDraw = true; f.advance(1);
+  assert.equal(f.api.getState().engine, 'canvas2d');
+  assert.equal(f.raf.size, 1); assert.equal(f.renderers[0].destroyed, true);
+  f.advance(5); assert.equal(f.raf.size, 1);
+  f.api.destroy(); assert.equal(f.raf.size, 0);
+});
+
+test('offscreen, visibility, transitions and BFCache pause the clock; final departure destroys it', async () => {
+  const f = await fixture(); f.advance(4);
+  const pausedTime = f.api.getState().time;
+  f.observers[0].callback([{ isIntersecting: false }]); f.advance(50);
+  assert.equal(f.api.getState().time, pausedTime); assert.equal(f.raf.size, 0);
+  f.observers[0].callback([{ isIntersecting: true }]); f.advance(3);
+  assert.ok(f.api.getState().time > pausedTime);
+  f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(f.raf.size, 0);
+  f.document.hidden = false; f.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(f.raf.size, 1);
+  f.win.dispatchEvent(event('siteviewtransitionstatechange', { detail: { state: 'leaving' } }));
+  assert.equal(f.raf.size, 0);
+  f.win.dispatchEvent(event('siteviewtransitionstatechange', { detail: { state: 'complete' } }));
+  assert.equal(f.raf.size, 1);
+  f.buttons[1].focus(); f.advance(55);
+  assert.equal(f.mountAgain(), f.api);
+  const beforeCache = f.api.getState().time;
+  f.win.dispatchEvent(event('pagehide', { persisted: true })); f.advance(200);
+  assert.equal(f.api.getState().time, beforeCache); assert.equal(f.raf.size, 0);
+  f.win.dispatchEvent(event('pageshow', { persisted: true })); f.advance(1);
+  assert.equal(f.api.getState().time, beforeCache);
+  assert.equal(f.root.dataset.scene, 'city'); assert.equal(f.raf.size, 1);
+  f.win.dispatchEvent(event('pagehide', { persisted: false }));
+  assert.equal(f.renderers.at(-1).destroyed, true); assert.equal(f.raf.size, 0);
+  f.api.setMotion(true); f.win.dispatchEvent(new Event('pageshow'));
+  assert.equal(f.raf.size, 0); assert.ok(f.observers.every(o => o.disconnected));
+});
+
+test('the full-width field follows scrollbar restoration without a window resize', async () => {
+  const f = await fixture({bleed: true, width: 1440, contentWidth: 1200});
+  const observer = f.resizeObservers.find(observer => observer.targets.includes(f.document.documentElement));
+  assert.ok(observer);
+  f.buttons[1].focus();
+  f.document.documentElement.clientWidth = 1423;
+  observer.callback([{target: f.document.documentElement}]);
+  assert.equal(f.root.style['--kp-field-width'], '1423px');
+  assert.equal(f.api.getState().scene, 'city'); assert.equal(f.focused, f.buttons[1]);
+  f.api.destroy(); assert.equal(observer.disconnected, true);
+});
+
+test('the selector list shares a large background field spanning the list and copy', async () => {
+  const f = await fixture({bleed: true, sharedModel: true, width: 1440, contentWidth: 1200, motion: false, objectRegion: {left: 360, top: 60, width: 1080, height: 836}});
+  assert.equal(f.buttons.length, 3); assert.equal(f.panels.length, 3);
+  assert.equal(f.root.style['--kp-field-width'], '1440px');
+  for (let i = 0; i < 3; i++) {
+    f.buttons[i].focus();
+    assert.equal(f.focused, f.buttons[i]);
+    assert.equal(f.api.getState().scene, ['letters', 'city', 'language'][i]);
+    assert.equal(f.panels.filter(p => !p.hidden).length, 1);
+    assert.equal(f.panels[i].hidden, false); assert.equal(f.api.getState().points, 6128);
+    if (i === 1) {
+      let overlapsList = false;
+      for (let at = 0; at < f.frame.points.length; at += 8) if (f.frame.points[at + 5] === 0) {
+        assert.ok(f.frame.points[at] >= 360 && f.frame.points[at] <= 1440);
+        assert.ok(f.frame.points[at + 1] >= 60 && f.frame.points[at + 1] <= 896);
+        if (f.frame.points[at + 1] < 420) overlapsList = true;
+      }
+      assert.ok(overlapsList, 'The architecture can extend behind the list');
+    }
+    if (i === 2) for (let at = 0; at < 2100 * 8; at += 8) {
+      assert.ok(f.frame.points[at] > 552, 'The three diagrams stay to the right of the body copy');
+    }
+  }
+  f.api.destroy(); assert.ok(f.panels.every(p => !p.hidden));
+});
+
+test('text-line masks soften points without cutting out the row space or moving fixed geometry', async () => {
+  const options = {scene: 'city', motion: false};
+  const baseline = await fixture(options), original = baseline.frame.points;
+  const rect = {left: original[0] - 2, top: original[1] - 2, width: 4, height: 4};
+  // Duplicate/overlapping line boxes must not compound the opacity reduction.
+  const masked = await fixture({...options, textRects: [rect, rect]});
+  const fallback = await fixture({...options, webgl: false, textRects: [rect, rect]});
+  const points = masked.frame.points;
+  assert.ok(Math.abs(points[3] / original[3] - .12) < .00001);
+  let clear = 0, softened = 0;
+  for (let at = 0; at < points.length; at += 8) {
+    assert.equal(points[at], original[at]); assert.equal(points[at + 1], original[at + 1]);
+    const distance = Math.hypot(Math.max(rect.left - points[at], 0, points[at] - rect.left - rect.width), Math.max(rect.top - points[at + 1], 0, points[at + 1] - rect.top - rect.height));
+    if (distance >= 24) { assert.equal(points[at + 3], original[at + 3]); clear++; }
+    if (distance > 1 && distance < 23) { assert.ok(points[at + 3] > original[at + 3] * .12 && points[at + 3] < original[at + 3]); softened++; }
+  }
+  assert.ok(clear && softened);
+  assert.deepEqual(fallback.frame.points, points, 'Both renderers receive the same softened points');
+  baseline.api.destroy(); masked.api.destroy(); fallback.api.destroy();
+});
+
+test('copy space follows the tallest panel at each width without changing selection or focus', async () => {
+  const heights = [267.2, 242.4, 261.1];
+  const f = await fixture({motion: false, copyHeights: heights});
+  assert.equal(f.root.style['--kp-copy-space'], '268px');
+  f.buttons[1].focus();
+  heights[2] = 359.3;
+  f.win.dispatchEvent(new Event('resize'));
+  assert.equal(f.root.style['--kp-copy-space'], '360px');
+  assert.equal(f.focused, f.buttons[1]);
+  assert.equal(f.api.getState().scene, 'city');
+  assert.deepEqual(f.panels.map(p => p.hidden), [true, false, true]);
+  assert.ok(f.panels.every(p => !p.style.visibility));
+  heights[2] = 261.1;
+  f.win.dispatchEvent(new Event('resize'));
+  assert.equal(f.root.style['--kp-copy-space'], '268px');
+  f.api.destroy();
+});
+
+test('Hangzhou forms a right-hand panorama on desktop and fits the phone field', async () => {
+  for (const options of [
+    {width: 1440, contentWidth: 1200, objectRegion: {left: 360, top: 172, width: 1080, height: 639}},
+    {width: 768, contentWidth: 671, objectRegion: {left: 174, top: 128, width: 604, height: 719}},
+    {width: 390, contentWidth: 325, objectRegion: {left: 24, top: 760, width: 325, height: 320}},
+    {width: 320, contentWidth: 255, objectRegion: {left: 24, top: 820, width: 255, height: 320}},
+  ]) {
+    const f = await fixture({...options, scene: 'city', motion: false});
+    const box = options.objectRegion, desktop = options.contentWidth > 600;
+    const copyRight = (options.width - options.contentWidth) / 2 + options.contentWidth * .36;
+    for (let at = 0; at < f.frame.points.length; at += 8) if (f.frame.points[at + 5] === 0) {
+      const x = f.frame.points[at], y = f.frame.points[at + 1];
+      assert.ok(x >= (desktop ? copyRight + 24 : box.left) && x <= options.width, 'The tower clears copy and viewport edges');
+      assert.ok(y >= box.top && y <= box.top + box.height, 'The whole tower fits vertically');
+    }
+    assert.ok(f.frame.waterline > box.top && f.frame.waterline < box.top + box.height);
+    f.api.destroy();
+  }
+});

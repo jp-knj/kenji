@@ -8,3 +8,30 @@ const cards = await resolveHomeItems(thingsMade);
   <div class="collection-heading"><h2 id="works-heading">Things made.</h2></div>
   <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" />
 </section>
+
+<style>
+.collection-heading {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:30px;
+  margin:0 0 var(--section-content-gap);
+}
+.collection-heading h2 {
+  font-size:clamp(48px,5vw,72px);
+  line-height:1.05;
+  letter-spacing:-.05em;
+}
+.selected-works {
+  padding-block:calc(var(--section-space) * 2);
+}
+@media(max-width:680px) {
+  .collection-heading {
+    display:block;
+    margin:0 0 var(--section-content-gap);
+  }
+  .collection-heading h2 {
+    font-size:clamp(40px,12vw,56px);
+  }
+}
+</style>

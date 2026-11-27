@@ -198,8 +198,8 @@ function assertListBounds(f) {
   const positions = f.instance.getState().positions;
   const bounds = positions.map((pose, index) => {
     const card = f.cards[index];
-    assert.ok(Math.hypot(pose.x, pose.y) <= 6, 'row translation stays within six pixels');
-    assert.ok(Math.abs(pose.y) <= 4, 'vertical travel preserves the row gap');
+    assert.ok(Math.hypot(pose.x, pose.y) <= 9, 'row translation stays within the expanded nine pixels');
+    assert.ok(Math.abs(pose.y) <= 6, 'vertical travel preserves the row gap');
     assert.ok(Math.abs(pose.angle) <= Math.min(Math.PI / 360, 3 / card.offsetWidth), 'rotation remains readable');
     const halfHeight = Math.abs(Math.sin(pose.angle)) * card.offsetWidth / 2
       + Math.abs(Math.cos(pose.angle)) * card.offsetHeight / 2;
@@ -373,6 +373,26 @@ test('list rows sway then settle while line-only water shares the same clock and
   assert.equal(selectedWhilePaused.surface.selected, 0); assert.equal(selectedWhilePaused.surface.time, paused.time);
   assert.equal(selectedWhilePaused.surface.lineStrength, .1);
   assert.deepEqual(selectedWhilePaused.positions, paused.positions);
+});
+
+test('expanded Journal sway exceeds the old range without jumps, overlap or extra animation clocks', t => {
+  const f = fixture({native: false, list: true, dpr: 1}); t.after(() => f.instance.destroy());
+  f.step(); f.step();
+  const before = f.instance.getState().positions[1];
+  for (let i = 0; i < 3; i++) f.event(f.cards[1], 'pointerdown', {pointerType: 'mouse', clientX: 200, clientY: 240});
+  assert.deepEqual(f.instance.getState().positions[1], before, 'input does not jump the link position');
+  let previous = before, peak = 0, largestStep = 0;
+  const transforms = new Set();
+  for (let i = 0; i < 120; i++) {
+    f.step(); const pose = f.instance.getState().positions[1];
+    peak = Math.max(peak, Math.hypot(pose.x, pose.y));
+    largestStep = Math.max(largestStep, Math.hypot(pose.x - previous.x, pose.y - previous.y));
+    transforms.add(f.cards[1].style.transform); previous = pose;
+    assertListBounds(f); assert.ok(f.rafs.size <= 1);
+  }
+  assert.ok(peak > 6 && peak <= 9, `expanded travel: ${peak}`);
+  assert.ok(largestStep < 1, `subpixel movement at 30fps: ${largestStep}`);
+  assert.ok(transforms.size > 100, 'slow subpixel changes remain visible between frames');
 });
 
 test('transparent list rows remain native after probing the whole text area once', t => {
@@ -564,7 +584,7 @@ test('failed section decoration preserves the same focused link, readable list a
   assert.equal(state.surface.failed, false); assert.equal(state.surface.ready, true);
 });
 
-test('native card text keeps a fixed orientation and pixel-aligned origins at fractional widths and DPR', () => {
+test('native text keeps fixed orientation, with continuous row origins and snapped cards at fractional DPR', () => {
   for (const list of [false, true]) for (const dpr of [1, 1.25, 2]) {
     const f = fixture({list, dpr, width: 600.35}); f.flushPaints();
     const canvas = f.htmlCanvas();
@@ -572,7 +592,8 @@ test('native card text keeps a fixed orientation and pixel-aligned origins at fr
     f.links[1].focus(); f.event(f.cards[1], 'focusin');
     for (let i = 0; i < 90; i++) f.step();
     assert.ok(canvas.translations.length >= f.cards.length);
-    assert.ok(canvas.translations.every(pair => pair.every(Number.isInteger)));
+    if (list) assert.ok(canvas.translations.some(pair => pair.some(value => !Number.isInteger(value))));
+    else assert.ok(canvas.translations.every(pair => pair.every(Number.isInteger)));
     assert.equal(canvas.rotations.length, 0);
     assert.ok(f.instance.getState().positions.every(pose => pose.angle === 0));
     assert.equal(f.list.children[1].children[0], f.links[1]);
@@ -581,7 +602,7 @@ test('native card text keeps a fixed orientation and pixel-aligned origins at fr
   }
 });
 
-test('DOM card text uses composited, pixel-aligned translations while water and card drift continue', () => {
+test('DOM text uses continuous composited row positions and pixel-aligned card positions', () => {
   for (const list of [false, true]) for (const dpr of [1, 1.25, 2]) {
     const f = fixture({native: false, list, dpr});
     const seen = new Set();
@@ -590,8 +611,10 @@ test('DOM card text uses composited, pixel-aligned translations while water and 
       for (const card of f.cards) {
         const match = card.style.transform.match(/^translate3d\(([-\d.]+)px,([-\d.]+)px,0\)$/);
         assert.ok(match);
-        assert.ok(Number.isInteger(Number(match[1]) * dpr));
-        assert.ok(Number.isInteger(Number(match[2]) * dpr));
+        if (!list) {
+          assert.ok(Number.isInteger(Number(match[1]) * dpr));
+          assert.ok(Number.isInteger(Number(match[2]) * dpr));
+        }
         seen.add(card.style.transform);
       }
     }

@@ -25,6 +25,7 @@ export function mountFloatingCollection(root) {
     element, phase: index * 1.83 + .3, time: 0, hovered: false,
     focused: element.contains(document.activeElement), pressed: false,
     box: {x: 0, y: 0, width: 0, height: 0}, pose: {x: 0, y: 0, angle: 0}, waveX: 0, waveY: 0, sample: -1, reactions: [],
+    velocity: {x: 0, y: 0},
   }));
   if (!cards.length) return {setMotion() {}, destroy() {}, getState: () => ({renderer: 'dom', cards: 0})};
 
@@ -90,10 +91,10 @@ export function mountFloatingCollection(root) {
   }
   function positionDOM() {
     for (const card of cards) {
-      // Keep the glyph raster on the same physical pixel grid while floating.
-      // A changing fractional rotation/translation makes small type shimmer.
-      const x = Math.round(card.pose.x * dpr) / dpr;
-      const y = Math.round(card.pose.y * dpr) / dpr;
+      // Rows keep their continuous spring position; pixel snapping made their
+      // small, slow movement jump between discrete positions. Cards stay snapped.
+      const x = listPresentation ? card.pose.x.toFixed(3) : Math.round(card.pose.x * dpr) / dpr;
+      const y = listPresentation ? card.pose.y.toFixed(3) : Math.round(card.pose.y * dpr) / dpr;
       const transform = `translate3d(${x}px,${y}px,0)`;
       if (card.element.style.transform !== transform) card.element.style.transform = transform;
     }
@@ -125,7 +126,8 @@ export function mountFloatingCollection(root) {
   }
   function paintKey() {
     const scaleX = htmlCanvas.width / width, scaleY = htmlCanvas.height / height;
-    return cards.map(({box, pose}) => `${Math.round((box.x + pose.x) * scaleX)},${Math.round((box.y + pose.y) * scaleY)}`).join(';');
+    const precision = listPresentation ? 64 : 1;
+    return cards.map(({box, pose}) => `${Math.round((box.x + pose.x) * scaleX * precision)},${Math.round((box.y + pose.y) * scaleY * precision)}`).join(';');
   }
   function invalidate() {
     htmlDirty = true;
@@ -145,7 +147,8 @@ export function mountFloatingCollection(root) {
       for (const {element, box, pose} of cards) {
         if (!box.width || !box.height) throw new Error('Missing card geometry.');
         context.save();
-        context.translate(Math.round((box.x + pose.x) * scaleX), Math.round((box.y + pose.y) * scaleY));
+        const x = (box.x + pose.x) * scaleX, y = (box.y + pose.y) * scaleY;
+        context.translate(listPresentation ? x : Math.round(x), listPresentation ? y : Math.round(y));
         // Explicit destination pixel sizes and 2D's default automatic geometry
         // synchronization keep native pointer targets and focus bounds aligned.
         context.drawElementImage(element, 0, 0, box.width * scaleX, box.height * scaleY);
@@ -219,7 +222,7 @@ export function mountFloatingCollection(root) {
     for (const card of cards) {
       if (card.sample < 0) sampleFor(card, frame);
       if (listPresentation) {
-        if (reduced.matches) { card.pose = {x: 0, y: 0, angle: 0}; card.reactions = []; continue; }
+        if (reduced.matches) { card.pose = {x: 0, y: 0, angle: 0}; card.velocity = {x: 0, y: 0}; card.reactions = []; continue; }
         if (!frame.motion) continue;
         card.time += delta;
         const at = card.sample, held = hold(card);
@@ -228,23 +231,29 @@ export function mountFloatingCollection(root) {
         const idleY = held ? 0 : Math.sin(card.time * .31 + card.phase * 1.4) * .9
           + clamp((frame.projectedY[at] - frame.referenceY[at]) * .03, -.6, .6);
         let x = idleX, y = idleY;
-        card.reactions = card.reactions.filter(reaction => frame.time - reaction.born < 4);
+        card.reactions = card.reactions.filter(reaction => frame.time - reaction.born < 6);
         for (const reaction of card.reactions) {
           const age = frame.time - reaction.born;
           if (age < 0) continue;
-          const envelope = reaction.strength * Math.exp(-age * 1.8);
-          const swell = Math.sin(age * 5.2) * envelope;
+          const envelope = reaction.strength * Math.exp(-age * 1.35);
+          const swell = Math.sin(age * 3.6) * envelope;
           x += swell * 6 * reaction.direction;
-          y += Math.sin(age * 4.4) * envelope * 3;
+          y += Math.sin(age * 3.2) * envelope * 3;
         }
-        y = clamp(y, -4, 4);
-        const distance = Math.hypot(x, y), limit = distance > 6 ? 6 / distance : 1;
-        const blend = 1 - Math.exp(-delta * 9);
-        card.pose = {
-          x: card.pose.x + (x * limit - card.pose.x) * blend,
-          y: card.pose.y + (y * limit - card.pose.y) * blend,
-          angle: 0,
-        };
+        // Expand the previous 6px / 4px envelope by 1.5. A soft limit and a
+        // critically damped spring keep position and velocity continuous when
+        // input, focus or the water sample changes. Both renderers use this pose.
+        x *= 1.5; y = 6 * Math.tanh(y * 1.5 / 6);
+        const distance = Math.hypot(x, y), limit = distance ? 9 * Math.tanh(distance / 9) / distance : 1;
+        const targets = {x: x * limit, y: y * limit};
+        const omega = 8, decay = Math.exp(-omega * delta);
+        for (const axis of ['x', 'y']) {
+          const offset = card.pose[axis] - targets[axis];
+          const momentum = card.velocity[axis] + omega * offset;
+          card.pose[axis] = targets[axis] + (offset + momentum * delta) * decay;
+          card.velocity[axis] = (card.velocity[axis] - omega * momentum * delta) * decay;
+        }
+        card.pose.angle = 0;
         continue;
       }
       if (!frame.motion || reduced.matches || hold(card)) continue;
@@ -415,7 +424,7 @@ export function mountFloatingCollection(root) {
   }
   listen(reduced, 'change', () => {
     if (reduced.matches) {
-      for (const card of cards) { card.pose = {x: 0, y: 0, angle: 0}; card.waveX = 0; card.waveY = 0; card.reactions = []; }
+      for (const card of cards) { card.pose = {x: 0, y: 0, angle: 0}; card.velocity = {x: 0, y: 0}; card.waveX = 0; card.waveY = 0; card.reactions = []; }
       reflection?.clearRipples();
       atmosphere?.clearRipples();
       if (!native) positionDOM();
