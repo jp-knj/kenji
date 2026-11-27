@@ -1,6 +1,6 @@
 ---
-import dappledLight from '../../assets/journal-dappled-light.webp';
-import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
+import waterLight from '../../assets/journal-water-light.webp';
+import waterLightSmall from '../../assets/journal-water-light-small.webp';
 
 // These WebP variants are already compressed; the shared image service uses
 // lossless encoding to preserve the Hero's exact pixels.
@@ -8,11 +8,11 @@ import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
 
 <div class="journal-backdrop" aria-hidden="true">
   <img
-    src={dappledLightSmall.src}
-    srcset={`${dappledLightSmall.src} ${dappledLightSmall.width}w, ${dappledLight.src} ${dappledLight.width}w`}
+    src={waterLightSmall.src}
+    srcset={`${waterLightSmall.src} ${waterLightSmall.width}w, ${waterLight.src} ${waterLight.width}w`}
     sizes="100vw"
-    width={dappledLight.width}
-    height={dappledLight.height}
+    width={waterLight.width}
+    height={waterLight.height}
     alt=""
     loading="lazy"
     decoding="async"
