@@ -12,6 +12,8 @@ root.classList.add('js');
 let interactionChoice = readInteractionChoice();
 let globalMotion = interactionChoice === 'on' && !reducedMotion.matches;
 let explicitHeroMotion = false, textWaves = null;
+const hero = document.querySelector('.hero');
+mountHomeNavigation(document.querySelector('.site-header'), hero);
 const floatingCollections = [...document.querySelectorAll('[data-floating-collection]')]
   .flatMap(collection => {
     try {
@@ -30,12 +32,11 @@ const profileLandscapes = [...document.querySelectorAll('[data-profile-landscape
   }
 });
 
-mountHomeNavigation(document.querySelector('.site-header'));
 const navigation = document.querySelector('#navigation');
 
 const progress = document.querySelector('.reading-progress');
 let scrollFrame = 0;
-function updateScroll() { scrollFrame=0;document.body.classList.toggle('has-scrolled',scrollY>50);const range=root.scrollHeight-innerHeight;progress.style.width=`${range>0?scrollY/range*100:0}%`; }
+function updateScroll() { scrollFrame=0;const range=root.scrollHeight-innerHeight;progress.style.width=`${range>0?scrollY/range*100:0}%`; }
 addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(updateScroll);},{passive:true});
 addEventListener('resize',updateScroll,{passive:true}); updateScroll();
 const sectionObserver = new IntersectionObserver(entries=>{
@@ -46,7 +47,6 @@ document.querySelectorAll('#works,#journal,#about').forEach(section=>sectionObse
 // One clock feeds separate idle fields for the dots and background image mesh.
 // Interactive waves are shared, with a softer response in the photograph.
 // Real headings and links stay in the document above the moving surface.
-const hero = document.querySelector('.hero');
 const heroCanvas = document.querySelector('#hero-cloth');
 const heroMotion = document.querySelector('#hero-motion');
 const heroHeading = document.querySelector('#hero-heading');
