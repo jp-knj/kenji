@@ -25,8 +25,8 @@ export function makeSilkPoints() {
     [-0.15, 0.35, -0.40], [-0.57, 0.52, -0.21], [-0.46, 0.75, 0.10],
     [0.02, 0.85, 0.27], [0.68, 0.76, 0.36],
   ];
-  const rows = 190;
-  const lanes = 46;
+  const rows = 400;
+  const lanes = 100;
   const points = [];
 
   // A smooth, open fold rises through two bends and tapers into loose ends.
@@ -106,239 +106,163 @@ export function makeSilkPoints() {
   return points;
 }
 
-function makeWillowPoints() {
-  const random = seededRandom(703811);
-  const points = [];
-  const signed = () => random() * 2 - 1;
-  const at = (path, t) => {
-    const a = 1 - t;
-    return path[0].map((coordinate, axis) =>
-      a ** 3 * coordinate + 3 * a * a * t * path[1][axis]
-        + 3 * a * t * t * path[2][axis] + t ** 3 * path[3][axis]);
-  };
-
-  // Circular sections around a tapered centreline keep the wood visibly round.
-  function wood(path, baseRadius, endRadius, count) {
-    for (let index = 0; index < count; index++) {
-      const t = random();
-      const [x, y, z] = at(path, t);
-      const [ax, ay, az] = at(path, Math.max(0, t - 0.008));
-      const [bx, by, bz] = at(path, Math.min(1, t + 0.008));
-      const length = Math.hypot(bx - ax, by - ay, bz - az);
-      const dx = (bx - ax) / length;
-      const dy = (by - ay) / length;
-      const dz = (bz - az) / length;
-      const horizontal = Math.hypot(dx, dy);
-      const ux = dy / horizontal;
-      const uy = -dx / horizontal;
-      const angle = random() * TAU;
-      const ringX = Math.cos(angle);
-      const ringY = Math.sin(angle);
-      const nx = ux * ringX - dz * uy * ringY;
-      const ny = uy * ringX + dz * ux * ringY;
-      const nz = -horizontal * ringY;
-      const radius = (endRadius + (baseRadius - endRadius) * (1 - t) ** 1.08)
-        * (1 + 0.06 * Math.sin(angle * 6 + t * 13) + signed() * 0.1);
-      points.push({
-        x: x + nx * radius, y: y + ny * radius, z: z + nz * radius,
-        nx, ny, nz, tone: random() * 0.76, variation: 0.26 + random() * 0.74,
-        loose: 0, lip: false, plane: false,
-      });
-    }
-  }
-
-  const trunk = [[-0.22, -0.96, 0.05], [-0.39, -0.48, 0.08], [-0.32, 0.17, 0.02], [-0.15, 0.61, -0.03]];
-  wood(trunk, 0.103, 0.022, 1110);
-  const roots = [
-    [[-0.25, -0.81, 0.08], [-0.29, -0.92, 0.18], [-0.48, -0.96, 0.16], [-0.57, -0.98, 0.22]],
-    [[-0.20, -0.85, 0.09], [-0.17, -0.93, 0.29], [-0.02, -0.98, 0.33], [0.08, -0.99, 0.40]],
-    [[-0.21, -0.88, 0.02], [-0.15, -0.94, -0.08], [-0.05, -0.98, -0.24], [0.13, -0.98, -0.29]],
-  ];
-  for (const path of roots) wood(path, 0.042, 0.006, 94);
-
-  // Each set starts on the trunk then arches out, at a different depth.
-  const boughs = [
-    [[-0.31, -0.14, 0.06], [-0.45, 0.53, -0.02], [-0.78, 0.74, -0.12], [-0.99, 0.24, -0.11]],
-    [[-0.30, 0.08, 0.04], [-0.49, 0.62, 0.15], [-0.70, 0.93, 0.12], [-0.82, 0.46, 0.14]],
-    [[-0.27, 0.25, 0.03], [-0.34, 0.72, -0.24], [-0.41, 1.15, -0.42], [-0.54, 0.68, -0.46]],
-    [[-0.23, 0.39, 0], [-0.05, 0.91, -0.08], [0.18, 1.06, -0.29], [0.41, 0.68, -0.39]],
-    [[-0.27, 0.24, 0.04], [0.02, 0.76, 0.13], [0.39, 1.01, 0.27], [0.67, 0.54, 0.29]],
-    [[-0.30, -0.01, 0.06], [0.02, 0.43, -0.04], [0.63, 0.88, 0.05], [1.01, 0.30, 0.04]],
-    [[-0.28, 0.12, 0.08], [-0.05, 0.44, 0.34], [0.09, 0.70, 0.43], [0.34, 0.38, 0.47]],
-    [[-0.24, 0.29, -0.03], [0.14, 0.76, -0.24], [0.51, 0.80, -0.50], [0.78, 0.43, -0.52]],
-  ];
-  for (const [boughIndex, bough] of boughs.entries()) {
-    wood(bough, 0.045 - boughIndex * 0.0019, 0.004, 205);
-    for (let shoot = 0; shoot < 8; shoot++) {
-      const along = 0.33 + (shoot + 0.2 + random() * 0.6) * 0.082;
-      const [x, y, z] = at(bough, along);
-      const side = x > -0.18 ? 1 : -1;
-      const sweep = side * (0.045 + random() * 0.13);
-      const fall = 0.25 + random() * 0.63 + ease(0.14, 0.8, Math.abs(x + 0.16)) * 0.16;
-      const twist = signed() * 0.12;
-      const tip = [clamp(x + sweep, -1.12, 1.12), Math.max(-0.67, y - fall), z + twist];
-      const strand = [
-        [x, y, z], [x + sweep * 0.72, y + 0.095, z + twist * 0.35],
-        [x + sweep * 1.48, y - fall * 0.49, z - twist * 0.48], tip,
-      ];
-      wood(strand, 0.008, 0.0018, 14);
-
-      // Small lancet-shaped sprays alternate along a drooping branch.
-      for (let leaf = 0; leaf < 78; leaf++) {
-        const t = 0.08 + (leaf + random()) * 0.92 / 78;
-        const [px, py, pz] = at(strand, t);
-        const leafSide = leaf % 2 === 0 ? 1 : -1;
-        const fluff = (0.018 + 0.025 * Math.sin(Math.PI * t)) * (1 - t * 0.54);
-        const fan = leafSide * fluff * (0.16 + Math.sqrt(random()));
-        const depth = signed() * (0.018 + fluff * 0.54);
-        const dryTip = ease(0.72, 1, t) * (Math.abs(x) > 0.69 ? 0.42 : 0.18);
-        const sway = Math.sin(t * 14 + shoot * 1.9) * 0.011 * (0.36 + t);
-        const slope = fan * 0.5 + random() * 0.04;
-        const angle = signed() * 2.1;
-        points.push({
-          x: px + fan + sway, y: py - slope, z: pz + depth,
-          nx: Math.sin(angle) * 0.88, ny: (0.38 + signed() * 0.21) * 0.43,
-          nz: Math.cos(angle) * 0.94, tone: random(), variation: random(),
-          loose: t * 0.065 + dryTip * random(), lip: false, plane: false,
-        });
-      }
-    }
-  }
-
-  // A broken, nearly horizontal bank anchors the trunk in its composition.
-  for (let index = 0; index < 220; index++) {
-    const along = signed();
-    const bank = Math.floor(random() * 4);
-    const mask = 0.66 + 0.27 * Math.cos(along * 2.1 + bank * 0.54);
-    if (random() > mask) continue;
-    points.push({
-      x: along * (0.95 + 0.075 * bank) - 0.10,
-      y: -0.99 + signed() * 0.013, z: -0.41 + bank * 0.25 + signed() * 0.028,
-      nx: 0, ny: 1, nz: 0, tone: random(), variation: random(),
-      loose: 0, lip: false, plane: true,
-    });
-  }
-  return points;
-}
-
 export function makeTwoShoresPoints() {
   const random = seededRandom(805391);
-  const points = [];
   const signed = () => random() * 2 - 1;
-  const streetLevel = -0.50;
+  const points = [];
+  const ground = -.46;
 
-  function add(x, y, z, nx, ny, nz, options = {}) {
-    points.push({
-      x, y, z, nx, ny, nz,
-      tone: options.tone ?? random(),
-      variation: options.variation ?? random(),
-      loose: options.loose ?? 0,
-      lip: options.lip ?? false,
-      plane: options.plane ?? false,
-      cityDetail: x > .03 && y > -.49,
-    });
+  function point(x, y, z, nx, ny, nz, { loose = 0, lip = false, plane = false, cityDetail = false } = {}) {
+    points.push({ x, y, z, nx, ny, nz, tone: random(), variation: random(), loose, lip, plane, cityDetail });
   }
 
-  // Take just the tree from the lakeside study. The shared bank below supplies its ground.
-  for (const point of makeWillowPoints()) {
-    if (point.plane || random() > 0.46) continue;
-    const nx = point.nx / 0.45;
-    const ny = point.ny / 0.59;
-    const nz = point.nz / 0.53;
-    const normal = Math.hypot(nx, ny, nz);
-    add(point.x * 0.45 - 0.68, point.y * 0.59 + 0.06, point.z * 0.53 - 0.12,
-      nx / normal, ny / normal, nz / normal,
-      { tone: point.tone, variation: point.variation, loose: point.loose * 0.6 });
+  function curve(path, t) {
+    const u = 1 - t;
+    return path[0].map((start, axis) => start * u ** 3 + 3 * path[1][axis] * u ** 2 * t
+      + 3 * path[2][axis] * u * t ** 2 + path[3][axis] * t ** 3);
   }
 
-  const bankEdge = (x) => 0.095 + 0.15 * Math.sin(x * 2.75 + 1.08) + 0.047 * Math.sin(x * 5.6 - 0.48);
-  const bankHeight = (x, reach) =>
-    -0.54 + ease(-0.18, 0.45, x) * 0.04
-      + (1 - ease(-0.42, 0.22, x)) * (0.014 * Math.sin(x * 11 + reach * 2) + reach * 0.047);
-
-  // One continuous shoreline changes from planted bank to stone embankment.
-  for (let i = 0; i < 1260; i++) {
-    const x = signed() * 1.23;
-    const reach = random();
-    const edge = bankEdge(x);
-    const rough = 1 - ease(-0.38, 0.20, x);
-    const level = bankHeight(x, reach);
-    let y;
-    let z;
-    if (i % 3 === 0) {
-      const terrace = Math.floor(reach * 3);
-      y = level - (1 - rough) * terrace * 0.045 - rough * reach * 0.12;
-      z = edge + (1 - rough) * terrace * 0.047 + rough * reach * 0.115;
-    } else {
-      y = level + signed() * (0.006 + 0.013 * rough);
-      z = edge - reach * (0.49 + 0.08 * rough);
-    }
-    const fadedRim = 1 - ease(0.93, 1.24, Math.abs(x));
-    if (random() > fadedRim * 0.64 + 0.35) continue;
-    add(x, y, z, 0.07, 0.76, 0.61, { tone: random() * 0.88 });
-  }
-
-  // Street blocks use roof planes, shaded sides, and softly spaced window bays.
-  const buildings = [
-    { x: 0.15, z: -0.28, width: 0.23, depth: 0.21, tall: -0.04, rows: 3, bays: 2, count: 480 },
-    { x: 0.42, z: -0.47, width: 0.26, depth: 0.21, tall: 0.29, rows: 5, bays: 3, count: 640 },
-    { x: 0.72, z: -0.37, width: 0.21, depth: 0.22, tall: 0.55, rows: 7, bays: 2, count: 725 },
-    { x: 0.99, z: -0.31, width: 0.25, depth: 0.23, tall: 0.32, rows: 5, bays: 3, count: 600 },
-    { x: 0.76, z: 0.01, width: 0.35, depth: 0.22, tall: -0.09, rows: 3, bays: 3, count: 660 },
-    { x: 1.08, z: 0.035, width: 0.15, depth: 0.19, tall: 0.07, rows: 4, bays: 2, count: 465 },
-  ];
-  const fractional = (n) => n - Math.floor(n);
-  for (const building of buildings) {
-    const { x, z, width, depth, tall, rows, bays, count } = building;
-    const left = x - width * 0.5;
-    const back = z - depth * 0.5;
-    const facade = back + depth;
-    const right = left + width;
-    const height = tall - streetLevel;
-
+  function wood(path, count, baseRadius, tipRadius) {
     for (let i = 0; i < count; i++) {
-      const u = random();
-      const v = random();
-      const axis = random();
-      if (axis < 0.18) {
-        add(left + u * width, tall + signed() * 0.004, back + v * depth, 0, 1, 0,
-          { tone: random() * 0.85 });
-        continue;
-      }
-      const floor = fractional(v * rows);
-      const bay = fractional(u * bays);
-      const glazing = floor > 0.37 && floor < 0.82 && bay > 0.26 && bay < 0.75;
-      if (glazing && random() < 0.48) continue;
-      const y = streetLevel + v * height;
-      if (axis < 0.47) {
-        add(right, y, back + u * depth, 1, 0, 0, { tone: glazing ? 0.78 : random() * 0.76 });
-      } else {
-        add(left + u * width, y, facade, 0, 0, 1, { tone: glazing ? 0.73 : random() * 0.82 });
-      }
-    }
-
-    for (let i = 0; i < 50; i++) {
-      const t = (i + random()) / 50;
-      add(left + t * width, tall, facade, 0, 0.52, 0.85, { lip: true });
-      add(right, streetLevel + t * height, facade, 0.38, 0, 0.92);
+      const t = (i + random()) / count;
+      const [x, y, z] = curve(path, t);
+      const [dx, dy, dz] = path[0].map((_, axis) => {
+        const [a, b, c, d] = path.map(p => p[axis]);
+        const u = 1 - t;
+        return (b - a) * u ** 2 + 2 * (c - b) * u * t + (d - c) * t ** 2;
+      });
+      const run = Math.hypot(dx, dy), length = Math.hypot(run, dz);
+      const angle = random() * TAU;
+      const cosine = Math.cos(angle), sine = Math.sin(angle);
+      const nx = (dy / run) * cosine + dx * dz / (run * length) * sine;
+      const ny = (-dx / run) * cosine + dy * dz / (run * length) * sine;
+      const nz = -run / length * sine;
+      const radius = (tipRadius + (baseRadius - tipRadius) * (1 - t) ** 1.3) * (1 + signed() * .065);
+      point(x + radius * nx, y + radius * ny, z + radius * nz, nx, ny, nz);
     }
   }
 
-  // Parallel stone treads connect the street to the water without a mirror image.
-  for (let step = 0; step < 4; step++) {
-    for (let i = 0; i < 80; i++) {
-      const x = 0.17 + random() * 0.87;
-      const y = streetLevel - step * 0.039 + signed() * 0.004;
-      const z = bankEdge(x) + 0.007 + step * 0.055 + random() * 0.044;
-      add(x, y, z, 0, 0.53, 0.85, { tone: 0.42 + random() * 0.38 });
+  // The willow has one bent trunk and six overlapping fans of hanging shoots.
+  const trunk = [[-1.03, ground, .31], [-1.0, -.20, .28], [-.90, .04, .22], [-.82, .16, .18]];
+  wood(trunk, 2200, .053, .009);
+  const crowns = [
+    { root: .30, tip: [-1.19, .13, .27], lift: .22, fall: .37, spread: -.11 },
+    { root: .49, tip: [-1.12, .26, .19], lift: .21, fall: .49, spread: -.10 },
+    { root: .69, tip: [-1.00, .38, .12], lift: .16, fall: .50, spread: -.13 },
+    { root: .79, tip: [-.81, .34, .04], lift: .20, fall: .54, spread: .11 },
+    { root: .91, tip: [-.65, .22, .21], lift: .16, fall: .48, spread: .12 },
+    { root: .57, tip: [-.71, .06, .39], lift: .17, fall: .39, spread: .12 },
+  ];
+  for (const [index, crown] of crowns.entries()) {
+    const [x, y, z] = curve(trunk, crown.root);
+    const [ex, ey, ez] = crown.tip;
+    const branch = [[x, y, z], [x, y + crown.lift, z], [ex, ey + .08, ez], crown.tip];
+    wood(branch, 300, .014, .003);
+    const count = index < 2 ? 1334 : 1333;
+    const strands = Array.from({ length: 14 }, (_, i) => {
+      const sweep = .26 + (i + random() * .7) / 19;
+      const [sx, sy, sz] = curve(branch, sweep);
+      const length = crown.fall * (.31 + .69 * sweep) * (.82 + random() * .22);
+      const bend = crown.spread * (.53 + random() * .59);
+      const depth = (i / 13 - .5) * .16;
+      const end = clamp(sx + bend, -1.32, -.51);
+      return [[sx, sy, sz], [sx + bend * .68, sy + .044, sz + depth * .3],
+        [end, sy - length * .32, sz + depth], [end, sy - length, sz + depth * 1.25]];
+    });
+    for (let i = 0; i < count; i++) {
+      const t = (Math.floor(i / strands.length) + random()) / Math.ceil(count / strands.length);
+      const [px, py, pz] = curve(strands[i % strands.length], t);
+      const width = .007 + .008 * Math.sin(Math.PI * t);
+      const angle = random() * TAU;
+      point(px + signed() * width, py + signed() * .005, pz + signed() * width,
+        Math.sin(angle) * .72, .28, Math.cos(angle) * .7, { loose: .04 + t * .33 });
     }
   }
 
-  for (let i = 0; i < 310; i++) {
-    const x = signed() * 1.21;
-    const seam = Math.floor(random() * 6);
-    const z = bankEdge(x) + 0.14 + seam * 0.067 + signed() * 0.015;
-    add(x, -0.73 + signed() * 0.01, z, 0, 1, 0, { plane: true, tone: random() * 0.72 });
+  // Orient the main faces of the architecture toward the shared camera.
+  function architecture(x, z, turn) {
+    const sin = Math.sin(turn), cos = Math.cos(turn);
+    return (dx, y, dz, nx, ny, nz, lip = false) => {
+      point(x + dx * cos + dz * sin, y, z + dz * cos - dx * sin,
+        nx * cos + nz * sin, ny, nz * cos - nx * sin, { cityDetail: true, lip });
+    };
+  }
+
+  function prism(add, bottom, top, width, depth, count) {
+    const height = top - bottom;
+    const frontArea = width * height, sideArea = depth * height, roofArea = width * depth;
+    const totalArea = frontArea + sideArea + roofArea;
+    for (let i = 0; i < count; i++) {
+      const face = (i + random()) / count * totalArea;
+      const u = random(), v = random();
+      const edge = Math.min(u, 1 - u, v, 1 - v) < .025;
+      if (face < frontArea) add((u - .5) * width, bottom + v * height, depth / 2, 0, 0, 1, edge);
+      else if (face < frontArea + sideArea) add(-width / 2, bottom + v * height, (u - .5) * depth, -1, 0, 0, edge);
+      else add((u - .5) * width, top, (v - .5) * depth, 0, 1, 0, edge);
+    }
+  }
+
+  // Three tiled-looking silhouettes are described by curved eaves and plain bodies.
+  const pagoda = architecture(-.40, -.11, .51);
+  const tiers = [
+    { base: ground, eave: -.15, half: .246, width: .325, rise: .115, walls: 1800, roof: 1700 },
+    { base: -.124, eave: .14, half: .216, width: .274, rise: .110, walls: 1700, roof: 1550 },
+    { base: .166, eave: .415, half: .184, width: .224, rise: .133, walls: 1500, roof: 1550 },
+  ];
+  for (const tier of tiers) {
+    // The pavilion bodies share the hip roof's interior, so no flat cap is visible.
+    for (let i = 0; i < tier.walls; i++) {
+      const u = (random() - .5) * tier.width;
+      const y = tier.base + random() * (tier.eave - tier.base + .054);
+      const edge = Math.abs(u) > tier.width * .466;
+      if (i % 2 === 0) pagoda(u, y, tier.width * .5, 0, 0, 1, edge);
+      else pagoda(-tier.width * .5, y, u, -1, 0, 0, edge);
+    }
+    for (let i = 0; i < tier.roof; i++) {
+      const side = i % 4;
+      const t = i % 7 === 0 ? 1 - random() * .065 : Math.sqrt(random());
+      const along = signed();
+      const edge = t > .89;
+      const width = tier.half * t;
+      const height = tier.eave + tier.rise * (1 - t) ** 1.6 + .053 * t ** 4 * Math.abs(along) ** 3;
+      const outward = .34 * (1 - t) - .27 * t ** 3 * Math.abs(along) ** 3;
+      const directionX = side === 1 ? -1 : side === 3 ? 1 : 0;
+      const directionZ = side === 0 ? 1 : side === 2 ? -1 : 0;
+      pagoda(width * (directionX + directionZ * along), height, width * (directionZ - directionX * along),
+        directionX * outward, Math.sqrt(1 - outward ** 2), directionZ * outward, edge);
+    }
+  }
+  for (let i = 0; i < 200; i++) {
+    const t = (i + random()) / 200;
+    const angle = random() * TAU;
+    const radius = .012 * (1 - t) + .003;
+    pagoda(Math.cos(angle) * radius, .54 + t * .165, Math.sin(angle) * radius,
+      Math.cos(angle), 0, Math.sin(angle), true);
+  }
+
+  const buildings = [
+    { x: .683, z: .052, top: .105, width: .302, depth: .295, count: 3900 },
+    { x: 1.00, z: -.183, top: .474, width: .302, depth: .315, count: 4750 },
+    { x: 1.035, z: .249, top: -.081, width: .31, depth: .259, count: 3350 },
+  ];
+  for (const building of buildings) {
+    const add = architecture(building.x, building.z, .56);
+    prism(add, ground + .014, building.top, building.width, building.depth, building.count);
+  }
+
+  // A single tapering curve joins the broad tree bank to the tighter city edge.
+  for (let i = 0; i < 6000; i++) {
+    const x = -1.32 + ((i + random()) / 6000) * 2.63;
+    const natural = 1 - ease(-1.12, -.05, x);
+    const urban = ease(.29, 1.08, x);
+    const edge = .035 + (.39 * natural + .39 * urban) + .037 * Math.sin((x + .6) * 4.2);
+    const width = .045 + .51 * natural + .74 * urban;
+    const cross = random();
+    const z = edge - width * cross;
+    const section = x > .41 ? Math.floor(cross * 4) / 4 : cross;
+    const y = ground - .042 + section * .063 + .043 * Math.sin((x + .43) * 2.3)
+      + signed() * (.006 + .012 * natural);
+    point(x, y, z, 0, .95, .312, { plane: true });
   }
   return points;
 }
@@ -346,8 +270,8 @@ export function makeTwoShoresPoints() {
 export function makeThreeStrandsPoints() {
   const random = seededRandom(70963);
   const ranges = [[0.018, 0.94], [0.055, 0.995], [0.006, 0.962]];
-  const slices = 122;
-  const perimeter = 24;
+  const slices = 260;
+  const samplesPerStrand = [13334, 13333, 13333];
   const points = [];
 
   // The strands orbit once around the same curved axis, with a second partial turn.
@@ -365,7 +289,10 @@ export function makeThreeStrandsPoints() {
 
   for (let strand = 0; strand < ranges.length; strand++) {
     const [start, end] = ranges[strand];
+    const samples = samplesPerStrand[strand];
     for (let slice = 0; slice < slices; slice++) {
+      // Distribute the leftover samples along each strand instead of clumping them at its tip.
+      const perimeter = Math.floor((slice + 1) * samples / slices) - Math.floor(slice * samples / slices);
       const progress = (slice + 0.5) / slices;
       const u = start + (end - start) * progress;
       const center = centerAt(u, strand);
@@ -379,8 +306,10 @@ export function makeThreeStrandsPoints() {
       const lateral = [-dy / run, dx / run, 0];
       const depth = [-dz / length * lateral[1], dz / length * lateral[0], run / length];
       const twist = 0.56 * Math.sin(TAU * u * 1.7 + strand * 0.72) - 0.16;
-      const wide = lateral.map((axis, i) => axis * Math.cos(twist) + depth[i] * Math.sin(twist));
-      const thin = lateral.map((axis, i) => depth[i] * Math.cos(twist) - axis * Math.sin(twist));
+      const cosTwist = Math.cos(twist);
+      const sinTwist = Math.sin(twist);
+      const wide = lateral.map((axis, i) => axis * cosTwist + depth[i] * sinTwist);
+      const thin = lateral.map((axis, i) => depth[i] * cosTwist - axis * sinTwist);
       const tip = Math.min(progress, 1 - progress);
       const taper = 0.19 + 0.81 * ease(0, 0.095, tip);
       const halfWidth = (0.069 + 0.019 * Math.sin(u * Math.PI)) * taper;

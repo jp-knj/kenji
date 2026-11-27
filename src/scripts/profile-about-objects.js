@@ -2,9 +2,11 @@ import { makeSilkPoints, makeTwoShoresPoints, makeThreeStrandsPoints } from './p
 
 const SCENES = {
   letters: { points: makeSilkPoints, yaw: -.19, pitch: .08, scale: .43, drift: .14 },
-  city: { points: makeTwoShoresPoints, yaw: -.07, pitch: .15, scale: .35, drift: 0 },
+  city: { points: makeTwoShoresPoints, yaw: -.07, pitch: .22, scale: .35, drift: 0 },
   language: { points: makeThreeStrandsPoints, yaw: -.05, pitch: .07, scale: .44, drift: .13 },
 };
+const DESKTOP_POINT_COUNT = 40_000;
+const COMPACT_POINT_COUNT = 32_768;
 const geometry = new Map();
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const ease = (value) => {
@@ -14,7 +16,9 @@ const ease = (value) => {
 
 function loadGeometry(key, spec) {
   if (geometry.has(key)) return geometry.get(key);
-  const value = spec.points().sort((left, right) => Math.floor(left.x * 14) - Math.floor(right.x * 14) || left.y - right.y);
+  const value = spec.points();
+  if (value.length < DESKTOP_POINT_COUNT) throw new RangeError(`Insufficient point density for ${key}`);
+  value.sort((left, right) => Math.floor(left.x * 14) - Math.floor(right.x * 14) || left.y - right.y);
   geometry.set(key, value);
   return value;
 }
@@ -22,7 +26,7 @@ function loadGeometry(key, spec) {
 /** Project the three models into the same responsive space for point-to-point morphs. */
 export function createAboutObjects(box, contentWidth) {
   const compact = contentWidth <= 600;
-  const count = compact ? 5600 : 8600;
+  const count = compact ? COMPACT_POINT_COUNT : DESKTOP_POINT_COUNT;
   const shapes = Object.fromEntries(Object.entries(SCENES).map(([key, spec]) => {
     const source = loadGeometry(key, spec);
     const chosen = Array.from({ length: count }, (_, index) => source[Math.floor((index + .5) / count * source.length)]);
@@ -30,31 +34,40 @@ export function createAboutObjects(box, contentWidth) {
     const radii = new Float32Array(count);
     const kinds = new Uint8Array(count);
     const stiffness = new Float32Array(count);
+    const flutterWeights = new Float32Array(count);
+    const tones = new Float32Array(count);
+    const absorption = new Float32Array(count);
     const scale = Math.min(box.width * spec.scale, box.height * (key === 'city' ? .50 : .42));
     const centerX = box.x + box.width * .5;
     const centerY = box.y + box.height * (key === 'city' ? .48 : .49);
+    const wave = key === 'city' ? 1.23 : .83;
+    const amplitude = key === 'city' ? .031 : .036;
+    const sinPitch = Math.sin(spec.pitch), cosPitch = Math.cos(spec.pitch);
+    let previousTime;
 
     chosen.forEach((point, index) => {
-      radii[index] = (compact ? .77 : .82) + point.variation ** 2 * (compact ? .57 : .78) + (point.lip ? .08 : 0);
+      radii[index] = (compact ? .43 : .48) + point.variation ** 2 * (compact ? .47 : .55) + (point.lip ? .045 : 0);
       if (point.plane) kinds[index] = 3;
       else if (point.strand !== undefined) kinds[index] = 8 + point.strand;
-      else if (key === 'city') kinds[index] = point.cityDetail ? 9 : 1;
+      else if (key === 'city') kinds[index] = point.cityDetail ? 8 : 1;
       else kinds[index] = point.tone > .94 && point.lip ? 10 : 8;
-      stiffness[index] = point.plane ? 0 : key === 'city' && !point.loose ? .27 : 1;
+      stiffness[index] = point.plane ? .14 : key === 'city' && !point.loose ? .27 : 1;
+      flutterWeights[index] = key === 'letters' ? Math.sin(point.y * 5 + point.x * 2)
+        : key === 'city' ? point.loose * 3 : (point.strand - 1) * Math.sin(point.x * 4);
+      tones[index] = point.plane ? .13 + point.variation * .12 : .66 + point.variation * .34;
+      absorption[index] = 1 - point.loose * .56;
     });
 
     function update(time, moving) {
       const seconds = moving ? time : 0;
+      if (previousTime === seconds) return;
+      previousTime = seconds;
       const yaw = spec.yaw + Math.sin(seconds * .52) * spec.drift;
       const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
-      const sinPitch = Math.sin(spec.pitch), cosPitch = Math.cos(spec.pitch);
-      const fold = Math.sin(seconds * .83) * .036;
-      const ripple = Math.sin(seconds * 1.23) * .031;
+      const flutter = Math.sin(seconds * wave) * amplitude;
       for (let i = 0; i < count; i++) {
         const p = chosen[i], at = i * 4;
-        const flutter = key === 'letters' ? fold * Math.sin(p.y * 5 + p.x * 2)
-          : key === 'city' ? ripple * p.loose * 3 : fold * (p.strand - 1) * Math.sin(p.x * 4);
-        const x = p.x + flutter;
+        const x = p.x + flutter * flutterWeights[i];
         const z = p.z * cosYaw - x * sinYaw;
         const vertical = p.y * cosPitch - z * sinPitch;
         const depth = z * cosPitch + p.y * sinPitch;
@@ -64,7 +77,7 @@ export function createAboutObjects(box, contentWidth) {
         const light = .13 + edge * .49 + ease((depth + .49) / 1.19) * .14;
         points[at] = centerX + (x * cosYaw + p.z * sinYaw) * perspective * scale;
         points[at + 1] = centerY - vertical * perspective * scale;
-        points[at + 2] = (p.plane ? .09 + p.variation * .12 : light * (.66 + p.variation * .34)) * (1 - p.loose * .56);
+        points[at + 2] = tones[i] * absorption[i] * (p.plane ? 1 : light);
         points[at + 3] = depth;
       }
     }
@@ -74,45 +87,73 @@ export function createAboutObjects(box, contentWidth) {
   return { count, shapes };
 }
 
-/** A small damped spring for each point, sampled by the existing About frame loop. */
+/** One damped spring per point, driven by the existing About frame clock. */
 export function createAboutObjectMotion(count) {
   const values = new Float32Array(count * 4);
   const offsets = { x: 0, y: 0 };
-  let delta = 0;
-  let decay = 1;
+  const waves = [];
+  const spread = 29;
+  const outerEdge = 1.8 * spread;
+  let pointer = null;
+  let reach = 0, reachSquared = 0;
+  let delta = 0, decay = 1, spring = 0;
 
-  function sample(index, x, y, pointer, ripples, time, reach, flexibility) {
+  function step(dt, origin, ripples, time, influence) {
+    delta = clamp(dt, 0, .04);
+    decay = Math.exp(-delta * 14);
+    spring = 146 * delta;
+    pointer = origin;
+    reach = influence;
+    reachSquared = reach * reach;
+    waves.length = 0;
+    for (const ripple of ripples) {
+      const age = time - ripple.t;
+      if (age < 0 || age > 1.45) continue;
+      const radius = age * 215;
+      waves.push({ x: ripple.x, y: ripple.y, radius,
+        low: Math.max(0, radius - outerEdge) ** 2, high: (radius + outerEdge) ** 2,
+        strength: (1 - age / 1.45) * ripple.strength * 19 });
+    }
+  }
+
+  function sample(index, x, y, flexibility) {
     const at = index * 4;
     if (delta && flexibility) {
       let forceX = 0, forceY = 0;
       if (pointer) {
         const dx = x - pointer.x, dy = y - pointer.y;
-        const distance = Math.hypot(dx, dy);
-        const pressure = ease(1 - distance / reach) * reach * .31;
-        forceX += dx * pressure / Math.max(8, distance);
-        forceY += dy * pressure / Math.max(8, distance);
+        const squared = dx * dx + dy * dy;
+        if (squared < reachSquared) {
+          const distance = Math.sqrt(squared);
+          const pressure = ease(1 - distance / reach) * reach * .31 / Math.max(8, distance);
+          forceX += dx * pressure;
+          forceY += dy * pressure;
+        }
       }
-      for (const ripple of ripples) {
-        const age = time - ripple.t;
-        if (age < 0 || age > 1.45) continue;
-        const dx = x - ripple.x, dy = y - ripple.y, distance = Math.hypot(dx, dy);
-        const front = (distance - age * 215) / 29;
-        if (Math.abs(front) >= 1.8) continue;
-        const force = Math.sin(front * 2.6) * ease(1 - Math.abs(front) / 1.8) * (1 - age / 1.45) * ripple.strength * 19;
-        forceX += dx * force / Math.max(8, distance);
-        forceY += dy * force / Math.max(8, distance);
+      for (const wave of waves) {
+        const dx = x - wave.x, dy = y - wave.y;
+        const squared = dx * dx + dy * dy;
+        if (squared < wave.low || squared >= wave.high) continue;
+        const distance = Math.sqrt(squared);
+        const front = (distance - wave.radius) / spread;
+        const force = Math.sin(front * 2.6) * ease(1 - Math.abs(front) / 1.8) * wave.strength / Math.max(8, distance);
+        forceX += dx * force;
+        forceY += dy * force;
       }
-      values[at + 2] = (values[at + 2] + (forceX * flexibility - values[at]) * 146 * delta) * decay;
-      values[at + 3] = (values[at + 3] + (forceY * flexibility - values[at + 1]) * 146 * delta) * decay;
-      values[at] += values[at + 2] * delta;
-      values[at + 1] += values[at + 3] * delta;
+      if (forceX || forceY || values[at] || values[at + 1] || values[at + 2] || values[at + 3]) {
+        for (let axis = 0; axis < 2; axis++) {
+          const position = at + axis, velocity = position + 2;
+          const force = axis ? forceY : forceX;
+          const speed = (values[velocity] + (force * flexibility - values[position]) * spring) * decay;
+          const offset = values[position] + speed * delta;
+          const settled = !force && Math.abs(speed) < .003 && Math.abs(offset) < .003;
+          values[velocity] = settled ? 0 : speed;
+          values[position] = settled ? 0 : offset;
+        }
+      }
     }
     offsets.x = values[at]; offsets.y = values[at + 1];
     return offsets;
   }
-  return {
-    step(dt) { delta = clamp(dt, 0, .04); decay = Math.exp(-delta * 14); },
-    reset() { values.fill(0); },
-    sample,
-  };
+  return { step, reset() { values.fill(0); }, sample };
 }

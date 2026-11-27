@@ -622,7 +622,7 @@ test('About objects morph, give way near input and settle in both renderers', as
     const options = {projectObjects: true, webgl, width: 780, scene: 'letters'};
     const f = await fixture(options), control = await fixture(options);
     t.after(() => { f.api.destroy(); control.api.destroy(); });
-    assert.equal(f.api.getState().points, 8600);
+    assert.equal(f.api.getState().points, 40_000);
     const initial = f.frame.points;
     const at = Math.floor(initial.length / 16) * 8;
     const pointerX = initial[at] - 14, pointerY = initial[at + 1] + 15;
@@ -638,7 +638,7 @@ test('About objects morph, give way near input and settle in both renderers', as
     f.advance(26);
     assert.equal(f.api.getState().scene, 'city');
     assert.equal(f.api.getState().morph, 1);
-    assert.ok(f.frame.points.some((point, i) => i % 8 === 5 && point === 9), 'The city has a distinct building material');
+    assert.ok(f.frame.points.some((point, i) => i % 8 === 5 && point === 8), 'The city has a distinct building material');
     f.buttons[2].dispatchEvent(new Event('click'));
     f.api.setMotion(false);
     assert.equal(f.raf.size, 0);
@@ -646,5 +646,26 @@ test('About objects morph, give way near input and settle in both renderers', as
     for (const kind of [8, 9, 10]) assert.ok(paused.some((point, i) => i % 8 === 5 && point === kind));
     f.advance(12);
     assert.deepEqual(f.frame.points, paused);
+  }
+});
+
+
+test('each compact About theme submits at least 30,000 distinct, fully visible points', async t => {
+  const f = await fixture({projectObjects: true, width: 390, motion: false,
+    objectRegion: {left: 24, width: 342, top: 700, height: 320}});
+  t.after(() => f.api.destroy());
+  for (const button of f.buttons) {
+    button.dispatchEvent(new Event('click'));
+    const { count, points } = f.frame;
+    assert.equal(count, 32_768);
+    const coordinates = new Set();
+    for (let i = 0; i < points.length; i += 8) {
+      const [x, y, z] = points.subarray(i, i + 3);
+      assert.ok([x, y, z].every(Number.isFinite));
+      assert.ok(points[i + 3] > 0 && points[i + 4] > 0);
+      assert.ok(x >= 0 && x < 390 && y >= 700 && y < 1020);
+      coordinates.add(`${x}/${y}/${z}`);
+    }
+    assert.equal(coordinates.size, count);
   }
 });

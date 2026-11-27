@@ -209,27 +209,32 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     if (object) object.update(time, moving);
     else if (selected === 'letters') windmill.update(time, moving);
     else if (selected === 'language') flock.update(time, moving);
-    if (objectMotion) objectMotion.step(moving ? dt : 0);
-    const eased = smooth(morph), target = targets[selected];
+    const eased = smooth(morph), target = targets[selected], atRest = eased === 1;
     cityMix = fromCityMix + ((selected === 'city' ? 1 : 0) - fromCityMix) * eased;
     fixedSignature = 0; maxLight = 0;
     if (pointer && dt > 0) {
       const follow = 1 - Math.exp(-dt * 18);
       pointer.x += (pointer.tx - pointer.x) * follow; pointer.y += (pointer.ty - pointer.y) * follow;
     }
+    if (objectMotion) objectMotion.step(moving ? dt : 0, pointer, ripples, time, reach);
+    const lighting = moving && (pointer || ripples.length);
+    if (atRest) current.set(target);
     for (let i = 0; i < capacity; i++) {
       const at = i * 4, out = i * 8;
-      let x = from[at] + (target[at] - from[at]) * eased;
-      let y = from[at + 1] + (target[at + 1] - from[at + 1]) * eased;
-      let alpha = from[at + 2] + (target[at + 2] - from[at + 2]) * eased;
-      const depth = from[at + 3] + (target[at + 3] - from[at + 3]) * eased;
-      current[at] = x; current[at + 1] = y; current[at + 2] = alpha; current[at + 3] = depth;
+      let x = target[at], y = target[at + 1], alpha = target[at + 2], depth = target[at + 3];
+      if (!atRest) {
+        x = from[at] + (x - from[at]) * eased;
+        y = from[at + 1] + (y - from[at + 1]) * eased;
+        alpha = from[at + 2] + (alpha - from[at + 2]) * eased;
+        depth = from[at + 3] + (depth - from[at + 3]) * eased;
+        current[at] = x; current[at + 1] = y; current[at + 2] = alpha; current[at + 3] = depth;
+      }
       const kind = object ? object.kinds[i] : selected === 'city' ? kinds[i] : selected === 'letters' ? 6 : 7;
       const water = object ? null : reflection.sample(y, moving ? time : 0, surfaceWidth, surfaceTop);
       if (water) alpha *= water.alpha;
-      const light = moving ? interaction.sample(x, y, pointer, ripples, time, reach) : 0;
+      const light = lighting ? interaction.sample(x, y, pointer, ripples, time, reach) : 0;
       if (moving && object) {
-        const offset = objectMotion.sample(i, x, y, pointer, ripples, time, reach, object.stiffness[i]);
+        const offset = objectMotion.sample(i, x, y, object.stiffness[i]);
         x += offset.x; y += offset.y;
       }
       maxLight = Math.max(maxLight, light);
@@ -237,8 +242,8 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
       let textOpacity = 1;
       for (const r of masks) {
         const dx = Math.max(r.x - x, 0, x - r.x - r.width), dy = Math.max(r.y - y, 0, y - r.y - r.height);
-        const edge = clamp(Math.hypot(dx, dy) / 24);
-        textOpacity = Math.min(textOpacity, .12 + .88 * smooth(edge));
+        const squared = dx * dx + dy * dy;
+        if (squared < 24 * 24) textOpacity = Math.min(textOpacity, .12 + .88 * smooth(Math.sqrt(squared) / 24));
       }
       alpha *= textOpacity;
       const radius = object ? object.radii[i] : (contentWidth <= 600 ? 1.45 : 1.95) * water.radius * sizes[i];
