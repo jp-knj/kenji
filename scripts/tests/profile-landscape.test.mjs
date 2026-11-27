@@ -223,7 +223,7 @@ test('keyboard focus and native clicks select immediately and preserve semantic 
   f.api.destroy();
 });
 
-test('mouse hover waits 400ms, ignores crossings, and keeps the selected scene after leaving', async () => {
+test('mouse hover waits 250ms, ignores crossings, and keeps the selected scene after leaving', async () => {
   const f = await fixture();
   f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
   f.advance(1, 100);
@@ -233,7 +233,7 @@ test('mouse hover waits 400ms, ignores crossings, and keeps the selected scene a
   assert.equal(f.root.dataset.scene, 'letters');
   assert.equal(f.timers.size, 0);
   f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
-  f.advance(1, 399);
+  f.advance(1, 249);
   assert.equal(f.root.dataset.scene, 'letters');
   f.advance(1, 1);
   assert.equal(f.root.dataset.scene, 'city');

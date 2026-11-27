@@ -432,7 +432,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
         if (disposed || !visible || !pageActive || document.hidden || transitionBusy() || !hover.matches) return;
         if (activePanel().contains(document.activeElement)) return;
         select(button.dataset.profileScene);
-      }, 400);
+      }, 250);
     });
     on(button, 'pointerleave', cancelHover);
     on(button, 'pointercancel', cancelHover);
