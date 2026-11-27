@@ -80,7 +80,7 @@ assert len(page.buttons) == 3
 assert all('hidden' not in attrs for attrs in page.panels), 'No-JS panels must all be readable'
 assert {'about', 'study', 'profile-letters', 'profile-city', 'profile-language'} <= page.ids
 assert [p['data-profile-panel'] for p in page.panels] == ['letters', 'city', 'language']
-assert {'Looking closer', 'Live in Hangzhou', 'Communicate with them'} <= set(page.headings)
+assert {'Learning by making', 'Life in Hangzhou & Tokyo', 'Across borders'} <= set(page.headings)
 for button in page.buttons:
     assert button['aria-controls'] in page.ids
     assert button['aria-pressed'] in ('true', 'false')
