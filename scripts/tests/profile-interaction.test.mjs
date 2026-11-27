@@ -1,43 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createProfileInteractionField} from '../../public/profile-interaction-field.js';
-import {createProfileCanvasRenderer} from '../../public/profile-canvas-renderer.js';
+import {createProfileInteractionField} from '../../src/scripts/profile-interaction-field.js';
+import {createProfileCanvasRenderer} from '../../src/scripts/profile-canvas-renderer.js';
 
-function hold(kind, speed = 0) {
-  const field = createProfileInteractionField(1);
-  let result;
-  for (let i=0;i<60;i++) result = {...field.sample(0, 110, 100, kind, 1, 1/60,
-    {x:100,y:100,vx:speed,vy:0}, [], i/60, 130)};
-  return {field, result};
-}
-test('pointer speed changes displacement; rigid geometry reacts only through light', () => {
-  assert.ok(hold(6,850).result.x > hold(6,0).result.x);
-  for (const kind of [0,4]) {
-    const {result}=hold(kind,850);
-    assert.equal(result.x,0); assert.equal(result.y,0); assert.ok(result.light>.5);
-  }
-  for (const [kind,limit] of [[1,18],[5,18],[7,38],[6,54]]) {
-    const {result}=hold(kind,1400);
-    assert.ok(Math.hypot(result.x,result.y)<=limit+.001);
-  }
+test('hover light fades with distance and stops after the pointer leaves', () => {
+  const field = createProfileInteractionField(), pointer = {x: 100, y: 100};
+  const center = field.sample(100,100,pointer,[],0,130);
+  const near = field.sample(120,100,pointer,[],0,130);
+  const far = field.sample(200,100,pointer,[],0,130);
+  assert.ok(center > near && near > far && far > 0);
+  assert.equal(field.sample(230,100,pointer,[],0,130),0);
+  assert.equal(field.sample(120,100,null,[],0,130),0);
 });
-test('spring retains a trail after leaving and settles; reset removes the stored velocity', () => {
-  const {field,result}=hold(6,850);
-  let released = {...field.sample(0,110,100,6,1,1/60,null,[],1,130)};
-  assert.ok(released.x>0); assert.notEqual(released.x,result.x);
-  for(let i=0;i<600;i++) released={...field.sample(0,110,100,6,1,1/60,null,[],1+i/60,130)};
-  assert.ok(Math.hypot(released.x,released.y)<.001);
-  field.reset(); assert.equal(field.sample(0,110,100,6,1,0,null,[],0,130).x,0);
+test('ripple light travels outward, fades and expires without stored velocity', () => {
+  const field = createProfileInteractionField(), ripple = {x:0,y:0,t:0,strength:1};
+  const early = field.sample(175,0,null,[ripple],0,130);
+  const reached = field.sample(175,0,null,[ripple],1,130);
+  assert.ok(reached > early + .1);
+  assert.ok(field.sample(350,0,null,[ripple],2,130) < reached);
+  assert.equal(field.sample(175,0,null,[ripple],4.3,130),0);
+  assert.equal(field.sample(175,0,null,[ripple],-1,130),0);
+  assert.equal(field.sample(175,0,null,[],1,130),0);
 });
-test('traveling waves decay and never displace architecture', () => {
-  const ripple={x:0,y:0,t:0,strength:1}, field=createProfileInteractionField(2);
-  assert.ok(field.sample(0,175,0,0,0,.02,null,[ripple],1,130).light>0);
-  assert.equal(field.sample(0,175,0,0,0,.02,null,[ripple],1,130).x,0);
-  assert.equal(field.sample(1,175,0,6,1,.02,null,[ripple],4.3,130).light,0);
-});
-test('short integration steps keep 30fps and 60fps responses comparable', () => {
-  const sample=dt=>{const f=createProfileInteractionField(1);let r;for(let i=0;i<Math.round(1/dt);i++) r={...f.sample(0,110,100,6,1,dt,{x:100,y:100,vx:500,vy:0},[],0,130)};return r;};
-  assert.ok(Math.abs(sample(1/30).x-sample(1/60).x)<.001);
+test('overlapping input lights stay bounded and independent of frame history', () => {
+  const field = createProfileInteractionField();
+  const ripples = Array.from({length:6}, () => ({x:0,y:0,t:0,strength:1.6}));
+  const expected = field.sample(175,0,{x:175,y:0},ripples,1,130);
+  assert.ok(expected > 0 && expected <= 1);
+  for (let time=0;time<2;time+=1/60) field.sample(40,80,{x:20,y:40},ripples,time,130);
+  assert.equal(field.sample(175,0,{x:175,y:0},ripples,1,130),expected);
 });
 test('Canvas2D respects the shared coordinates and omits legacy mirrors', () => {
   const arcs=[];

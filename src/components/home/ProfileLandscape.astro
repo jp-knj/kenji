@@ -1,16 +1,15 @@
 ---
 import { profileScenes } from '../../data/profile';
-import model from '../../data/hangzhou-point-cloud.json';
+import { profileModel } from '../../data/profile-model.js';
 import ProfileLandscapeStage from './ProfileLandscapeStage.astro';
-interface Props { initialScene?: 'letters' | 'city' | 'language'; }
-const { initialScene = 'letters' } = Astro.props;
+const initialScene = 'letters';
 ---
 <section class="profile-section page-width" id="about" data-profile-section aria-label="Kenjiの自己紹介">
   <span id="study" class="kp-anchor" aria-hidden="true"></span>
   <div class="profile-landscape" data-profile-landscape data-profile-bleed="true" data-initial-scene={initialScene}>
     <ProfileLandscapeStage scenes={profileScenes} initialScene={initialScene} />
   </div>
-  <script is:inline type="application/json" data-profile-model set:html={JSON.stringify(model)}></script>
+  <script is:inline type="application/json" data-profile-model set:html={JSON.stringify(profileModel)}></script>
 </section>
 
 <style>
@@ -28,13 +27,14 @@ const { initialScene = 'letters' } = Astro.props;
 }
 .profile-landscape {
   --kp-surface: #edf4f8;
+  --kp-text-surface: #edf4f8d9;
   --kp-ink: #2f5d75;
   --kp-muted: #527487;
   --kp-rule: #b7ced94d;
   --kp-space: var(--section-space, clamp(64px, 6vw, 96px));
   --kp-space-top: var(--section-space-top, calc(var(--kp-space) * 2));
-  --kp-layout-gap: clamp(20px, 2vw, 28px);
-  --kp-composition-height: max(280px, var(--kp-copy-space, 320px));
+  --kp-layout-gap: 64px;
+  --kp-object-space: clamp(520px, 88cqw, 800px);
   position: relative;
   isolation: isolate;
   container-type: inline-size;

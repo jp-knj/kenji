@@ -33,7 +33,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
-    './home-navigation.js': {mountHomeNavigation: () => null},
+    './site-navigation.js': {mountSiteNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
@@ -73,7 +73,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     addEventListener: windowEvents.addEventListener.bind(windowEvents), requestAnimationFrame() { return 1; },
     IntersectionObserver: class { observe() {} },
   });
-  const app = new SourceTextModule(readFileSync(new URL(reading ? '../../public/subpages.js' : '../../public/app.js', import.meta.url), 'utf8'), {context});
+  const app = new SourceTextModule(readFileSync(new URL(reading ? '../../src/scripts/subpages.js' : '../../src/scripts/app.js', import.meta.url), 'utf8'), {context});
   await app.link(specifier => new SyntheticModule(Object.keys(dependencies[specifier]), function () {
     for (const [name, value] of Object.entries(dependencies[specifier])) this.setExport(name, value);
   }, {context}));

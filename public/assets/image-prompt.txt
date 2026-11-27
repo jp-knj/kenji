@@ -1,8 +1,0 @@
-Use case: stylized-concept
-Asset type: full-bleed hero artwork for an editorial design website titled Human Form.
-Create one original, exceptionally tactile art photograph, wide 16:9 composition. A monumental fragment of a classical plaster hand and gently curled fingers emerges across the center-right, with flowing white linen and a single folded sheet of thick paper. Crop the sculptural hand closely, so it feels like a museum fragment rather than a complete statue. The surrounding field is filled by cloth folds and dry stone surfaces. Renaissance still-life chiaroscuro, but photographed with the subtle realism of an art exhibition campaign.
-Composition: an asymmetrical, expansive landscape. The large hand spans the central and right portions; leave the lower-left quieter and darker so a huge white display headline can later sit over it. Keep the image continuous, edge-to-edge, without any visible pedestal outline or backdrop seam.
-Palette: near-monochrome off-white, warm gray, charcoal shadows. Rich, naturally modelled light and detailed material texture, soft raking side light, calm, refined, contemplative. The website will apply its own blue duotone treatment.
-No text, lettering, logos, watermark, frames, UI, horses, reins, decorative border, or existing painting reproductions. Do not draw a website mockup. Generate only the photographic artwork.
-
-Generated with the built-in image_gen tool for this website. Original output retained in generated_images.

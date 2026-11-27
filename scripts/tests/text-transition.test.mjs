@@ -51,7 +51,7 @@ async function fixture({withHero = false, manual = false, localProfile = false} 
     IntersectionObserver: Observer, ResizeObserver: Observer,
     requestAnimationFrame: callback => { frames.set(++sequence, callback); return sequence; }, cancelAnimationFrame: id => frames.delete(id),
   });
-  const module = new SourceTextModule(readFileSync(new URL('../../public/text-waves.js', import.meta.url), 'utf8'), {context});
+  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/text-waves.js', import.meta.url), 'utf8'), {context});
   const imports = {
     './hero-type-drift.js': {createHeroTypeDrift: () => drift},
     './hero-letters.js': {mountHeroLetters: () => ({measure: value => letterMeasurements.push(value), paint() {}, step() {}, destroy() {}, setMotion: enabled => letterMotion.push(enabled)})},

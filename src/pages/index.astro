@@ -1,39 +1,43 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Header from '../components/home/Header.astro';
+import Header from '../components/Header.astro';
 import Hero from '../components/home/Hero.astro';
 import Works from '../components/home/Works.astro';
 import Journal from '../components/home/Journal.astro';
 import ProfileLandscape from '../components/home/ProfileLandscape.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
+import { getImage } from 'astro:assets';
+import heroSource from '../assets/water-clouds-hero.png';
+const heroImage = await getImage({ src: heroSource, format: 'webp' });
 ---
 <BaseLayout
   title="Kenji — Portfolio & Journal"
   description="Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
   bodyClass="portfolio-home"
   styles={['/styles.css', '/display-fonts.css']}
-  scripts={['/app.js']}
-  heroImage
+  heroImage={heroImage.src}
   interactionNotice
 >
   <a class="skip-link" href="#main">本文へスキップ</a>
   <div class="reading-progress" aria-hidden="true"></div>
   <Header />
   <main id="main">
-    <Hero />
+    <Hero image={heroImage.src} />
     <Works />
     <ProfileLandscape />
     <Journal />
     <Closing />
   </main>
   <Footer />
+  <script>
+    import '../scripts/app.js';
+  </script>
 </BaseLayout>
 
 <style>
 :global(html:has(.portfolio-home)) {
   background:#dcebf2;
-  overscroll-behavior-y:none;
 }
 :global(.portfolio-home) {
   --section-space:clamp(64px,6vw,96px);

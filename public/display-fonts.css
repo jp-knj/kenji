@@ -1,33 +1,11 @@
 @font-face {
-  font-family:'Instrument Serif';
-  src:url('/assets/fonts/instrument-serif-regular.woff2') format('woff2');
-  font-style:normal;
-  font-weight:400;
-  font-display:swap;
-}
-@font-face {
   font-family:'Syne';
   src:url('/assets/fonts/syne-variable.woff2') format('woff2');
   font-style:normal;
   font-weight:400 800;
   font-display:swap;
 }
-@font-face {
-  font-family:'Space Grotesk';
-  src:url('/assets/fonts/space-grotesk-variable.woff2') format('woff2');
-  font-style:normal;
-  font-weight:300 700;
-  font-display:swap;
-}
-:root[data-typeface='instrument-serif'] {
-  --display:'Instrument Serif','Noto Sans JP',serif;
-  --display-weight:400;
-  --hero-weight:400;
-  --hero-tracking:-.035em;
-  --hero-size:clamp(168px,23vw,320px);
-  --hero-size-mobile:clamp(110px,32vw,190px);
-}
-:root,:root[data-typeface='syne'] {
+:root {
   --display:'Syne','Noto Sans JP',sans-serif;
   --display-weight:500;
   --hero-weight:600;
@@ -35,23 +13,7 @@
   --hero-size:clamp(138px,19vw,270px);
   --hero-size-mobile:clamp(92px,27vw,164px);
 }
-:root[data-typeface='space-grotesk'] {
-  --display:'Space Grotesk','Noto Sans JP',sans-serif;
-  --display-weight:400;
-  --hero-weight:500;
-  --hero-tracking:-.06em;
-  --hero-size:clamp(138px,19vw,270px);
-  --hero-size-mobile:clamp(96px,28vw,170px);
-}
-:root[data-typeface='manrope'] {
-  --display:'Manrope','Noto Sans JP',sans-serif;
-  --display-weight:450;
-  --hero-weight:500;
-  --hero-tracking:-.065em;
-  --hero-size:clamp(138px,19vw,270px);
-  --hero-size-mobile:clamp(96px,28vw,170px);
-}
-h1,h2,.reading-brand {
+h1,h2 {
   font-weight:var(--display-weight);
 }
 .visually-hidden {

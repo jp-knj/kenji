@@ -3,17 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
-import { createProfileInteractionField } from '../../public/profile-interaction-field.js';
-import { makeLandscape } from '../../public/profile-landscape.js';
+import { createProfileInteractionField } from '../../src/scripts/profile-interaction-field.js';
+import { makeLandscape } from '../../src/scripts/profile-landscape.js';
+import { profileModel } from '../../src/data/profile-model.js';
+import { createProfileWaterReflection } from '../../src/scripts/profile-water-reflection.js';
+import * as sceneGeometry from '../../src/scripts/profile-scene-geometry.js';
 
-const model = readFileSync(new URL('../../src/data/hangzhou-point-cloud.json', import.meta.url), 'utf8');
+const model = JSON.stringify(profileModel);
 function event(type, values = {}) {
   return Object.assign(new Event(type, { cancelable: true }), values);
 }
 
-async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
-  let focus = null, stamp = 0, id = 0, failDraw = false;
-  const raf = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
+async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
+  let focus = null, focusVisible = false, stamp = 0, id = 0, failDraw = false;
+  const raf = new Map(), timers = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
+  const hover = Object.assign(new EventTarget(), {matches: canHover});
   media.matches = reduced;
   class Element extends EventTarget {
     dataset = {}; hidden = false; textContent = ''; attributes = new Map(); style = {};
@@ -22,8 +26,8 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     offsetWidth = width;
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     getAttribute(name) { return this.attributes.get(name); }
-    focus() { focus = this; this.dispatchEvent(new Event('focus')); }
-    matches(selector) { return selector === ':focus-visible' && focus === this; }
+    focus({ visible = true } = {}) { focus = this; focusVisible = visible; this.dispatchEvent(new Event('focus')); }
+    matches(selector) { return selector === ':focus-visible' && focus === this && focusVisible; }
     getBoundingClientRect() { return { left: 0, top: 0, width, height: width <= 600 ? 1180 : 1080 }; }
     querySelectorAll() { return []; }
     closest() { return null; }
@@ -31,11 +35,12 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     replaceWith(replacement) { canvas = replacement; }
   }
   let canvas = new Element();
-  const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element(), labels = new Element();
+  const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element();
   const panels = ['letters', 'city', 'language'].map((key, index) => {
     const panel = new Element(), heading = new Element(), copy = new Element(), thought = new Element();
     thought.textContent = `${key} lead`;
     panel.dataset.profilePanel = key; panel.heading = heading;
+    panel.contains = element => [panel, heading, copy, thought].includes(element);
     copy.getBoundingClientRect = () => ({left: 0, top: 0, width: contentWidth * .36, height: panel.hidden ? 0 : copyHeights[index]});
     heading.closest = () => panel;
     panel.querySelector = selector => ({ '.kp-heading': heading, '.kp-copy': copy, '.kp-thought': thought, '.kp-object-region': objectRegion ? {getBoundingClientRect: () => objectRegion} : null })[selector];
@@ -53,7 +58,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   const shell = new Element();
   shell.getBoundingClientRect = () => ({width: contentWidth});
   root.closest = () => sharedModel ? {querySelector: () => modelNode} : null;
-  root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '.kp-diagram-labels': labels, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
+  root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
   root.querySelectorAll = selector => ({'[data-profile-scene]': buttons, '[data-profile-panel]': panels, '.kp-tab-label': [label]})[selector] || [];
   const win = new EventTarget();
   const document = Object.assign(new EventTarget(), {
@@ -69,6 +74,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
       return c;
     },
   });
+  Object.defineProperty(document, 'activeElement', {get: () => focus});
   function renderer(engine) {
     const r = { engine, frames: [], destroyed: false, resize() {},
       render(frame) {
@@ -84,12 +90,16 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     './profile-canvas-renderer.js': { createProfileCanvasRenderer() { if (!canvas2d) throw new Error('No Canvas2D'); return renderer('canvas2d'); } },
     './profile-interaction-field.js': { createProfileInteractionField },
     './profile-landscape.js': { makeLandscape },
+    './profile-scene-geometry.js': sceneGeometry,
+    './profile-water-reflection.js': { createProfileWaterReflection },
     './profile-html-surface.js': { createProfileHTMLSurface: () => null },
   };
   const context = createContext({
     document, window: win, Event, AbortController, Float32Array, Uint8Array, devicePixelRatio: 3,
-    matchMedia: query => query.includes('reduced-motion') ? media : { matches: true },
+    matchMedia: query => query.includes('reduced-motion') ? media : hover,
     performance: { now: () => stamp },
+    setTimeout: (callback, delay) => { timers.set(++id, {callback, at: stamp + delay}); return id; },
+    clearTimeout: id => timers.delete(id),
     requestAnimationFrame: callback => { raf.set(++id, callback); return id; },
     cancelAnimationFrame: id => raf.delete(id),
     IntersectionObserver: class {
@@ -103,7 +113,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
       disconnect() { this.disconnected = true; }
     },
   });
-  const module = new SourceTextModule(readFileSync(new URL('../../public/profile-landscape-controller.js', import.meta.url), 'utf8'), { context });
+  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/profile-landscape-controller.js', import.meta.url), 'utf8'), { context });
   await module.link(specifier => new SyntheticModule(Object.keys(dependencies[specifier]), function () {
     for (const [name, value] of Object.entries(dependencies[specifier])) this.setExport(name, value);
   }, { context }));
@@ -115,12 +125,15 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   function advance(frames = 1, step = 40) {
     for (let i = 0; i < frames; i++) {
       stamp += step;
+      for (const [id, timer] of [...timers]) if (timer.at <= stamp) {
+        timers.delete(id); timer.callback();
+      }
       const pending = [...raf.values()]; raf.clear();
       pending.forEach(callback => callback(stamp));
     }
   }
   return {
-    api, root, stage, buttons, panels, status, labels, media, document, win, raf, renderers, observers, resizeObservers,
+    api, root, stage, buttons, panels, status, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
     mountAgain: () => mount(root), advance,
     set failDraw(value) { failDraw = value; },
     get focused() { return focus; }, get canvas() { return canvas; },
@@ -128,55 +141,43 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   };
 }
 
-test('fixed architecture and land respond in light only; movable points are bounded and return', () => {
-  for (const kind of [0, 4, 1, 5, 6, 7]) {
-    const field = createProfileInteractionField(1);
-    let response;
-    for (let i = 0; i < 30; i++) response = { ...field.sample(0, 115, 100, kind, 1, .08, { x: 100, y: 100, vx: 1200, vy: 500 }, [], i * .08, 160) };
-    assert.ok(response.light > 0);
-    if (kind === 0 || kind === 4) assert.equal(Math.hypot(response.x, response.y), 0);
-    else {
-      assert.ok(Math.hypot(response.x, response.y) > 1);
-      assert.ok(Math.hypot(response.x, response.y) <= (kind === 1 || kind === 5 ? 18.001 : kind === 7 ? 38.001 : 54.001));
-      for (let i = 0; i < 240; i++) response = { ...field.sample(0, 115, 100, kind, 1, 1 / 60, null, [], i / 60, 160) };
-      assert.ok(Math.hypot(response.x, response.y) < .001);
-    }
-    field.reset();
-    assert.equal(field.sample(0, 115, 100, kind, 1, 0, null, [], 0, 160).x, 0);
+test('all scenes keep stable geometry under ambient light, hover and touch in both renderers', async () => {
+  for (const webgl of [true, false]) for (const scene of ['city', 'letters', 'language']) {
+    const f = await fixture({scene, webgl}), control = await fixture({scene, webgl});
+    assert.equal(f.api.getState().points, 6128);
+    assert.equal(f.root.dataset.reflections, 'upright');
+    const before = f.frame.points;
+    const anchor = scene === 'letters' ? 2600 * 8 : 0;
+    const input = {clientX: before[anchor] + 12, clientY: before[anchor + 1], pointerType: 'mouse'};
+    f.stage.dispatchEvent(event('pointermove', input));
+    f.stage.dispatchEvent(event('pointerdown', {...input, pointerType: 'touch'}));
+    f.advance(20); control.advance(20);
+    assert.ok(f.api.getState().maxLight > 0);
+    const assertPositions = () => {
+      const after = f.frame.points;
+      for (let at = 0; at < before.length; at += 8) {
+        assert.equal(after[at], control.frame.points[at], 'Input does not move points horizontally');
+        assert.equal(after[at + 1], control.frame.points[at + 1], 'Input does not move points vertically');
+        const point = at / 8;
+        const fixed = scene === 'city' || (scene === 'letters' && point >= 2600)
+          || (scene === 'language' && point % 700 < 300);
+        if (fixed) {
+          assert.equal(after[at], before[at], 'The landscape and bird bodies do not drift');
+          assert.equal(after[at + 1], before[at + 1], 'The landscape and bird bodies do not bob');
+        }
+      }
+    };
+    assertPositions();
+    assert.ok(f.frame.points.some((value, i) => i % 8 === 3 && value !== before[i]), 'Light still changes');
+    f.stage.dispatchEvent(event('pointerleave'));
+    f.advance(110); control.advance(110);
+    assertPositions();
+    assert.equal(f.api.getState().maxLight, 0);
+    f.api.destroy(); control.api.destroy();
   }
 });
 
-test('wave packets propagate through the shared physics and expire after 4.2 seconds', () => {
-  const field = createProfileInteractionField(1), ripple = { x: 0, y: 0, t: 0, strength: 1 };
-  const early = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 0, 160) };
-  const reached = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 1, 160) };
-  assert.ok(reached.light > early.light + .1);
-  field.reset();
-  const expired = field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 4.3, 160);
-  assert.equal(expired.light, 0); assert.equal(expired.x, 0);
-});
-
-test('real city model creates 6128 slots without mirror/water points and fixes architectural coordinates', async () => {
-  const f = await fixture({ scene: 'city' });
-  assert.equal(f.api.getState().points, 6128);
-  const before = f.frame.points;
-  let leaf;
-  for (let i = 0; i < before.length; i += 8) {
-    assert.ok(before[i + 5] !== 2 && before[i + 5] !== 3);
-    if (!leaf && before[i + 5] === 1) leaf = { x: before[i], y: before[i + 1] };
-  }
-  f.stage.dispatchEvent(event('pointermove', { clientX: leaf.x + 12, clientY: leaf.y, pointerType: 'mouse' }));
-  f.advance(20);
-  assert.ok(f.api.getState().maxOffset > 0);
-  const after = f.frame.points;
-  for (let i = 0; i < before.length; i += 8) if ([0, 4].includes(before[i + 5])) {
-    assert.equal(after[i], before[i]); assert.equal(after[i + 1], before[i + 1]);
-  }
-  assert.equal(f.root.dataset.lastInput, 'hover');
-  f.api.destroy();
-});
-
-test('only focus, keyboard and clicks switch panels; hover keeps the current selection', async () => {
+test('keyboard focus and native clicks select immediately and preserve semantic panel state', async () => {
   const f = await fixture();
   assert.equal(f.root.dataset.scene, 'letters');
   assert.equal(f.api.getState().headingMotion, false);
@@ -207,19 +208,138 @@ test('only focus, keyboard and clicks switch panels; hover keeps the current sel
   assert.equal(f.focused, f.buttons[1]);
   f.buttons[1].dispatchEvent(event('keydown', {key: 'ArrowUp'}));
   assert.equal(f.focused, f.buttons[0]);
+  f.advance(1, 50);
   f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.api.getState().morph, 0);
+  f.advance(15, 50);
+  assert.ok(f.api.getState().morph > 0 && f.api.getState().morph < 1);
+  f.advance(1, 50);
+  assert.equal(f.api.getState().morph, 1, 'Point morphing completes after 800ms');
   assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
   assert.deepEqual(f.panels.map(p => p.hidden), [true, false, true]);
   assert.ok(f.panels.every(p => !p.heading.classes.has('kp-refract')));
   f.api.destroy();
 });
 
+test('mouse hover waits 250ms, ignores crossings, and keeps the selected scene after leaving', async () => {
+  const f = await fixture();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.advance(1, 100);
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.buttons[1].dispatchEvent(event('pointerleave'));
+  f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'letters');
+  assert.equal(f.timers.size, 0);
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.advance(1, 249);
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.advance(1, 1);
+  assert.equal(f.root.dataset.scene, 'city');
+  assert.equal(f.focused, null, 'Hover must not move keyboard focus');
+  assert.equal(f.status.textContent, '', 'Hover must not repeatedly announce content');
+  f.buttons[1].dispatchEvent(event('pointerleave'));
+  f.advance(2);
+  assert.equal(f.root.dataset.scene, 'city');
+  const morph = f.api.getState().morph;
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.api.getState().morph, morph, 'Confirming a hover must not restart the transition');
+  assert.equal(f.status.textContent, 'city lead');
+  f.api.destroy();
+});
+
+test('touch waits for a completed tap and never prevents native scrolling, including on hybrid devices', async () => {
+  for (const canHover of [true, false]) {
+    const f = await fixture({canHover, motion: false});
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'touch'}));
+    const down = event('pointerdown', {pointerType: 'touch'});
+    f.buttons[1].dispatchEvent(down);
+    f.buttons[1].focus({visible: false});
+    const cancel = event('pointercancel', {pointerType: 'touch'});
+    f.buttons[1].dispatchEvent(cancel);
+    f.advance(1, 500);
+    assert.equal(f.root.dataset.scene, 'letters');
+    assert.equal(down.defaultPrevented, false);
+    assert.equal(cancel.defaultPrevented, false);
+    f.buttons[1].dispatchEvent(event('pointerdown', {pointerType: 'touch'}));
+    f.buttons[1].dispatchEvent(new Event('click'));
+    assert.equal(f.root.dataset.scene, 'city');
+    f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'touch'}));
+    f.advance(1, 500);
+    assert.equal(f.root.dataset.scene, 'city');
+    f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse', buttons: 1}));
+    f.advance(1, 500);
+    assert.equal(f.root.dataset.scene, 'city', 'Dragging must not select a theme');
+    if (!canHover) {
+      f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+      f.advance(1, 500); assert.equal(f.root.dataset.scene, 'city');
+    }
+    f.api.destroy();
+  }
+});
+
+test('keyboard and click choices cancel pending hover, including a click on the already selected theme', async () => {
+  const f = await fixture({motion: false});
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.advance(1, 100);
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.root.dataset.scene, 'city', 'Click selects immediately while hover is still waiting');
+  assert.equal(f.timers.size, 0);
+  f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'city');
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].focus();
+  assert.equal(f.root.dataset.scene, 'language', 'Keyboard focus selects immediately');
+  f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].dispatchEvent(new Event('click')); f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].dispatchEvent(event('keydown', {key: 'Home'})); f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.focused, f.buttons[0]);
+  f.api.destroy();
+});
+
+test('scroll, input changes, suspension and teardown discard pending hover instead of applying it later', async () => {
+  const interruptions = [
+    f => f.win.dispatchEvent(new Event('scroll')),
+    f => f.win.dispatchEvent(new Event('blur')),
+    f => f.win.dispatchEvent(new Event('resize')),
+    f => { f.hover.matches = false; f.hover.dispatchEvent(new Event('change')); f.hover.matches = true; },
+    f => { f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange')); f.document.hidden = false; f.document.dispatchEvent(new Event('visibilitychange')); },
+    f => { f.observers[0].callback([{isIntersecting: false}]); f.observers[0].callback([{isIntersecting: true}]); },
+    f => { f.win.dispatchEvent(event('pagehide', {persisted: true})); f.win.dispatchEvent(new Event('pageshow')); },
+    f => { f.win.dispatchEvent(event('siteviewtransitionstatechange', {detail: {state: 'entering'}})); f.win.dispatchEvent(event('siteviewtransitionstatechange', {detail: {state: 'idle'}})); },
+    f => f.api.destroy(),
+  ];
+  for (const interrupt of interruptions) {
+    const f = await fixture({motion: false});
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+    assert.equal(f.timers.size, 1);
+    interrupt(f); f.advance(1, 500);
+    assert.equal(f.timers.size, 0); assert.equal(f.root.dataset.scene, 'letters');
+    f.api.destroy();
+  }
+});
+
+test('hover never hides focused panel content and remains usable with the HTML fallback', async () => {
+  const f = await fixture({webgl: false, canvas2d: false});
+  f.panels[0].heading.focus();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.panels[0].hidden, false);
+  f.buttons[0].focus();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
+  assert.equal(f.root.dataset.scene, 'city'); assert.equal(f.api.getState().engine, 'html');
+  assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
+  f.api.destroy();
+});
+
 test('paused and reduced-motion selections update the shape immediately and keep no animation loop', async () => {
   for (const options of [{ motion: false }, { reduced: true }]) {
     const f = await fixture(options);
-    f.buttons[1].focus();
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
     assert.equal(f.api.getState().morph, 1); assert.equal(f.api.getState().running, false);
-    assert.equal(f.api.getState().maxOffset, 0); assert.equal(f.raf.size, 0);
+    assert.equal(f.api.getState().maxLight, 0); assert.equal(f.raf.size, 0);
     assert.ok(f.frame.points.some((v, i) => i % 8 === 5 && v === 0));
     f.buttons[2].focus();
     assert.ok(f.frame.points.every((v, i) => i % 8 !== 5 || v === 7));
@@ -228,12 +348,12 @@ test('paused and reduced-motion selections update the shape immediately and keep
   }
 });
 
-test('motion reset clears displacements and rings; links and controls can initiate at most six rings', async () => {
+test('motion reset clears light and rings; links and controls can initiate at most six rings', async () => {
   const f = await fixture();
   for (let i = 0; i < 10; i++) f.stage.dispatchEvent(event('pointerdown', { clientX: 100, clientY: 400, pointerType: 'touch' }));
   f.advance(2); assert.equal(f.root.dataset.ripples, '6');
   f.api.setMotion(false);
-  assert.equal(f.root.dataset.ripples, '0'); assert.equal(f.root.dataset.interactionOffset, '0.00');
+  assert.equal(f.root.dataset.ripples, '0'); assert.equal(f.root.dataset.interactionLight, '0.000');
   assert.equal(f.raf.size, 0);
   f.api.setMotion(true);
   f.stage.closest = () => f.buttons[0];
@@ -332,7 +452,7 @@ test('the selector list shares a large background field spanning the list and co
       assert.ok(overlapsList, 'The architecture can extend behind the list');
     }
     if (i === 2) for (let at = 0; at < 2100 * 8; at += 8) {
-      assert.ok(f.frame.points[at] > 552, 'The three diagrams stay to the right of the body copy');
+      assert.ok(f.frame.points[at] > 552, 'The flock stays to the right of the body copy');
     }
   }
   f.api.destroy(); assert.ok(f.panels.every(p => !p.hidden));
@@ -392,7 +512,89 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
       assert.ok(x >= (desktop ? copyRight + 24 : box.left) && x <= options.width, 'The tower clears copy and viewport edges');
       assert.ok(y >= box.top && y <= box.top + box.height, 'The whole tower fits vertically');
     }
-    assert.ok(f.frame.waterline > box.top && f.frame.waterline < box.top + box.height);
+    assert.equal(f.frame.waterline, box.top, 'The water also covers the top of the Hangzhou image');
+    f.api.destroy();
+  }
+});
+
+test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fields', async () => {
+  for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
+    const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
+    const objectRegion = {left: left + (stacked ? 0 : contentWidth * .38), top: stacked ? 900 : 192,
+      width: contentWidth * (stacked ? 1 : .62), height: Math.max(520, Math.min(800, contentWidth * .88))};
+    const f = await fixture({width, contentWidth, objectRegion, motion: false});
+    for (const [scene, count] of [[0,5200], [1,5840], [2,2100]]) {
+      f.buttons[scene].focus();
+      const points = f.frame.points;
+      for (let i = 0; i < count; i++) {
+        const x = points[i * 8], y = points[i * 8 + 1];
+        assert.ok(Number.isFinite(x) && Number.isFinite(y));
+        assert.ok(x >= objectRegion.left && x <= objectRegion.left + objectRegion.width, `Scene ${scene} fits width ${width}`);
+        assert.ok(y >= objectRegion.top && y <= objectRegion.top + objectRegion.height, `Scene ${scene} fits height ${width}`);
+      }
+      assert.equal(f.frame.waterline, objectRegion.top, 'All three scenes share the water surface');
+      assert.ok(points[4] >= (contentWidth <= 600 ? 1.26 : 1.69), 'Every scene uses larger dots');
+    }
+    const points = f.frame.points;
+    const bounds = (first, last) => {
+      const xs = [], ys = [];
+      for (let i = first; i < last; i++) { xs.push(points[i*8]); ys.push(points[i*8+1]); }
+      return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
+    };
+    const birds = [bounds(0,700), bounds(700,1400), bounds(1400,2100)];
+    assert.ok(birds[0].bottom < birds[1].top && birds[1].bottom < birds[2].top);
+    assert.ok(birds[0].right - birds[0].left > birds[1].right - birds[1].left);
+    assert.ok(birds[1].right - birds[1].left > birds[2].right - birds[2].left);
+    f.api.destroy();
+  }
+});
+
+test('the windmill and birds use the shared clock, morph from current positions and stop deterministically', async () => {
+  for (const [scene, button, count] of [['letters',0,5200], ['language',2,2100]]) {
+    const f = await fixture({scene});
+    f.advance(32);
+    const first = new Float32Array(f.frame.points);
+    f.advance(12);
+    assert.notDeepEqual(f.frame.points.slice(0,count*8), first.slice(0,count*8));
+    const before = new Float32Array(f.frame.points);
+    f.buttons[button === 0 ? 2 : 0].dispatchEvent(new Event('click'));
+    for (let i = 0; i < count; i++) {
+      assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
+      assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
+    }
+    f.buttons[button].dispatchEvent(new Event('click'));
+    f.api.setMotion(false);
+    const paused = new Float32Array(f.frame.points);
+    assert.equal(paused.filter((v,i) => i%8===3 && v > 0).length, count);
+    f.advance(10);
+    assert.deepEqual(f.frame.points, paused);
+    assert.equal(f.raf.size, 0);
+    f.api.setMotion(true); f.advance(12);
+    assert.notDeepEqual(f.frame.points, paused);
+    f.api.destroy();
+  }
+});
+
+test('the water plane stays continuous across all scenes and interrupted transitions', async () => {
+  for (const button of [0, 2]) {
+    const f = await fixture({scene: 'city'});
+    const cityWaterline = f.frame.waterline;
+    f.advance(1);
+    f.buttons[button].dispatchEvent(new Event('click'));
+    assert.equal(f.frame.waterline, cityWaterline, 'Selecting a scene does not jump the surface');
+    f.advance(10);
+    const halfWaterline = f.frame.waterline;
+    assert.equal(halfWaterline, cityWaterline);
+    f.buttons[1].dispatchEvent(new Event('click'));
+    assert.equal(f.frame.waterline, halfWaterline, 'Interruptions start at the current surface');
+    f.advance(20);
+    assert.equal(f.frame.waterline, cityWaterline);
+    f.buttons[button].dispatchEvent(new Event('click'));
+    f.advance(20);
+    assert.equal(f.frame.waterline, halfWaterline);
+    f.buttons[1].dispatchEvent(new Event('click'));
+    f.api.setMotion(false);
+    assert.equal(f.frame.waterline, cityWaterline, 'Disabling motion settles the selected scene immediately');
     f.api.destroy();
   }
 });

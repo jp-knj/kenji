@@ -1,0 +1,61 @@
+---
+import waterLight from '../../assets/journal-water-light.webp';
+import waterLightSmall from '../../assets/journal-water-light-small.webp';
+
+// These WebP variants are already compressed; the shared image service uses
+// lossless encoding to preserve the Hero's exact pixels.
+---
+
+<div class="journal-backdrop" aria-hidden="true">
+  <img
+    data-journal-backdrop-image
+    src={waterLightSmall.src}
+    srcset={`${waterLightSmall.src} ${waterLightSmall.width}w, ${waterLight.src} ${waterLight.width}w`}
+    sizes="100vw"
+    width={waterLight.width}
+    height={waterLight.height}
+    alt=""
+    loading="lazy"
+    decoding="async"
+  />
+</div>
+
+<style>
+.journal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
+}
+.journal-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: .7;
+  transform: scale(1.06);
+}
+.journal-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #f1f5f90d, #f1f5f970 48%, #f1f5f970 88%, #f1f5f90d);
+}
+@media (max-width: 767px) {
+  .journal-backdrop img {
+    object-position: 18% center;
+    opacity: .55;
+  }
+  .journal-backdrop::after {
+    background: #f1f5f940;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-backdrop img {
+    transform: none !important;
+  }
+}
+</style>

@@ -1,7 +1,7 @@
 ---
 import ProfileLinks from './ProfileLinks.astro';
 ---
-  <footer class="site-footer"><ProfileLinks /><div class="footer-bottom"><span>© 2026 Kenji</span><nav aria-label="フッターナビゲーション"><a href="/feed.xml">RSS</a><a href="/journal/clouds-and-dots/">このサイトについて</a></nav></div></footer>
+  <footer class="site-footer"><ProfileLinks /><div class="footer-bottom"><span>© 2026 Kenji</span><nav aria-label="フッターナビゲーション"><a href="/feed.xml" data-astro-prefetch="false">RSS</a><a href="/journal/clouds-and-dots/">このサイトについて</a></nav></div></footer>
 
 <style>
 .footer-bottom {
@@ -11,7 +11,7 @@ import ProfileLinks from './ProfileLinks.astro';
 .site-footer {
   background:var(--mist);
   color:var(--blue);
-  padding:0 var(--gutter) 28px;
+  padding:20px var(--gutter) 28px;
 }
 .footer-bottom {
   display:flex;
@@ -33,7 +33,7 @@ import ProfileLinks from './ProfileLinks.astro';
 }
 @media(max-width:680px) {
   .site-footer {
-    padding:0 24px 24px;
+    padding:20px 24px 24px;
   }
   .footer-bottom {
     font-size:6px;

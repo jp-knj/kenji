@@ -49,7 +49,7 @@ async function fixture(options = {}) {
     setTimeout: (callback, delay) => { timers.set(++id, {callback, at: now + delay}); return id; },
     clearTimeout: handle => timers.delete(handle),
   });
-  const module = new SourceTextModule(readFileSync(new URL('../../public/profile-html-surface.js', import.meta.url), 'utf8'), { context });
+  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/profile-html-surface.js', import.meta.url), 'utf8'), { context });
   await module.link(() => {}); await module.evaluate();
   const surface = module.namespace.createProfileHTMLSurface(root, stage);
   const geometry = {width: 390.5, height: 1180, dpr: 2, available: true, visible: true};

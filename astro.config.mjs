@@ -8,6 +8,14 @@ export default defineConfig({
   trailingSlash: 'always',
   // Preserve the whitespace of the existing typography and inline elements.
   compressHTML: false,
+  // Warm internal destinations on hover/focus while keeping native navigation.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      config: { webp: { lossless: true, effort: 6 } },
+    },
+  },
   markdown: {
     processor: satteri({
       features: { smartPunctuation: false },
