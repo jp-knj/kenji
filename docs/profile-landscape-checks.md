@@ -19,8 +19,8 @@
 
 追加指示に合わせ、ホームは **Hero → Works（Things made.）→ ProfileLandscape（About）→ Journal → Closing → Footer** の順に配置。
 ホームは「わたし」、単独デモは「暮らし」から開始。Looking closer / Live in Hangzhou / Communicate with themを大きく縦に並べた3つのbuttonで、同じ領域の見出し・本文・点群を切り替えます。
-旧 `About.astro` は互換用の薄いラッパーとし、`index.astro` は新コンポーネントを直接使います。
-旧 `reflection-study.js` はホームへマウントしません。ヘッダーは現行のKenji・Journalのままです。
+ホームと単独デモは `ProfileLandscape.astro` を直接使います。未使用の互換コンポーネントと旧描画モジュールは削除済みです。
+Headerと共通幅の追加変更は [profile-v9-checks.md](profile-v9-checks.md) を参照してください。
 
 - `profile.ts` の承認済み3本文を維持し、見出し・リード・代替説明・図の名称と補足を一元管理。
 - 実HTMLの3本文と別タブの説明を維持。通常button・`aria-pressed` / `aria-controls`・ライブ通知を使用し、JavaScriptなしでは3本文を全表示します。

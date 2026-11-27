@@ -32,10 +32,3 @@ The script downloads the pinned source versions into a temporary cache and
 checks their SHA256 hashes before creating WOFF2 files. The Japanese output
 size/checksum above describes this build and changes when its glyph set changes.
 No remote font requests are needed by the deployed site.
-
-Earlier direction: Cormorant Garamond variable fonts (unused by active CSS)
-Source: https://github.com/google/fonts/tree/main/ofl/cormorantgaramond
-Upstream: https://github.com/CatharsisFonts/Cormorant
-License: SIL Open Font License 1.1 (included)
-Downloaded from official Google Fonts repository.
-Font binaries converted losslessly from TTF to WOFF2 with fontTools.
