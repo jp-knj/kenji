@@ -21,12 +21,16 @@ const floatingCollections = [...document.querySelectorAll('[data-floating-collec
     }
     catch (error) { console.warn('Floating collection is using its HTML list.', error); return []; }
   });
-let profile;
-try {
-  profile = mountProfileLandscape(document.querySelector('[data-profile-landscape]'), {motion: globalMotion});
-} catch (error) { console.warn('Profile is using its HTML and static illustration.', error); }
-mountHomeNavigation(document.querySelector('.site-header'));
+const profileLandscapes = [...document.querySelectorAll('[data-profile-landscape]')].flatMap(section => {
+  try {
+    const instance = mountProfileLandscape(section, {motion: globalMotion});
+    return instance ? [instance] : [];
+  } catch (error) {
+    console.warn('Profile is using its HTML content.', error); return [];
+  }
+});
 
+mountHomeNavigation(document.querySelector('.site-header'));
 const navigation = document.querySelector('#navigation');
 
 const progress = document.querySelector('.reading-progress');
@@ -80,7 +84,7 @@ function syncHeroMotion() {
   if (motion && !textWaves) textWaves = mountTextWaves();
   textWaves?.setHeroMotion(motion);
   for (const collection of floatingCollections) collection.setMotion(motion, true);
-  profile?.setMotion(motion);
+  for (const profile of profileLandscapes) profile.setMotion(motion);
 }
 function chooseInteractions(enabled, explicit = false) {
   interactionChoice = enabled ? 'on' : 'off';

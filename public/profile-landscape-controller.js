@@ -2,12 +2,19 @@ import { createProfileRenderer } from './profile-water-renderer.js';
 import { createProfileCanvasRenderer } from './profile-canvas-renderer.js';
 import { makeLandscape } from './profile-landscape.js';
 import { createProfileInteractionField } from './profile-interaction-field.js';
+import { createProfileHTMLSurface } from './profile-html-surface.js';
+
+const mountedProfiles = new WeakMap();
+const modelCache = new WeakMap();
 
 /** Semantic HTML owns content and focus. WebGL enhances the landscape only. */
-export function mountProfileLandscape(root, {motion: initialMotion = false} = {}) {
+export function mountProfileLandscape(root, { motion: initialMotion = true } = {}) {
   if (!root) return null;
+  if (mountedProfiles.has(root)) return mountedProfiles.get(root);
   let canvas = root.querySelector('.kp-canvas');
   const stage = root.querySelector('.kp-stage');
+  const foreground = root.querySelector('.kp-foreground');
+  const foregroundBank = root.querySelector('.kp-foreground-bank');
   const buttons = [...root.querySelectorAll('[data-profile-scene]')];
   const panels = [...root.querySelectorAll('[data-profile-panel]')];
   const labels = root.querySelector('.kp-diagram-labels');
@@ -18,26 +25,26 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   const on = (el, event, fn, options = {}) => el.addEventListener(event, fn, { ...options, signal: abort.signal });
   const keys = ['letters', 'city', 'language'];
   let selected = keys.includes(root.dataset.initialScene) ? root.dataset.initialScene : 'letters';
-  let renderer = null, disposed = false, motion = Boolean(initialMotion), visible = false;
-  let suspended = false, transitionState = document.documentElement.dataset.vtState;
-  let canvasEvents = new AbortController(), fontsDirty = false;
-  let width = 0, height = 0, layoutWidth = 0, layoutLeft = 0, dpr = 1, frame = 0, last = null, lastPaint = null, time = 0;
+  let renderer = null, disposed = false, motion = Boolean(initialMotion), visible = false, pageActive = true;
+  let transitionState = document.documentElement.dataset.vtState;
+  let width = 0, contentWidth = 0, height = 0, dpr = 1, frame = 0, last = 0, time = 0;
   let morph = 1, cityMix = selected === 'city' ? 1 : 0, fromCityMix = cityMix;
   let targets = {}, current = new Float32Array(), from = new Float32Array(), points = new Float32Array();
   let kinds = new Uint8Array(), flex = new Float32Array(), sizes = new Float32Array(), seeds = new Float32Array(), capacity = 0;
+  let objectBox = null;
   let projector, landscape, waterline = 0, textureVersion = 0, masks = [];
   let pointer = null, ripples = [], lastRipple = -100, renders = 0, fixedSignature = 0;
   let interaction = null, maxOffset = 0, maxLight = 0;
   let model = null;
+  const htmlSurface = createProfileHTMLSurface(root, stage);
   const landscapeTexture = document.createElement('canvas');
   const rand = i => { const v = Math.sin(i * 127.1 + 78.233) * 43758.5453; return v - Math.floor(v); };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = v => v * v * (3 - 2 * v);
   const activePanel = () => panels.find(p => p.dataset.profilePanel === selected);
   const animated = () => motion && !reduce.matches;
-  const busy = () => ['entering', 'active', 'leaving'].includes(transitionState);
-  const running = () => Boolean(renderer && visible && !document.hidden && !suspended && !busy() && !disposed);
-  const touchFocus = new WeakSet();
+  const transitionBusy = () => ['entering', 'active', 'leaving'].includes(transitionState);
+  const canRun = () => renderer && visible && pageActive && !document.hidden && !transitionBusy() && animated() && !disposed;
 
   function updateContent(announce = false) {
     root.dataset.scene = selected;
@@ -45,20 +52,32 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.profileScene === selected)));
     labels.hidden = selected !== 'language' || !renderer;
     if (announce) status.textContent = activePanel().querySelector('.kp-thought').textContent;
+    htmlSurface?.invalidate();
   }
 
-  function refract() {
-    const heading = activePanel().querySelector('.kp-heading');
-    panels.forEach(panel => panel.querySelector('.kp-heading').classList.remove('kp-refract'));
-    if (animated() && running()) { void heading.offsetWidth; heading.classList.add('kp-refract'); }
+  function syncHTML() {
+    htmlSurface?.sync({ width, height, dpr, available: Boolean(renderer),
+      visible: visible && pageActive && !document.hidden && !transitionBusy() && !disposed });
+  }
+
+  function cityViewport() {
+    if (!objectBox || contentWidth <= 600) return objectBox;
+    // Give Hangzhou its own right-hand panorama, lower than the broad hello
+    // and diagrams. Keep the pagoda clear of the copy and the first heading.
+    return {x: (width - contentWidth) / 2 + contentWidth * .42,
+      y: objectBox.y + objectBox.height * .27,
+      width: contentWidth * .62, height: objectBox.height * .73};
   }
 
   function projection() {
-    const compact = layoutWidth <= 600;
+    const compact = contentWidth <= 600;
+    const box = cityViewport();
     const yaw = -.1, pitch = .39, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const scale = compact ? Math.min(58, layoutWidth / 6.45) : Math.min(86, layoutWidth / 13.8);
-    const ox = layoutLeft + layoutWidth * (layoutWidth >= 1100 ? .63 : .51);
-    const oy = height * (compact ? .578 : layoutWidth >= 1100 ? .675 : .64);
+    const scale = box
+      ? Math.min(compact ? 58 : 86, box.width / (compact ? 7 : 13.8), box.height / 8)
+      : compact ? Math.min(58, contentWidth / 6.45) : Math.min(86, contentWidth / 13.8);
+    const ox = box ? box.x + box.width * (compact ? .46 : .5) : width * (contentWidth >= 1100 ? .63 : .51);
+    const oy = box ? box.y + box.height * (compact ? .82 : .85) : height * (compact ? .63 : contentWidth >= 1100 ? .675 : .64);
     return (x, y, z) => {
       const depth = -x * sy + z * cy;
       return [ox + (x * cy + z * sy) * scale, oy - y * cp * scale + depth * sp * scale, depth];
@@ -68,7 +87,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   function transformModel(p) {
     let [x, y, z] = p;
     const kind = p[4];
-    if (layoutWidth <= 600) {
+    if (contentWidth <= 600) {
       const tower = kind === 0;
       const willow = kind === 1 || (kind === 4 && x < -1.1 && Math.abs(y) > .13);
       const tree = kind === 5 || (kind === 4 && x > 3.2 && Math.abs(y) > .13);
@@ -98,8 +117,9 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     const measured = c.measureText('hello.').width;
     c.fillText('hello.', 600, 170);
     const pixels = c.getImageData(0, 0, 1200, 360).data, pool = [];
-    const unit = layoutWidth * (layoutWidth >= 1100 ? .57 : .84) / measured;
-    const cx = layoutLeft + layoutWidth * (layoutWidth >= 1100 ? .67 : .5), centerY = height * (layoutWidth <= 600 ? .47 : .51);
+    const unit = (objectBox?.width || contentWidth) * .94 / measured;
+    const cx = objectBox ? objectBox.x + objectBox.width * .5 : (width - contentWidth) / 2 + contentWidth * .5;
+    const centerY = objectBox ? objectBox.y + objectBox.height * .45 : height * .5;
     for (let x = 0; x < 1200; x += 5) for (let y = 0; y < 360; y += 5) {
       if (pixels[(y * 1200 + x) * 4 + 3] > 100) pool.push([cx + (x - 600) * unit, centerY + (y - 180) * unit, .72 + rand(x + y * 57) * .25]);
     }
@@ -107,7 +127,13 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   }
 
   function languageLayout() {
-    return [0, 1, 2].map(i => ({ x: layoutLeft + layoutWidth * (layoutWidth <= 600 ? .24 : [.2, .5, .8][i]), y: height * (layoutWidth <= 600 ? [.36, .48, .6][i] : .51), size: layoutWidth <= 600 ? Math.min(142, layoutWidth * .42) : Math.min(265, layoutWidth * .24) }));
+    const compact = contentWidth <= 600;
+    if (objectBox) return [0, 1, 2].map(i => ({
+      x: objectBox.x + objectBox.width * (compact ? .24 : [.33, .6, .87][i]),
+      y: objectBox.y + objectBox.height * (compact ? [.17, .5, .83][i] : .44),
+      size: Math.min(compact ? 142 : 265, objectBox.width * (compact ? .42 : .29)),
+    }));
+    return [0, 1, 2].map(i => ({ x: (width - contentWidth) / 2 + contentWidth * (compact ? .24 : [.2, .5, .8][i]), y: height * (compact ? [.44, .54, .64][i] : .51), size: compact ? Math.min(142, contentWidth * .42) : Math.min(265, contentWidth * .24) }));
   }
 
   function languageShape() {
@@ -141,7 +167,7 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
 
   function buildCity() {
     projector = projection();
-    landscape = makeLandscape(width, height, projector);
+    landscape = makeLandscape(width, height, projector, {compact: contentWidth <= 600});
     const world = model.points.filter(p => p[4] !== 2 && p[4] !== 3 && !(p[4] === 4 && p[1] < .13));
     const additional = landscape.additionalPoints || [];
     capacity = world.length + additional.length;
@@ -153,11 +179,14 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
       const v = i < world.length ? transformModel(p) : projector(p[0], p[1], p[2]);
       city.set([v[0], v[1], p[3], v[2]], i * 4); kinds[i] = p[4]; flex[i] = p[5];
     });
-    waterline = height * (width <= 600 ? .566 : width >= 1100 ? .624 : .595);
+    const box = cityViewport();
+    waterline = box ? box.y + box.height * (contentWidth <= 600 ? .8 : .83) : height * (contentWidth <= 600 ? .62 : contentWidth >= 1100 ? .624 : .595);
     return city;
   }
 
   function buildTextures() {
+    foreground?.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    foregroundBank?.setAttribute('d', landscape.foreground.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('') + 'Z');
     const ctx = landscapeTexture.getContext('2d');
     landscapeTexture.width = Math.round(width * dpr); landscapeTexture.height = Math.round(height * dpr);
     if (ctx) {
@@ -174,45 +203,81 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
   function measureText() {
     const r = stage.getBoundingClientRect();
     const panel = activePanel();
-    masks = [...panel.querySelectorAll('.kp-heading > span'), panel.querySelector('.kp-copy')].map(el => {
-      const b = el.getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, width: b.width, height: b.height };
+    const text = [...root.querySelectorAll('.kp-tab-label'),
+      ...panel.querySelectorAll('.kp-heading > span, .kp-thought, .kp-description, .kp-links a, .kp-diagram-labels strong, .kp-diagram-labels small')];
+    // Measure text lines, never the full-width hit areas or the empty row space.
+    masks = text.flatMap(el => {
+      if (!el.getBoundingClientRect().width) return [];
+      let rects;
+      if (document.createRange) {
+        const range = document.createRange(); range.selectNodeContents(el);
+        rects = [...range.getClientRects()];
+      } else rects = el.getClientRects ? [...el.getClientRects()] : [el.getBoundingClientRect()];
+      return rects.filter(b => b.width > 0 && b.height > 0).map(b => ({x: b.left - r.left, y: b.top - r.top, width: b.width, height: b.height}));
     });
   }
 
   function rebuild(force = false) {
-    if (disposed || suspended || !renderer) return;
-    const r = stage.getBoundingClientRect();
-    // Foreground projection shares the HTML shell; atmosphere still uses the full stage.
-    const nextLayoutWidth = Math.min(r.width, activePanel().getBoundingClientRect().width || r.width);
-    if (!r.width || !r.height || (!force && r.width === width && r.height === height && nextLayoutWidth === layoutWidth)) return;
-    width = r.width; height = r.height; layoutWidth = nextLayoutWidth; layoutLeft = (width - layoutWidth) / 2;
-    dpr = Math.min(2, devicePixelRatio || 1);
+    if (disposed || !renderer) return;
+    if (root.dataset.profileBleed === 'true') {
+      const viewport = document.documentElement.clientWidth || root.getBoundingClientRect().width;
+      root.style.setProperty?.('--kp-field-width', `${viewport}px`);
+    }
+    // Reserve the tallest real copy, not a fixed empty block. Measure hidden
+    // panels in place and restore them synchronously; keep the active focus.
+    const copyHeight = Math.max(...panels.map(panel => {
+      const hidden = panel.hidden, visibility = panel.style.visibility;
+      if (hidden) { panel.style.visibility = 'hidden'; panel.hidden = false; }
+      const measured = panel.querySelector('.kp-copy').getBoundingClientRect().height;
+      if (hidden) { panel.hidden = true; panel.style.visibility = visibility || ''; }
+      return measured;
+    }));
+    if (copyHeight > 0) root.style.setProperty?.('--kp-copy-space', `${Math.ceil(copyHeight)}px`);
+    let r = stage.getBoundingClientRect();
+    const menu = root.querySelector('.kp-topline')?.getBoundingClientRect();
+    const gap = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(activePanel()).rowGap) || 32 : 32;
+    if (menu?.height) {
+      root.style.setProperty?.('--kp-composition-top', `${Math.ceil(menu.bottom - r.top + gap)}px`);
+      r = stage.getBoundingClientRect();
+    }
+    const region = activePanel().querySelector('.kp-object-region')?.getBoundingClientRect();
+    const nextObjectBox = region?.width && region?.height ? {x: region.left - r.left, y: region.top - r.top, width: region.width, height: region.height} : null;
+    const regionChanged = ['x', 'y', 'width', 'height'].some(key => nextObjectBox?.[key] !== objectBox?.[key]);
+    objectBox = nextObjectBox;
+    const nextContentWidth = root.querySelector('.kp-shell')?.getBoundingClientRect().width || r.width;
+    const nextDpr = Math.min(2, devicePixelRatio || 1);
+    if (!r.width || !r.height || (!force && !regionChanged && r.width === width && r.height === height && nextContentWidth === contentWidth && nextDpr === dpr)) return;
+    width = r.width; contentWidth = nextContentWidth; height = r.height; dpr = nextDpr;
+    root.style.setProperty?.('--kp-diagram-half-height', `${languageLayout()[0].size * 100 / 240}px`);
     const city = buildCity();
     targets = { city, letters: letterShape(), language: languageShape() };
     current = new Float32Array(targets[selected]); from = new Float32Array(current); points = new Float32Array(capacity * 8);
     interaction = createProfileInteractionField(capacity); pointer = null; ripples = [];
     morph = 1; cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix;
-    try { renderer.resize(width, height, dpr); buildTextures(); paint(); wake(); } catch (error) { fallback(error); }
+    try { renderer.resize(width, height, dpr); buildTextures(); htmlSurface?.invalidate(); paint(); wake(); } catch (error) { fallback(error); }
   }
 
   function select(key, announce = false) {
     if (!keys.includes(key) || disposed) return;
     if (key === selected) return;
     from.set(current); fromCityMix = cityMix; selected = key;
-    morph = running() && animated() ? 0 : 1;
+    morph = renderer && animated() ? 0 : 1;
     updateContent(announce); pointer = null;
-    if (renderer && targets[selected]) {
-      if (morph === 1) { current.set(targets[selected]); cityMix = selected === 'city' ? 1 : 0; }
+    if (renderer) {
+      if (!animated()) { current.set(targets[selected]); cityMix = selected === 'city' ? 1 : 0; }
       measureText(); addRipple(width * .52, height * .51, .85, 'theme');
       paint(); wake();
     }
-    refract();
   }
 
   function paint(dt = 0) {
     if (!renderer || disposed || !targets[selected]) return;
     const eased = smooth(morph), target = targets[selected];
     cityMix = fromCityMix + ((selected === 'city' ? 1 : 0) - fromCityMix) * eased;
+    if (foreground) {
+      const opacity = String(Math.round(cityMix * 1000) / 1000);
+      if (foreground.style.opacity !== opacity) foreground.style.opacity = opacity;
+    }
     fixedSignature = 0; maxOffset = 0; maxLight = 0;
     const moving = animated(), reach = clamp(width * .12, 105, 160);
     if (pointer && dt > 0) {
@@ -244,12 +309,14 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
       const light = response?.light || 0;
       if (response) { x += response.x; y += response.y; maxOffset = Math.max(maxOffset, Math.hypot(response.x, response.y)); maxLight = Math.max(maxLight, light); }
       alpha = Math.min(1, alpha * (1 + light * .42));
+      let textOpacity = 1;
       for (const r of masks) {
         const dx = Math.max(r.x - x, 0, x - r.x - r.width), dy = Math.max(r.y - y, 0, y - r.y - r.height);
-        const edge = clamp(Math.max(dx, dy) / 22);
-        if (edge < 1) alpha *= .16 + .84 * smooth(edge);
+        const edge = clamp(Math.hypot(dx, dy) / 24);
+        textOpacity = Math.min(textOpacity, .12 + .88 * smooth(edge));
       }
-      const radius = selected === 'city' ? (width <= 600 ? 1.05 : 1.18) : (width <= 600 ? 1.05 : 1.5);
+      alpha *= textOpacity;
+      const radius = selected === 'city' ? (contentWidth <= 600 ? 1.05 : 1.18) : (contentWidth <= 600 ? 1.05 : 1.5);
       points[out] = x; points[out + 1] = y; points[out + 2] = depth; points[out + 3] = alpha;
       points[out + 4] = radius * sizes[i] * (1 + light * .34); points[out + 5] = kind; points[out + 6] = selected === 'city' ? flex[i] : 1; points[out + 7] = seeds[i];
       if (selected === 'city' && morph === 1 && (kind === 0 || kind === 4)) fixedSignature = (Math.imul(fixedSignature, 31) + Math.round(x * 100) * 31 + Math.round(y * 100)) | 0;
@@ -259,42 +326,38 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
       renders++;
       root.dataset.engine = renderer.engine; root.dataset.morph = morph.toFixed(2); root.dataset.renderTime = time.toFixed(3);
       root.dataset.renderCount = String(renders); root.dataset.fixedGeometry = String(fixedSignature); root.dataset.ripples = String(ripples.length); root.dataset.points = String(capacity);
+      syncHTML();
       root.dataset.reflections = 'none'; root.dataset.interactionOffset = maxOffset.toFixed(2); root.dataset.interactionLight = maxLight.toFixed(3);
     } catch (error) { fallback(error); }
   }
 
   function tick(stamp) {
     frame = 0;
-    if (!running() || !animated()) { last = lastPaint = null; root.dataset.rendering = 'false'; return; }
-    if (last === null) last = lastPaint = stamp;
+    if (!canRun()) { last = 0; root.dataset.rendering = 'false'; return; }
+    if (!last) last = stamp;
     const delta = stamp - last;
-    if (delta + .01 >= 1000 / 30) {
-      const dt = Math.min((stamp - lastPaint) / 1000, .08);
-      const remainder = delta % (1000 / 30);
-      last = stamp - (remainder > 1000 / 30 - .01 ? 0 : remainder); lastPaint = stamp; time += dt; morph = Math.min(1, morph + dt / 2);
+    if (delta >= 1000 / 30) {
+      const dt = Math.min(delta / 1000, .08); last = stamp; time += dt; morph = Math.min(1, morph + dt / 2);
       ripples = ripples.filter(r => time - r.t < 4.2); paint(dt);
     }
-    if (renderer) frame = requestAnimationFrame(tick);
+    // A rendering failure can schedule the replacement renderer while paint()
+    // is on the stack. Keep a single loop across that handoff.
+    wake();
   }
   function wake() {
-    const shouldRun = running() && animated();
-    root.dataset.rendering = String(shouldRun);
-    panels.forEach(panel => { panel.querySelector('.kp-heading').style.animationPlayState = shouldRun ? 'running' : 'paused'; });
-    if (!frame && shouldRun) frame = requestAnimationFrame(tick);
+    syncHTML();
+    const running = Boolean(canRun());
+    root.dataset.rendering = String(running);
+    if (!frame && running) frame = requestAnimationFrame(tick);
   }
-  function stop() {
-    if (frame) cancelAnimationFrame(frame); frame = 0; last = lastPaint = null; root.dataset.rendering = 'false';
-    panels.forEach(panel => { panel.querySelector('.kp-heading').style.animationPlayState = 'paused'; });
-  }
+  function stop() { if (frame) cancelAnimationFrame(frame); frame = 0; last = 0; root.dataset.rendering = 'false'; syncHTML(); }
   function addRipple(x, y, strength = 1, source = 'pointer') {
-    if (!animated() || !running()) return;
+    if (!animated() || !renderer) return;
     ripples.push({ x: clamp(x, 0, width), y: clamp(y, 0, height), t: time, strength: clamp(strength, .1, 1.6) }); if (ripples.length > 6) ripples.shift();
     root.dataset.lastInput = source; wake();
   }
   function fallback(error) {
-    if (disposed) return;
     stop();
-    canvasEvents.abort();
     const failedEngine = renderer?.engine;
     renderer?.destroy(); renderer = null;
     if (failedEngine !== 'canvas2d') {
@@ -303,8 +366,8 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
         // only this decorative node; HTML content and focused controls survive.
         const replacement = canvas.cloneNode(false);
         canvas.replaceWith(replacement); canvas = replacement;
-        bindCanvasEvents();
         renderer = createProfileCanvasRenderer(canvas);
+        watchCanvas();
         root.classList.add('kp-enhanced');
         root.dataset.fallbackReason = error?.message || 'WebGL unavailable';
         delete root.dataset.renderError;
@@ -318,33 +381,46 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     root.classList.remove('kp-enhanced'); labels.hidden = true;
     root.dataset.engine = 'html'; root.dataset.renderError = error?.message || 'WebGL is unavailable';
     // Keep the selected real HTML panel and the focused control intact.
-    updateContent();
+    updateContent(); syncHTML();
   }
   function initializeRenderer() {
-    if (disposed || renderer) return;
+    if (disposed) return;
     try {
-      model ||= JSON.parse(root.querySelector('[data-profile-model]').textContent);
+      if (!model) {
+        const source = root.querySelector('[data-profile-model]') || root.closest('[data-profile-section]')?.querySelector('[data-profile-model]');
+        model = modelCache.get(source);
+        if (!model) { model = JSON.parse(source.textContent); modelCache.set(source, model); }
+      }
       renderer = createProfileRenderer(canvas);
+      watchCanvas();
       root.classList.add('kp-enhanced'); delete root.dataset.renderError;
       updateContent(); rebuild(true);
     } catch (error) { fallback(error); }
   }
 
+  const watchedCanvases = new WeakSet();
+  function watchCanvas() {
+    if (watchedCanvases.has(canvas)) return;
+    watchedCanvases.add(canvas);
+    const watched = canvas;
+    for (const event of ['webglcontextlost', 'contextlost']) on(watched, event, e => {
+      if (disposed || watched !== canvas) return;
+      e.preventDefault(); fallback(new Error('The profile drawing context was lost'));
+    });
+  }
+
   buttons.forEach((button, i) => {
-    on(button, 'pointerenter', e => { if (fine.matches && e.pointerType !== 'touch') select(button.dataset.profileScene); });
-    on(button, 'pointerdown', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') touchFocus.add(button); });
-    on(button, 'blur', () => touchFocus.delete(button));
-    on(button, 'focus', () => { if (touchFocus.has(button)) return; select(button.dataset.profileScene, true); addRipple(width * .52, height * .48, 1, 'focus'); });
-    on(button, 'click', () => { touchFocus.delete(button); select(button.dataset.profileScene, true); });
+    on(button, 'focus', () => select(button.dataset.profileScene, true));
+    on(button, 'click', () => select(button.dataset.profileScene, true));
     on(button, 'keydown', e => {
-      const direction = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      const direction = ['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 0;
       if (direction) { e.preventDefault(); buttons[(i + direction + buttons.length) % buttons.length].focus(); }
       if (e.key === 'Home') { e.preventDefault(); buttons[0].focus(); }
       if (e.key === 'End') { e.preventDefault(); buttons.at(-1).focus(); }
     });
   });
   on(stage, 'pointermove', e => {
-    if (e.pointerType === 'touch' || !fine.matches || !animated() || !running()) return;
+    if (e.pointerType === 'touch' || !fine.matches || !animated()) return;
     const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, stamp = performance.now();
     const previous = pointer;
     const elapsed = previous ? clamp((stamp - previous.stamp) / 1000, .008, .2) : .02;
@@ -355,7 +431,6 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     if (time - lastRipple > .18 && travel > 2) { addRipple(x, y, .38 + Math.min(.42, Math.hypot(vx, vy) / 1500), 'hover'); lastRipple = time; }
   });
   on(stage, 'pointerleave', () => { pointer = null; });
-  on(stage, 'pointercancel', () => { pointer = null; });
   on(stage, 'pointerdown', e => {
     const r = stage.getBoundingClientRect(); addRipple(e.clientX - r.left, e.clientY - r.top, 1.2, e.pointerType === 'touch' ? 'touch' : 'press');
   }, { passive: true });
@@ -365,71 +440,61 @@ export function mountProfileLandscape(root, {motion: initialMotion = false} = {}
     const r = stage.getBoundingClientRect(), b = el.getBoundingClientRect();
     addRipple(b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top, .9, 'focus');
   });
-  function bindCanvasEvents() {
-    canvasEvents.abort(); canvasEvents = new AbortController();
-    const lost = e => { e.preventDefault(); fallback(new Error('Profile context was lost')); };
-    canvas.addEventListener('webglcontextlost', lost, {signal: canvasEvents.signal});
-    canvas.addEventListener('contextlost', lost, {signal: canvasEvents.signal});
-  }
-  bindCanvasEvents();
-  const reconcile = () => { pointer = null; stop(); wake(); };
-  on(document, 'visibilitychange', reconcile);
-  on(window, 'siteviewtransitionstatechange', e => {
-    transitionState = e.detail?.state ?? document.documentElement.dataset.vtState; reconcile();
+  on(document, 'visibilitychange', () => { if (document.hidden) { pointer = null; stop(); } else wake(); });
+  on(window, 'pagehide', event => {
+    pageActive = false; pointer = null; stop();
+    if (!event.persisted) destroy();
   });
-  on(window, 'pagehide', e => { if (!e.persisted) { destroy(); return; } suspended = true; reconcile(); });
-  on(window, 'pageshow', e => {
-    if (!e.persisted || disposed) return;
-    suspended = false; transitionState = document.documentElement.dataset.vtState;
-    const r = stage.getBoundingClientRect();
-    visible = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-    rebuild(fontsDirty); fontsDirty = false; reconcile();
+  on(window, 'pageshow', () => {
+    pageActive = true; last = 0;
+    transitionState = document.documentElement.dataset.vtState;
+    rebuild(); wake();
   });
-  const resizeObserver = new ResizeObserver(() => rebuild()); resizeObserver.observe(stage);
-  panels.forEach(panel => resizeObserver.observe(panel));
+  on(window, 'siteviewtransitionstatechange', event => {
+    transitionState = event.detail?.state;
+    if (transitionBusy()) { pointer = null; stop(); } else wake();
+  });
+  on(window, 'resize', () => rebuild());
+  const resizeObserver = new ResizeObserver(() => rebuild());
+  const devicePixelBox = typeof ResizeObserverEntry !== 'undefined' && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype;
+  resizeObserver.observe(stage, devicePixelBox ? {box: 'device-pixel-content-box'} : {});
+  // Closing the motion dialog restores the viewport scrollbar without a
+  // window resize. The full-width stage must follow that width change too.
+  if (root.dataset.profileBleed === 'true') resizeObserver.observe(document.documentElement);
   const visibilityObserver = new IntersectionObserver(entries => {
-    if (disposed) return;
     visible = entries[0].isIntersecting;
     if (visible) wake(); else { pointer = null; stop(); }
   }); visibilityObserver.observe(stage);
-  const visibleHeadings = new WeakSet();
-  const headingObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting && !visibleHeadings.has(entry.target)) { visibleHeadings.add(entry.target); if (entry.target.closest('[data-profile-panel]').dataset.profilePanel === selected) refract(); }
-      else if (!entry.isIntersecting) visibleHeadings.delete(entry.target);
-    }
-  });
-  panels.forEach(panel => {
-    const heading = panel.querySelector('.kp-heading'); headingObserver.observe(heading);
-    on(heading, 'animationend', () => { if (renderer && !panel.hidden) { measureText(); paint(); } });
-  });
-  function setMotion(enabled, force = false) {
-    if (disposed || (!force && motion === Boolean(enabled))) return;
+  function setMotion(enabled) {
+    if (disposed) return;
     motion = Boolean(enabled); stop(); morph = 1; ripples = []; pointer = null; interaction?.reset();
-    if (renderer && targets[selected]) { current.set(targets[selected]); from.set(current); cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix; paint(); }
-    if (!animated()) panels.forEach(panel => panel.querySelector('.kp-heading').classList.remove('kp-refract'));
+    if (renderer) { current.set(targets[selected]); from.set(current); cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix; paint(); }
     root.dataset.motion = animated() ? 'on' : 'off'; wake();
   }
-  on(reduce, 'change', () => setMotion(motion, true));
-  root.classList.add('kp-ready'); root.querySelector('.kp-tabs').hidden = false;
-  updateContent(); initializeRenderer();
+  on(reduce, 'change', () => setMotion(motion));
+  root.classList.add('kp-ready');
+  const tabs = root.querySelector('.kp-tabs');
+  if (tabs) tabs.hidden = false;
   root.dataset.motion = animated() ? 'on' : 'off';
-  document.fonts.ready.then(() => { if (disposed) return; if (suspended) fontsDirty = true; else rebuild(true); });
-  function destroy() {
-    if (disposed) return;
-    disposed = true; stop(); abort.abort(); canvasEvents.abort();
-    resizeObserver.disconnect(); visibilityObserver.disconnect(); headingObserver.disconnect();
-    renderer?.destroy(); renderer = null; interaction?.reset(); pointer = null; ripples = [];
-    root.classList.remove('kp-ready', 'kp-enhanced');
-    root.querySelector('.kp-tabs').hidden = true; labels.hidden = true;
-    panels.forEach(panel => { panel.hidden = false; panel.querySelector('.kp-heading').classList.remove('kp-refract'); });
-    status.textContent = '';
-  }
-  return {
+  updateContent(); initializeRenderer();
+  document.fonts.ready.then(() => { if (!disposed) rebuild(true); });
+  const api = {
     setMotion,
-    getState: () => ({ selected, scene: selected, engine: renderer?.engine || 'html', motion: animated(),
-      running: running() && animated(), destroyed: disposed, visible, morph, time, renders, fixedSignature,
-      points: capacity, reflections: false, maxOffset, maxLight, ripples: ripples.length }),
+    getState: () => ({ scene: selected, engine: renderer?.engine || 'html', motion: animated(), visible, running: Boolean(canRun()), morph, time, renders, fixedSignature, points: capacity, reflections: false, headingMotion: false, html: htmlSurface?.getState() || {renderer: 'dom'}, maxOffset, maxLight }),
     destroy,
   };
+  function destroy() {
+    if (disposed) return;
+    disposed = true; stop(); abort.abort();
+    resizeObserver.disconnect(); visibilityObserver.disconnect();
+    htmlSurface?.destroy();
+    renderer?.destroy(); renderer = null; mountedProfiles.delete(root);
+    landscapeTexture.width = 1; landscapeTexture.height = 1;
+    root.classList.remove('kp-ready', 'kp-enhanced');
+    if (tabs) tabs.hidden = true; labels.hidden = true;
+    panels.forEach(panel => { panel.hidden = false; });
+    root.dataset.engine = 'html'; root.dataset.motion = 'off';
+  }
+  mountedProfiles.set(root, api);
+  return api;
 }

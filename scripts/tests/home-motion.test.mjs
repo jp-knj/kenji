@@ -26,26 +26,24 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       '.hero': hero, '#hero-cloth': heroCanvas, '#hero-motion': button, '#hero-background-image': image,
       '#hero-heading': heading,
     })[selector] ?? new Element(),
-    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : [],
+    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-landscape]' ? [new Element(), new Element(), new Element()] : [],
   });
-  const collections = [], text = [], plays = [], stops = [], reflection = {motion: null, options: null};
+  const collections = [], profiles = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
   let textMounts = 0;
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
+    './home-navigation.js': {mountHomeNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
       mountInteractionNotice: options => { notice = options; },
     },
     './profile-landscape-controller.js': {mountProfileLandscape: (_root, options) => {
-      reflection.options = options;
-      return {setMotion(enabled) {
-        reflection.motion = enabled;
-
-      }};
+      const item = profiles.length ? {motion: null, options} : profile;
+      item.options = options; profiles.push(item);
+      return {setMotion(enabled) { item.motion = enabled; }};
     }},
-    './home-navigation.js': {mountHomeNavigation: () => null},
     './floating-collection.js': {mountFloatingCollection: () => {
       const collection = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       collections.push(collection); return collection;
@@ -82,14 +80,15 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   await app.evaluate();
   function assertMotion(expected) {
     assert.deepEqual(collections.map(collection => collection.motion), [expected, expected]);
-    assert.equal(reflection.motion, expected); assert.equal(text.at(-1) ?? false, expected);
+    assert.deepEqual(profiles.map(item => item.motion), [expected, expected, expected]);
+    assert.equal(profile.motion, expected); assert.equal(text.at(-1) ?? false, expected);
     assert.equal(hero.dataset.motion, expected ? 'on' : 'off');
     assert.equal(button.getAttribute('aria-pressed'), String(expected));
     assert.equal(button.getAttribute('aria-label'), expected ? '揺らぎを止める' : '揺らぎを再開する');
     assert.equal(heading.getAttribute('tabindex'), expected ? '0' : '-1');
     if (cloth) assert.equal(cloth.motion, expected);
   }
-  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, reflection, plays, stops, get textMounts() { return textMounts; }};
+  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, profile, plays, stops, get textMounts() { return textMounts; }};
 }
 
 test('Hero pause and resume reach both collections, the profile, and Hero text', async () => {
@@ -98,9 +97,19 @@ test('Hero pause and resume reach both collections, the profile, and Hero text',
   f.button.dispatchEvent(new Event('click')); f.assertMotion(true);
 });
 
+test('profile receives the initial preference and delegates headings to its local controller', async () => {
+  const f = await fixture();
+  assert.equal(f.profile.options.motion, true);
+  assert.equal(f.profile.options.onStateChange, undefined);
+  assert.equal(f.profile.options.onMotionChange, undefined);
+  assert.equal(f.plays.length, 0); assert.equal(f.stops.length, 0);
+  f.button.dispatchEvent(new Event('click')); f.assertMotion(false);
+  assert.deepEqual(f.savedChoices, ['off']);
+});
+
 test('profile starts with the saved preference before its first render', async () => {
   const f = await fixture({choice: null});
-  assert.equal(f.reflection.options.motion, false);
+  assert.equal(f.profile.options.motion, false);
 });
 
 test('motion preference changes propagate until the visitor makes an explicit choice', async () => {

@@ -1,9 +1,0 @@
-.social-links{display:flex;align-items:center;gap:12px;width:fit-content;margin-top:20px;pointer-events:auto}
-.social-links a{display:grid;place-items:center;width:44px;height:44px;border:1px solid #5b819754;border-radius:50%;transition:background .2s}
-.social-links a:hover{background:#ffffff94}
-.social-links svg{width:20px;height:20px;fill:currentColor}
-.portfolio-home .site-footer>.social-links{margin:0 0 30px;color:var(--paper)}
-.portfolio-home .site-footer .social-links a{border-color:#e4eef36b}
-.portfolio-home .site-footer .social-links a:hover{background:#ffffff18}
-.portfolio-home .closing-inner{padding-bottom:30px}
-@media(max-width:480px){.social-links{gap:10px}}

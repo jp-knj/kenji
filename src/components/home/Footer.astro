@@ -2,3 +2,81 @@
 import ProfileLinks from './ProfileLinks.astro';
 ---
   <footer class="site-footer"><ProfileLinks /><div class="footer-bottom"><span>© 2026 Kenji</span><nav aria-label="フッターナビゲーション"><a href="/feed.xml">RSS</a><a href="/journal/clouds-and-dots/">このサイトについて</a></nav></div></footer>
+
+<style>
+.footer-bottom {
+  font:10px/1.5 var(--label);
+  letter-spacing:.12em;
+}
+.site-footer {
+  background:var(--mist);
+  color:var(--blue);
+  padding:0 var(--gutter) 28px;
+}
+.footer-bottom {
+  display:flex;
+  justify-content:space-between;
+  gap:24px;
+  font-size:7px;
+  padding-top:24px;
+  letter-spacing:.06em;
+  color:var(--muted);
+}
+.footer-bottom a:hover {
+  color:var(--ink);
+}
+@media(max-width:1000px) {
+  .footer-bottom {
+    flex-wrap:wrap;
+    row-gap:12px;
+  }
+}
+@media(max-width:680px) {
+  .site-footer {
+    padding:0 24px 24px;
+  }
+  .footer-bottom {
+    font-size:6px;
+    display:flex;
+    gap:16px;
+    flex-direction:column;
+  }
+  .footer-bottom>a:last-child {
+    align-self:flex-end;
+    margin-top:-23px;
+  }
+}
+:global(.portfolio-home) .site-footer {
+  padding-inline:max(var(--gutter),calc((100% - var(--content-max-width))/2));
+  background:var(--blue);
+  color:var(--paper);
+}
+:global(.portfolio-home) .footer-bottom {
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:16px 24px;
+  border-top:1px solid #e4eef33b;
+  color:#c4d9e4;
+  font:12px/1.6 var(--label);
+  letter-spacing:0;
+}
+:global(.portfolio-home) .footer-bottom a:hover {
+  color:white;
+}
+:global(.portfolio-home) .footer-bottom nav {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px 24px;
+}
+:global(.portfolio-home) .site-footer a:focus-visible {
+  outline:2px solid var(--paper);
+  outline-offset:5px;
+}
+@media(max-width:680px) {
+  :global(.portfolio-home) .footer-bottom {
+    font-size:12px;
+  }
+}
+</style>

@@ -4,15 +4,15 @@ import Header from '../components/home/Header.astro';
 import Hero from '../components/home/Hero.astro';
 import Works from '../components/home/Works.astro';
 import Journal from '../components/home/Journal.astro';
-import About from '../components/home/About.astro';
+import ProfileLandscape from '../components/home/ProfileLandscape.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
 ---
 <BaseLayout
-  title="Kenji — 気づきを、かたちに。"
-  description="気づきを、かたちに。Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
+  title="Kenji — Portfolio & Journal"
+  description="Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
   bodyClass="portfolio-home"
-  styles={['/styles.css', '/hero.css', '/portfolio.css', '/floating-collection.css', '/water-list.css', '/profile-landscape.css', '/social-links.css', '/display-fonts.css']}
+  styles={['/styles.css', '/display-fonts.css']}
   scripts={['/app.js']}
   heroImage
   interactionNotice
@@ -23,9 +23,21 @@ import Footer from '../components/home/Footer.astro';
   <main id="main">
     <Hero />
     <Works />
-    <About />
+    <ProfileLandscape />
     <Journal />
     <Closing />
   </main>
   <Footer />
 </BaseLayout>
+
+<style>
+:global(html:has(.portfolio-home)) {
+  background:#dcebf2;
+  overscroll-behavior-y:none;
+}
+:global(.portfolio-home) {
+  --section-space:clamp(64px,6vw,96px);
+  --section-space-top:calc(var(--section-space)*2);
+  --section-content-gap:clamp(24px,2.5vw,36px);
+}
+</style>

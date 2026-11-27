@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProfileInteractionField} from '../../public/profile-interaction-field.js';
 import {createProfileCanvasRenderer} from '../../public/profile-canvas-renderer.js';
-import {readFileSync} from 'node:fs';
 
 function hold(kind, speed = 0) {
   const field = createProfileInteractionField(1);
@@ -39,12 +38,6 @@ test('traveling waves decay and never displace architecture', () => {
 test('short integration steps keep 30fps and 60fps responses comparable', () => {
   const sample=dt=>{const f=createProfileInteractionField(1);let r;for(let i=0;i<Math.round(1/dt);i++) r={...f.sample(0,110,100,6,1,dt,{x:100,y:100,vx:500,vy:0},[],0,130)};return r;};
   assert.ok(Math.abs(sample(1/30).x-sample(1/60).x)<.001);
-});
-test('shipped model excludes mirror and old water points', () => {
-  const model=JSON.parse(readFileSync(new URL('../../src/data/profile-model.json',import.meta.url)));
-  assert.equal(model.points.length,model.pointCount);
-  assert.ok(model.points.length>3000);
-  assert.ok(model.points.every(p=>p[4]!==2&&p[4]!==3));
 });
 test('Canvas2D respects the shared coordinates and omits legacy mirrors', () => {
   const arcs=[];

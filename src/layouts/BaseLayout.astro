@@ -30,8 +30,6 @@ const { title, description, bodyClass, styles, scripts = [], heroImage = false, 
   <!-- Apply the saved font before styles are resolved. -->
   <script is:inline src="/typeface-choice.js"></script>
   {styles.map(href => <link rel="stylesheet" href={href} />)}
-  <link rel="stylesheet" href="/header-layout.css" />
-  {interactionNotice && <link rel="stylesheet" href="/interaction-notice.css" />}
   <link rel="stylesheet" href="/view-transitions.css" />
   <!-- The opt-in rule follows the shared fallback CSS, still before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
