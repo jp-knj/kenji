@@ -521,7 +521,7 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
   }
 });
 
-test('all redesigned objects fit desktop and stacked fields without hiding either conversation body', async () => {
+test('all redesigned objects fit desktop and stacked fields with a visible globe and satellite', async () => {
   for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
     const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
     const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
@@ -543,28 +543,30 @@ test('all redesigned objects fit desktop and stacked fields without hiding eithe
       for (let i = first; i < last; i++) { xs.push(points[i*8]); ys.push(points[i*8+1]); }
       return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
     };
-    const round = bounds(0,990), square = bounds(990,1980);
-    assert.ok(round.right < square.left && round.bottom < square.bottom);
+    const globe = bounds(0,1500), orbit = bounds(1500,1740), satellite = bounds(1740,2100);
+    assert.ok(Math.abs((globe.right - globe.left) - (globe.bottom - globe.top)) < .01);
+    assert.ok(orbit.right > globe.right && orbit.left < globe.left);
+    assert.ok(satellite.top < globe.top && satellite.right > globe.right);
     f.api.destroy();
   }
 });
 
-test('conversation packets move on the shared clock, morph from their current positions and stop deterministically', async () => {
+test('the satellite moves on the shared clock, morph from their current positions and stop deterministically', async () => {
   const f = await fixture({scene: 'language'});
   f.advance(32);
   const first = new Float32Array(f.frame.points);
   f.advance(12);
-  assert.notDeepEqual(f.frame.points.slice(1980*8,2100*8), first.slice(1980*8,2100*8));
+  assert.notDeepEqual(f.frame.points.slice(1740*8,2100*8), first.slice(1740*8,2100*8));
   const before = new Float32Array(f.frame.points);
   f.buttons[0].dispatchEvent(new Event('click'));
-  for (let i = 1980; i < 2100; i++) {
+  for (let i = 1740; i < 2100; i++) {
     assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
     assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
   }
   f.buttons[2].dispatchEvent(new Event('click'));
   f.api.setMotion(false);
   const paused = new Float32Array(f.frame.points);
-  assert.ok(paused.some((v,i) => i >= 1980*8 && i < 2100*8 && i%8===3 && v > 0));
+  assert.ok(paused.some((v,i) => i >= 1740*8 && i < 2100*8 && i%8===3 && v > 0));
   f.advance(10);
   assert.deepEqual(f.frame.points, paused);
   assert.equal(f.raf.size, 0);

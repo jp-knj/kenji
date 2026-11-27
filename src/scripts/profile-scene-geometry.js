@@ -1,6 +1,5 @@
 /** Deterministic geometry shared by both renderers and the static landscape. */
 const fract = n => n - Math.floor(n);
-const rand = n => fract(Math.sin(n * 127.1 + 78.233) * 43758.5453);
 const camera = (x, y, z) => {
   const depth = -x * Math.sin(-.1) + z * Math.cos(-.1);
   return [x * Math.cos(-.1) + z * Math.sin(-.1), -y * Math.cos(.39) + depth * Math.sin(.39), depth];
@@ -68,40 +67,89 @@ export function createAssembly(box, capacity) {
 }
 
 export function createConversation(box, capacity) {
-  const pool = [];
-  for (let i = 0; i < 990; i++) {
-    const y = 1 - 2 * (i + .5) / 990, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653;
-    pool.push([-.70 + Math.cos(a) * r * .48, -.52 + y * .52, Math.sin(a) * r * .48]);
+  // 1,500 globe points + 240 orbit points + 360 satellite points.
+  const points = new Float32Array(capacity * 4);
+  const tau = Math.PI * 2, tilt = -.85, orbitX = 1.65, orbitY = .74;
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  const extentX = Math.hypot(orbitX * ct, orbitY * st) + .44;
+  const extentY = Math.hypot(orbitX * st, orbitY * ct) + .44;
+  const scale = Math.min(box.width * .84 / (extentX * 2), box.height * .78 / (extentY * 2));
+  const cx = box.x + box.width * .5, cy = box.y + box.height * .49;
+  const write = (i, x, y, depth, alpha) => {
+    const at = i * 4;
+    points[at] = cx + x * scale; points[at + 1] = cy + y * scale;
+    points[at + 2] = alpha; points[at + 3] = depth;
+  };
+  // Invisible morph slots start inside the globe, never at the page origin.
+  for (let i = 0; i < capacity; i++) write(i, 0, 0, 0, 0);
+  let index = 0;
+  const globe = (lon, lat, alpha) => {
+    const x = Math.cos(lat) * Math.sin(lon), y = -Math.sin(lat), z = Math.cos(lat) * Math.cos(lon);
+    const axis = .18;
+    write(index++, x * Math.cos(axis) - y * Math.sin(axis), x * Math.sin(axis) + y * Math.cos(axis), z, alpha);
+  };
+  for (let i = 0; i < 180; i++) write(index++, Math.cos(i / 180 * tau), Math.sin(i / 180 * tau), 0, .48);
+  for (const lat of [-60, -30, 0, 30, 60]) for (let i = 0; i < 60; i++) {
+    const lon = -Math.PI / 2 + i / 59 * Math.PI;
+    globe(lon, lat * Math.PI / 180, .18 + .18 * Math.cos(lon));
   }
-  for (let i = 0; i < 990; i++) {
-    const u = rand(i + 18) * 2 - 1, v = rand(i + 92) * 2 - 1;
-    const face = i % 3;
-    const p = face === 0 ? [u, v, -1] : face === 1 ? [-1, u, v] : [u, -1, v];
-    const q = sculptureCamera(p[0] * .39, p[1] * .42, p[2] * .25);
-    pool.push([.68 + q[0], .52 + q[1], q[2]]);
+  for (const lon of [-75, -50, -25, 0, 25, 50, 75]) for (let i = 0; i < 60; i++) {
+    globe(lon * Math.PI / 180, -Math.PI / 2 + (i + .5) / 60 * Math.PI, .25);
   }
-  // Reserve 120 points for two packets travelling between the bodies.
-  for (let i = 0; i < 120; i++) pool.push([0, 0, 0]);
-  const points = fitSculpture(pool, box, capacity);
-  // Endpoints are the inner edges, expressed in the same fit as the bodies.
-  const xs = pool.map(p => p[0]), ys = pool.map(p => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const scale = Math.min(box.width * .84 / (x1 - x0), box.height * .78 / (y1 - y0));
-  const map = (x, y) => [box.x + box.width * .5 + (x - (x0 + x1) / 2) * scale,
-    box.y + box.height * .49 + (y - (y0 + y1) / 2) * scale];
-  const start = map(-.28, -.42), end = map(.26, .40);
-  const controls = [map(.34, -.54), map(-.36, .54)];
+  // Hand-drawn, deliberately simplified land silhouettes, not map data.
+  const land = [
+    [[-17,36],[5,38],[33,31],[51,12],[43,-12],[31,-35],[18,-35],[10,-4],[-16,14]],
+    [[-10,36],[-10,58],[18,71],[48,68],[78,75],[125,60],[152,49],[135,32],[112,19],[104,0],[76,8],[57,27],[35,32],[25,42],[6,36]],
+    [[-81,12],[-63,10],[-35,-7],[-43,-23],[-69,-55],[-76,-26]],
+    [[-130,55],[-108,73],[-55,60],[-66,45],[-81,25],[-98,15],[-117,31]],
+    [[113,-22],[132,-11],[153,-25],[145,-39],[115,-34]],
+    [[47,-13],[51,-17],[46,-26],[44,-21]],
+  ];
+  const inside = (x, y, polygon) => {
+    let hit = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i], b = polygon[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
+    }
+    return hit;
+  };
+  for (let i = 0; index < 1500; i++) {
+    const lon = -60 + fract(i * .61803398875) * 180;
+    const lat = Math.asin(1 - 2 * fract((i + .5) * .754877666)) * 180 / Math.PI;
+    if (!land.some(polygon => inside(lon, lat, polygon))) continue;
+    const viewLon = (lon - 30) * Math.PI / 180;
+    globe(viewLon, lat * Math.PI / 180, .55 + .28 * Math.cos(viewLon));
+  }
+  const orbit = angle => {
+    const x = orbitX * Math.cos(angle), y = orbitY * Math.sin(angle);
+    return [x * ct - y * st, x * st + y * ct, Math.sin(angle)];
+  };
+  for (let i = 0; i < 240; i++) {
+    const [x, y, z] = orbit(i / 240 * tau);
+    write(1500 + i, x, y, z, z < 0 && Math.hypot(x, y) < 1.02 ? .04 : z < 0 ? .18 : .38);
+  }
+  const satellite = [];
+  // Bus, two solar arrays, connecting boom, and a dish facing the Earth.
+  for (let i = 0; i < 80; i++) satellite.push([((i % 8) / 7 - .5) * .16, (Math.floor(i / 8) / 9 - .5) * .23]);
+  for (const side of [-1, 1]) for (let i = 0; i < 110; i++) {
+    satellite.push([side * .27 + ((i % 11) / 10 - .5) * .20, (Math.floor(i / 11) / 9 - .5) * .27]);
+  }
+  for (let i = 0; i < 20; i++) satellite.push([-.17 + i / 19 * .34, 0]);
+  for (let i = 0; i < 40; i++) {
+    const a = Math.PI * i / 39;
+    satellite.push([Math.cos(a) * .115, .16 + Math.sin(a) * .10]);
+  }
   const update = (time, moving) => {
-    for (let i = 0; i < 120; i++) {
-      const path = i < 60 ? 0 : 1, index = i % 60;
-      const phase = moving ? ((time + 6) % 6) / 3 - path : .5;
-      const t = phase - (index - 30) * .003;
-      const u = Math.max(0, Math.min(1, t));
-      const a = path ? end : start, b = path ? start : end, c = controls[path];
-      const at = (1980 + i) * 4;
-      points[at] = (1 - u) ** 2 * a[0] + 2 * u * (1 - u) * c[0] + u ** 2 * b[0];
-      points[at + 1] = (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * c[1] + u ** 2 * b[1] + (rand(i) - .5) * scale * .07;
-      points[at + 2] = t > 0 && t < 1 ? .85 * Math.min(1, t * 12, (1 - t) * 12) : 0;
+    const angle = moving ? (time % 18) / 18 * tau : 0;
+    const [x, y, depth] = orbit(angle);
+    const orientation = Math.atan2(y, x) + Math.PI / 2;
+    const cos = Math.cos(orientation), sin = Math.sin(orientation);
+    for (let i = 0; i < satellite.length; i++) {
+      const p = satellite[i];
+      const px = x + p[0] * cos - p[1] * sin, py = y + p[0] * sin + p[1] * cos;
+      const alpha = .9 - .35 * Math.max(0, -depth);
+      const limb = depth < 0 ? Math.max(0, Math.min(1, (Math.hypot(px, py) - .94) / .1)) : 1;
+      write(1740 + i, px, py, depth, .04 + (alpha - .04) * limb);
     }
   };
   update(0, false);

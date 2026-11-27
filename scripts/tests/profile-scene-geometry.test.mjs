@@ -43,29 +43,27 @@ test('procedural scenes are deterministic and keep the existing point budgets', 
   }
 });
 
-test('packets alternate at three seconds, repeat at six, and pause at visible positions', () => {
-  const conversation = createConversation(box, capacity), data = conversation.points;
-  const visible = (start, end) => {
-    let count = 0;
-    for (let i = start; i < end; i++) if (data[i*4+2] > 0) count++;
-    return count;
-  };
-  conversation.update(1.5, true);
-  assert.equal(visible(1980,2040), 60); assert.equal(visible(2040,2100), 0);
-  const first = new Float32Array(data);
-  conversation.update(4.5, true);
-  assert.equal(visible(1980,2040), 0); assert.equal(visible(2040,2100), 60);
-  conversation.update(7.5, true); assert.deepEqual(data, first);
-  for (let time = 0; time <= 6; time += .125) {
-    conversation.update(time, true);
-    assert.equal(conversation.points, data, 'Frames must reuse their existing buffer');
-    for (let i = 1980; i < 2100; i++) {
-      assert.ok(data[i*4] >= box.x && data[i*4] <= box.x + box.width);
-      assert.ok(data[i*4+1] >= box.y && data[i*4+1] <= box.y + box.height);
+test('satellite completes an 18-second orbit, recedes behind the globe, and pauses clearly', () => {
+  for (const width of [272, 342, 600, 840]) {
+    const field = {...box, width};
+    const conversation = createConversation(field, capacity), data = conversation.points;
+    const paused = new Float32Array(data);
+    conversation.update(4.5, true);
+    assert.notDeepEqual(data.slice(1740*4,2100*4), paused.slice(1740*4,2100*4));
+    assert.deepEqual(data.slice(0,1740*4), paused.slice(0,1740*4), 'The globe and orbit remain stable');
+    conversation.update(13.5, true);
+    assert.ok(data.slice(1740*4,2100*4).some((v,i) => i%4===2 && v < .1), 'The satellite recedes behind Earth');
+    conversation.update(18, true); assert.deepEqual(data, paused);
+    for (let time = 0; time <= 18; time += .125) {
+      conversation.update(time, true);
+      assert.equal(conversation.points, data, 'Frames reuse their buffer');
+      for (let i = 1740; i < 2100; i++) {
+        assert.ok(data[i*4] >= field.x && data[i*4] <= field.x + field.width);
+        assert.ok(data[i*4+1] >= field.y && data[i*4+1] <= field.y + field.height);
+        assert.ok(data[i*4+2] > 0 && data[i*4+2] <= 1);
+      }
     }
+    conversation.update(100, false); assert.deepEqual(data, paused);
+    assert.ok(data.slice(1740*4,2100*4).every((v,i) => i%4!==2 || v > .8));
   }
-  conversation.update(0, false);
-  const paused = new Float32Array(data);
-  assert.equal(visible(1980,2100), 120);
-  conversation.update(100, false); assert.deepEqual(data, paused);
 });
