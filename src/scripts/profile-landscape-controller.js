@@ -42,6 +42,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const rand = i => { const v = Math.sin(i * 127.1 + 78.233) * 43758.5453; return v - Math.floor(v); };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = v => v * v * (3 - 2 * v);
+  const objectHeightScale = 1.2;
   const activePanel = () => panels.find(p => p.dataset.profilePanel === selected);
   const animated = () => motion && !reduce.matches;
   const transitionBusy = () => ['entering', 'active', 'leaving'].includes(transitionState);
@@ -74,13 +75,13 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const box = cityViewport();
     const yaw = -.1, pitch = .39, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const scale = box
-      ? Math.min(compact ? 58 : 86, box.width / (compact ? 7 : 13.8), box.height / 8)
+      ? Math.min(compact ? 58 : 86, box.width / (compact ? 7 : 13.8), box.height / (8 * objectHeightScale))
       : compact ? Math.min(58, contentWidth / 6.45) : Math.min(86, contentWidth / 13.8);
     const ox = box ? box.x + box.width * (compact ? .46 : .5) : width * (contentWidth >= 1100 ? .63 : .51);
     const oy = box ? box.y + box.height * (compact ? .82 : .85) : height * (compact ? .63 : contentWidth >= 1100 ? .675 : .64);
     return (x, y, z) => {
       const depth = -x * sy + z * cy;
-      return [ox + (x * cy + z * sy) * scale, oy - y * cp * scale + depth * sp * scale, depth];
+      return [ox + (x * cy + z * sy) * scale, oy - y * cp * scale * objectHeightScale + depth * sp * scale, depth];
     };
   }
 
@@ -118,10 +119,11 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     c.fillText('hello.', 600, 170);
     const pixels = c.getImageData(0, 0, 1200, 360).data, pool = [];
     const unit = (objectBox?.width || contentWidth) * .94 / measured;
+    const unitY = Math.min(unit * objectHeightScale, (objectBox?.height || height) * .8 / mask.height);
     const cx = objectBox ? objectBox.x + objectBox.width * .5 : (width - contentWidth) / 2 + contentWidth * .5;
     const centerY = objectBox ? objectBox.y + objectBox.height * .45 : height * .5;
     for (let x = 0; x < 1200; x += 5) for (let y = 0; y < 360; y += 5) {
-      if (pixels[(y * 1200 + x) * 4 + 3] > 100) pool.push([cx + (x - 600) * unit, centerY + (y - 180) * unit, .72 + rand(x + y * 57) * .25]);
+      if (pixels[(y * 1200 + x) * 4 + 3] > 100) pool.push([cx + (x - 600) * unit, centerY + (y - 180) * unitY, .72 + rand(x + y * 57) * .25]);
     }
     return resample(pool, 2800);
   }
@@ -157,8 +159,10 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     draws.forEach((draw, index) => {
       c.clearRect(0, 0, 240, 200); c.fillStyle = '#000'; c.strokeStyle = '#000'; draw();
       const pixels = c.getImageData(0, 0, 240, 200).data, sample = [], l = layouts[index], unit = l.size / 240;
+      // Keep the taller compact diagrams within their own third of the field.
+      const unitY = Math.min(unit * objectHeightScale, (objectBox?.height || height) * (contentWidth <= 600 ? .3 : .8) / mask.height);
       for (let x = 2; x < 240; x += 4) for (let y = 2; y < 200; y += 4) {
-        if (pixels[(y * 240 + x) * 4 + 3] > 100) sample.push([l.x + (x - 120) * unit, l.y + (y - 100) * unit, .86 + rand(index * 1000 + x * 37 + y) * .12]);
+        if (pixels[(y * 240 + x) * 4 + 3] > 100) sample.push([l.x + (x - 120) * unit, l.y + (y - 100) * unitY, .86 + rand(index * 1000 + x * 37 + y) * .12]);
       }
       for (let i = 0; i < 700; i++) pool.push(sample[Math.min(sample.length - 1, Math.floor(i * sample.length / 700))]);
     });

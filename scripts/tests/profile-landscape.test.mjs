@@ -510,6 +510,40 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
   }
 });
 
+test('taller objects fit the expanded field and compact diagrams remain vertically separated', async () => {
+  const bounds = (points, first, count) => {
+    const xs = [], ys = [];
+    for (let i = first; i < first + count; i++) { xs.push(points[i * 8]); ys.push(points[i * 8 + 1]); }
+    return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
+  };
+  for (const options of [
+    {width: 1440, contentWidth: 1200, objectRegion: {left: 360, top: 172, width: 1080, height: 719}},
+    {width: 768, contentWidth: 671, objectRegion: {left: 174, top: 128, width: 604, height: 799}},
+    {width: 390, contentWidth: 325, objectRegion: {left: 24, top: 760, width: 325, height: 420}},
+    {width: 320, contentWidth: 255, objectRegion: {left: 24, top: 820, width: 255, height: 420}},
+  ]) {
+    const f = await fixture({...options, motion: false});
+    const box = options.objectRegion;
+    const letters = bounds(f.frame.points, 0, 2800);
+    assert.ok(letters.bottom - letters.top > box.width * .42, 'Letter points use a taller vertical span');
+    assert.ok(letters.top > box.top && letters.bottom < box.top + box.height);
+    f.buttons[1].focus();
+    for (let at = 0; at < f.frame.points.length; at += 8) if (f.frame.points[at + 5] === 0) {
+      assert.ok(f.frame.points[at + 1] >= box.top && f.frame.points[at + 1] <= box.top + box.height, 'The taller tower fits');
+    }
+    f.buttons[2].focus();
+    const diagrams = [0, 1, 2].map(i => bounds(f.frame.points, i * 700, 700));
+    for (const diagram of diagrams) {
+      assert.ok(diagram.bottom - diagram.top > (diagram.right - diagram.left) * .9, 'Diagrams use a taller vertical span');
+      assert.ok(diagram.top > box.top && diagram.bottom < box.top + box.height);
+    }
+    if (options.contentWidth <= 600) {
+      assert.ok(diagrams[0].bottom < diagrams[1].top && diagrams[1].bottom < diagrams[2].top);
+    }
+    f.api.destroy();
+  }
+});
+
 test('a wide background keeps foreground size and alignment within the shared content shell', async t => {
   const frames = [];
   for (const width of [1920, 2560]) {

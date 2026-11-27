@@ -22,7 +22,7 @@ const { scenes, initialScene } = Astro.props;
         <div class="kp-tabs" role="group" aria-label="自己紹介のテーマ" hidden>
           {scenes.map(scene => (
             <button type="button" data-profile-scene={scene.id} aria-pressed={scene.id === initialScene} aria-controls={`profile-${scene.id}`} aria-label={`${scene.menuLabel}（${scene.label}）`}>
-              <span class="kp-tab-label">{scene.menuLabel}</span>
+              <span class="kp-tab-label kp-text">{scene.menuLabel}</span>
             </button>
           ))}
         </div>
@@ -30,14 +30,14 @@ const { scenes, initialScene } = Astro.props;
       {scenes.map(scene => (
         <article class="kp-panel" id={`profile-${scene.id}`} data-profile-panel={scene.id} aria-labelledby={`profile-heading-${scene.id}`}>
           <div class="kp-headline">
-            <h2 class="kp-heading" id={`profile-heading-${scene.id}`} aria-label={scene.title.join(' ')} data-profile-heading>{scene.title.map(line => <span>{line}</span>)}</h2>
+            <h2 class="kp-heading" id={`profile-heading-${scene.id}`} aria-label={scene.title.join(' ')} data-profile-heading>{scene.title.map(line => <span class="kp-text">{line}</span>)}</h2>
           </div>
           <div class="kp-copy">
-            <p class="kp-thought">{scene.thought.split(/(?<=、)/).map(part => <span>{part}</span>)}</p>
-            <p class="kp-description">{scene.body}</p>
+            <p class="kp-thought">{scene.thought.split(/(?<=、)/).map(part => <span class="kp-text">{part}</span>)}</p>
+            <p class="kp-description"><span class="kp-text">{scene.body}</span></p>
             {scene.id === 'letters' && <nav class="kp-links" aria-label="コミュニティと登壇">
-              <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
-              <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
+              <a class="kp-text" href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
+              <a class="kp-text" href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
             </nav>}
           </div>
           <div class="kp-object-region" aria-hidden="true"></div>
@@ -103,6 +103,13 @@ const { scenes, initialScene } = Astro.props;
   position: relative;
   max-width: 100%;
 }
+/* Use the same line-sized wash for the selector and every scene's copy. */
+:global(.profile-landscape) .kp-text {
+  background: var(--kp-text-surface);
+  box-shadow: 0 0 12px 5px var(--kp-text-surface);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 :global(.profile-landscape) .kp-tab-label::after {
   content: '';
   position: absolute;
@@ -155,7 +162,7 @@ const { scenes, initialScene } = Astro.props;
 :global(.profile-landscape) .kp-static-landscape {
   display: block;
   width: 100%;
-  max-height: 480px;
+  max-height: 560px;
   object-fit: contain;
 }
 :global(.profile-landscape.kp-ready:not([data-scene='city'])) .kp-static-landscape {
@@ -290,7 +297,7 @@ const { scenes, initialScene } = Astro.props;
 }
 @container (max-width: 600px) {
   :global(.profile-landscape) .kp-stage {
-    --kp-object-space: 320px;
+    --kp-object-space: clamp(420px, 115cqw, 520px);
     --kp-composition-height: calc(var(--kp-copy-space, 320px) + var(--kp-object-space) + var(--kp-layout-gap));
   }
   :global(.profile-landscape) .kp-shell {
