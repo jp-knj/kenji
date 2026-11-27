@@ -53,7 +53,7 @@ test('mill sails and waterwheel turn independently within the field while buildi
       assert.ok(data.slice(first, last).some((v, i) => i % 4 < 2 && Math.abs(v - paused[first + i]) > 20), 'Every sail rotates');
     }
     assert.ok(data.slice(1600*4,2600*4).some((v,i) => i%4 < 2 && Math.abs(v-paused[1600*4+i]) > 20), 'The waterwheel turns too');
-    // Projected rotation signs survive the slight water distortion at phone sizes.
+    // Projected rotation signs stay consistent at phone sizes.
     const center = (data, first, last) => {
       let x = 0, y = 0;
       for (let i = first; i < last; i++) { x += data[i*4]; y += data[i*4+1]; }
@@ -112,6 +112,10 @@ test('three upright birds stay within the field through their wingbeats and paus
         assert.ok(data[i*4] >= field.x && data[i*4] <= field.x + field.width);
         assert.ok(data[i*4+1] >= field.y && data[i*4+1] <= field.y + field.height);
         assert.ok(data[i*4+2] > 0 && data[i*4+2] <= 1);
+        if (i % 700 < 300) {
+          assert.equal(data[i*4], paused[i*4], 'Bird bodies do not drift horizontally');
+          assert.equal(data[i*4+1], paused[i*4+1], 'Bird bodies do not bob vertically');
+        }
       }
       let previousBottom = -Infinity;
       for (let bird = 0; bird < 3; bird++) {

@@ -3,7 +3,7 @@
  *
  * Coordinates in frame.points are already projected CSS pixels. Stride 8:
  *   x, y, depth, alpha, radius, kind, flex, seed
- * The caller owns point motion, upright surface refraction and pointer response.
+ * The caller owns scene animation and reflected/input lighting.
  * Coordinates, opacity and radius are used directly; legacy mirror points
  * (kind 2) are discarded. The landscape stays fixed behind the point field.
  * No heading copy, mirrored texture or offscreen framebuffer is used. The common pale lake and input rings are background color only.

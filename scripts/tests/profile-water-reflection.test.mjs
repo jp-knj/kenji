@@ -9,7 +9,6 @@ test('surface bands remain bounded, coherent across a row and allocation-free', 
     for (let y = 0; y < 1200; y += 2) {
       const p = water.sample(y,time,width,0);
       assert.equal(p,sample);
-      assert.ok(Math.abs(p.x) <= 16.201);
       assert.ok(p.alpha >= .236 && p.alpha <= .96);
       assert.ok(p.radius >= 1 && p.radius <= 1.3);
       dark = Math.min(dark,p.alpha); light = Math.max(light,p.alpha);

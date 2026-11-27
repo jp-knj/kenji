@@ -141,57 +141,40 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   };
 }
 
-test('fixed architecture and land respond in light only; movable points are bounded and return', () => {
-  for (const kind of [0, 4, 1, 5, 6, 7]) {
-    const field = createProfileInteractionField(1);
-    let response;
-    for (let i = 0; i < 30; i++) response = { ...field.sample(0, 115, 100, kind, 1, .08, { x: 100, y: 100, vx: 1200, vy: 500 }, [], i * .08, 160) };
-    assert.ok(response.light > 0);
-    if (kind === 0 || kind === 4) assert.equal(Math.hypot(response.x, response.y), 0);
-    else {
-      assert.ok(Math.hypot(response.x, response.y) > 1);
-      assert.ok(Math.hypot(response.x, response.y) <= (kind === 1 || kind === 5 ? 18.001 : kind === 7 ? 38.001 : 54.001));
-      for (let i = 0; i < 240; i++) response = { ...field.sample(0, 115, 100, kind, 1, 1 / 60, null, [], i / 60, 160) };
-      assert.ok(Math.hypot(response.x, response.y) < .001);
-    }
-    field.reset();
-    assert.equal(field.sample(0, 115, 100, kind, 1, 0, null, [], 0, 160).x, 0);
+test('all scenes keep stable geometry under ambient light, hover and touch in both renderers', async () => {
+  for (const webgl of [true, false]) for (const scene of ['city', 'letters', 'language']) {
+    const f = await fixture({scene, webgl}), control = await fixture({scene, webgl});
+    assert.equal(f.api.getState().points, 6128);
+    assert.equal(f.root.dataset.reflections, 'upright');
+    const before = f.frame.points;
+    const anchor = scene === 'letters' ? 2600 * 8 : 0;
+    const input = {clientX: before[anchor] + 12, clientY: before[anchor + 1], pointerType: 'mouse'};
+    f.stage.dispatchEvent(event('pointermove', input));
+    f.stage.dispatchEvent(event('pointerdown', {...input, pointerType: 'touch'}));
+    f.advance(20); control.advance(20);
+    assert.ok(f.api.getState().maxLight > 0);
+    const assertPositions = () => {
+      const after = f.frame.points;
+      for (let at = 0; at < before.length; at += 8) {
+        assert.equal(after[at], control.frame.points[at], 'Input does not move points horizontally');
+        assert.equal(after[at + 1], control.frame.points[at + 1], 'Input does not move points vertically');
+        const point = at / 8;
+        const fixed = scene === 'city' || (scene === 'letters' && point >= 2600)
+          || (scene === 'language' && point % 700 < 300);
+        if (fixed) {
+          assert.equal(after[at], before[at], 'The landscape and bird bodies do not drift');
+          assert.equal(after[at + 1], before[at + 1], 'The landscape and bird bodies do not bob');
+        }
+      }
+    };
+    assertPositions();
+    assert.ok(f.frame.points.some((value, i) => i % 8 === 3 && value !== before[i]), 'Light still changes');
+    f.stage.dispatchEvent(event('pointerleave'));
+    f.advance(110); control.advance(110);
+    assertPositions();
+    assert.equal(f.api.getState().maxLight, 0);
+    f.api.destroy(); control.api.destroy();
   }
-});
-
-test('wave packets propagate through the shared physics and expire after 4.2 seconds', () => {
-  const field = createProfileInteractionField(1), ripple = { x: 0, y: 0, t: 0, strength: 1 };
-  const early = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 0, 160) };
-  const reached = { ...field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 1, 160) };
-  assert.ok(reached.light > early.light + .1);
-  field.reset();
-  const expired = field.sample(0, 185, 0, 6, 1, .04, null, [ripple], 4.3, 160);
-  assert.equal(expired.light, 0); assert.equal(expired.x, 0);
-});
-
-test('the city has one upright reflection while its architecture remains rigid before refraction', async () => {
-  const f = await fixture({ scene: 'city' }), control = await fixture({scene: 'city'});
-  assert.equal(f.api.getState().points, 6128);
-  assert.equal(f.root.dataset.reflections, 'upright');
-  const signature = f.root.dataset.fixedGeometry;
-  const before = f.frame.points;
-  let leaf;
-  for (let i = 0; i < before.length; i += 8) {
-    assert.ok(before[i + 5] !== 2 && before[i + 5] !== 3);
-    if (!leaf && before[i + 5] === 1) leaf = { x: before[i], y: before[i + 1] };
-  }
-  f.stage.dispatchEvent(event('pointermove', { clientX: leaf.x + 12, clientY: leaf.y, pointerType: 'mouse' }));
-  f.advance(20); control.advance(20);
-  assert.ok(f.api.getState().maxOffset > 0);
-  const after = f.frame.points;
-  for (let i = 0; i < before.length; i += 8) if ([0, 4].includes(before[i + 5])) {
-    assert.equal(after[i], control.frame.points[i], 'Pointer force does not bend the architecture');
-    assert.equal(after[i + 1], before[i + 1], 'Water keeps the original vertical coordinates');
-  }
-  assert.ok(after.some((value,i) => i%8===0 && Math.abs(value-before[i]) > 1), 'The water refracts the image horizontally');
-  assert.equal(f.root.dataset.fixedGeometry, signature);
-  assert.equal(f.root.dataset.lastInput, 'hover');
-  f.api.destroy(); control.api.destroy();
 });
 
 test('keyboard focus and native clicks select immediately and preserve semantic panel state', async () => {
@@ -356,7 +339,7 @@ test('paused and reduced-motion selections update the shape immediately and keep
     const f = await fixture(options);
     f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(1, 500);
     assert.equal(f.api.getState().morph, 1); assert.equal(f.api.getState().running, false);
-    assert.equal(f.api.getState().maxOffset, 0); assert.equal(f.raf.size, 0);
+    assert.equal(f.api.getState().maxLight, 0); assert.equal(f.raf.size, 0);
     assert.ok(f.frame.points.some((v, i) => i % 8 === 5 && v === 0));
     f.buttons[2].focus();
     assert.ok(f.frame.points.every((v, i) => i % 8 !== 5 || v === 7));
@@ -365,12 +348,12 @@ test('paused and reduced-motion selections update the shape immediately and keep
   }
 });
 
-test('motion reset clears displacements and rings; links and controls can initiate at most six rings', async () => {
+test('motion reset clears light and rings; links and controls can initiate at most six rings', async () => {
   const f = await fixture();
   for (let i = 0; i < 10; i++) f.stage.dispatchEvent(event('pointerdown', { clientX: 100, clientY: 400, pointerType: 'touch' }));
   f.advance(2); assert.equal(f.root.dataset.ripples, '6');
   f.api.setMotion(false);
-  assert.equal(f.root.dataset.ripples, '0'); assert.equal(f.root.dataset.interactionOffset, '0.00');
+  assert.equal(f.root.dataset.ripples, '0'); assert.equal(f.root.dataset.interactionLight, '0.000');
   assert.equal(f.raf.size, 0);
   f.api.setMotion(true);
   f.stage.closest = () => f.buttons[0];

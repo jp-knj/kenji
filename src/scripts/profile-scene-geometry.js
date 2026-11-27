@@ -232,13 +232,11 @@ export function createFlock(box, capacity) {
     for (let bird = 0; bird < birds.length; bird++) {
       const b = birds[bird];
       const flap = moving ? Math.sin(time * .9 + b.phase) * .22 : .10;
-      const driftX = moving ? Math.sin(time * .24 + b.phase) * box.width * .006 : 0;
-      const driftY = moving ? Math.sin(time * .31 + b.phase) * box.height * .005 : 0;
       for (let i = 0; i < model.length; i++) {
         const p = model[i], wing = p[2];
         const x = p[0] * (1 - Math.abs(flap) * wing * .18), y = p[1] + flap * wing;
-        const px = box.x + box.width * b.x + (x * b.cos - y * b.sin) * b.scale + driftX;
-        const py = box.y + box.height * b.y + (x * b.sin + y * b.cos) * b.scale + driftY;
+        const px = box.x + box.width * b.x + (x * b.cos - y * b.sin) * b.scale;
+        const py = box.y + box.height * b.y + (x * b.sin + y * b.cos) * b.scale;
         const at = (bird * model.length + i) * 4;
         points[at] = px; points[at + 1] = py;
         points[at + 2] = p[3] * b.alpha;
