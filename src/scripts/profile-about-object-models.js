@@ -106,14 +106,14 @@ export function makeSilkPoints() {
   return points;
 }
 
-export function makeTwoShoresPoints() {
+export function makeWillowAndPagodaPoints() {
   const random = seededRandom(805391);
   const signed = () => random() * 2 - 1;
   const points = [];
   const ground = -.46;
 
-  function point(x, y, z, nx, ny, nz, { loose = 0, lip = false, plane = false, cityDetail = false } = {}) {
-    points.push({ x, y, z, nx, ny, nz, tone: random(), variation: random(), loose, lip, plane, cityDetail });
+  function point(x, y, z, nx, ny, nz, { loose = 0, lip = false, pagoda = false } = {}) {
+    points.push({ x: x + .65, y: y - .11, z, nx, ny, nz, variation: random(), loose, lip, pagoda });
   }
 
   function curve(path, t) {
@@ -137,14 +137,15 @@ export function makeTwoShoresPoints() {
       const nx = (dy / run) * cosine + dx * dz / (run * length) * sine;
       const ny = (-dx / run) * cosine + dy * dz / (run * length) * sine;
       const nz = -run / length * sine;
-      const radius = (tipRadius + (baseRadius - tipRadius) * (1 - t) ** 1.3) * (1 + signed() * .065);
+      const bark = 1 + .09 * Math.sin(angle * 7 + t * 2) + signed() * .055;
+      const radius = (tipRadius + (baseRadius - tipRadius) * (1 - t) ** 1.3) * bark;
       point(x + radius * nx, y + radius * ny, z + radius * nz, nx, ny, nz);
     }
   }
 
   // The willow has one bent trunk and six overlapping fans of hanging shoots.
-  const trunk = [[-1.03, ground, .31], [-1.0, -.20, .28], [-.90, .04, .22], [-.82, .16, .18]];
-  wood(trunk, 2200, .053, .009);
+  const trunk = [[-1.03, ground, .31], [-1.14, -.23, .31], [-.91, .045, .20], [-.82, .16, .18]];
+  wood(trunk, 3850, .061, .009);
   const crowns = [
     { root: .30, tip: [-1.19, .13, .27], lift: .22, fall: .37, spread: -.11 },
     { root: .49, tip: [-1.12, .26, .19], lift: .21, fall: .49, spread: -.10 },
@@ -157,25 +158,26 @@ export function makeTwoShoresPoints() {
     const [x, y, z] = curve(trunk, crown.root);
     const [ex, ey, ez] = crown.tip;
     const branch = [[x, y, z], [x, y + crown.lift, z], [ex, ey + .08, ez], crown.tip];
-    wood(branch, 300, .014, .003);
-    const count = index < 2 ? 1334 : 1333;
-    const strands = Array.from({ length: 14 }, (_, i) => {
-      const sweep = .26 + (i + random() * .7) / 19;
+    wood(branch, 525, .014, .003);
+    const count = index < 2 ? 2334 : 2333;
+    const strands = Array.from({ length: 24 }, (_, i) => {
+      const sweep = .24 + (i + random() * .7) / 31.5;
       const [sx, sy, sz] = curve(branch, sweep);
-      const length = crown.fall * (.31 + .69 * sweep) * (.82 + random() * .22);
+      const length = crown.fall * (.30 + .70 * sweep) * (.70 + random() * .40);
       const bend = crown.spread * (.53 + random() * .59);
-      const depth = (i / 13 - .5) * .16;
+      const depth = (i / 23 - .5) * .19;
       const end = clamp(sx + bend, -1.32, -.51);
       return [[sx, sy, sz], [sx + bend * .68, sy + .044, sz + depth * .3],
         [end, sy - length * .32, sz + depth], [end, sy - length, sz + depth * 1.25]];
     });
     for (let i = 0; i < count; i++) {
-      const t = (Math.floor(i / strands.length) + random()) / Math.ceil(count / strands.length);
+      const progress = (Math.floor(i / strands.length) + random()) / Math.ceil(count / strands.length);
+      const t = 1 - (1 - progress) ** 1.34;
       const [px, py, pz] = curve(strands[i % strands.length], t);
-      const width = .007 + .008 * Math.sin(Math.PI * t);
+      const width = .003 + .013 * Math.sin(Math.PI * t) * (1 - t * .42);
       const angle = random() * TAU;
       point(px + signed() * width, py + signed() * .005, pz + signed() * width,
-        Math.sin(angle) * .72, .28, Math.cos(angle) * .7, { loose: .04 + t * .33 });
+        Math.sin(angle) * .72, .28, Math.cos(angle) * .7, { loose: .07 + t * .48 });
     }
   }
 
@@ -184,47 +186,40 @@ export function makeTwoShoresPoints() {
     const sin = Math.sin(turn), cos = Math.cos(turn);
     return (dx, y, dz, nx, ny, nz, lip = false) => {
       point(x + dx * cos + dz * sin, y, z + dz * cos - dx * sin,
-        nx * cos + nz * sin, ny, nz * cos - nx * sin, { cityDetail: true, lip });
+        nx * cos + nz * sin, ny, nz * cos - nx * sin, { pagoda: true, lip });
     };
   }
 
-  function prism(add, bottom, top, width, depth, count) {
-    const height = top - bottom;
-    const frontArea = width * height, sideArea = depth * height, roofArea = width * depth;
-    const totalArea = frontArea + sideArea + roofArea;
-    for (let i = 0; i < count; i++) {
-      const face = (i + random()) / count * totalArea;
-      const u = random(), v = random();
-      const edge = Math.min(u, 1 - u, v, 1 - v) < .025;
-      if (face < frontArea) add((u - .5) * width, bottom + v * height, depth / 2, 0, 0, 1, edge);
-      else if (face < frontArea + sideArea) add(-width / 2, bottom + v * height, (u - .5) * depth, -1, 0, 0, edge);
-      else add((u - .5) * width, top, (v - .5) * depth, 0, 1, 0, edge);
-    }
-  }
-
-  // Three tiled-looking silhouettes are described by curved eaves and plain bodies.
-  const pagoda = architecture(-.40, -.11, .51);
+  // Each tier has curved eaves above a recessed central bay and two corner posts.
+  const pagoda = architecture(-.29, -.07, .43);
   const tiers = [
-    { base: ground, eave: -.15, half: .246, width: .325, rise: .115, walls: 1800, roof: 1700 },
-    { base: -.124, eave: .14, half: .216, width: .274, rise: .110, walls: 1700, roof: 1550 },
-    { base: .166, eave: .415, half: .184, width: .224, rise: .133, walls: 1500, roof: 1550 },
+    { base: ground, eave: -.15, half: .273, width: .348, rise: .115, walls: 3420, roof: 3230 },
+    { base: -.124, eave: .14, half: .229, width: .282, rise: .110, walls: 3230, roof: 2945 },
+    { base: .166, eave: .415, half: .186, width: .224, rise: .133, walls: 2850, roof: 2945 },
   ];
   for (const tier of tiers) {
     // The pavilion bodies share the hip roof's interior, so no flat cap is visible.
     for (let i = 0; i < tier.walls; i++) {
-      const u = (random() - .5) * tier.width;
-      const y = tier.base + random() * (tier.eave - tier.base + .054);
-      const edge = Math.abs(u) > tier.width * .466;
-      if (i % 2 === 0) pagoda(u, y, tier.width * .5, 0, 0, 1, edge);
-      else pagoda(-tier.width * .5, y, u, -1, 0, 0, edge);
+      const across = signed() * .5;
+      const elevation = random();
+      const post = i % 7 === 0;
+      const u = (post ? Math.sign(across) * (.43 + Math.abs(across) * .12) : across) * tier.width;
+      const y = tier.base + elevation * (tier.eave - tier.base + .054);
+      const bay = !post && Math.abs(across) < .19 && elevation < .72;
+      const face = tier.width * (bay ? .39 : .5);
+      const edge = post || elevation < .065 || elevation > .86;
+      if (i % 2 === 0) pagoda(u, y, face, 0, 0, 1, edge);
+      else pagoda(-face, y, u, -1, 0, 0, edge);
     }
     for (let i = 0; i < tier.roof; i++) {
       const side = i % 4;
-      const t = i % 7 === 0 ? 1 - random() * .065 : Math.sqrt(random());
+      const eaves = i % 5 === 0;
+      const t = eaves ? 1 - random() * .033 : Math.sqrt(random());
       const along = signed();
-      const edge = t > .89;
+      const edge = t > .96;
       const width = tier.half * t;
-      const height = tier.eave + tier.rise * (1 - t) ** 1.6 + .053 * t ** 4 * Math.abs(along) ** 3;
+      const tileRelief = eaves ? -random() * .017 : Math.cos(along * Math.PI * 16) * .003 * t;
+      const height = tier.eave + tier.rise * (1 - t) ** 1.6 + .059 * t ** 4 * Math.abs(along) ** 3 + tileRelief;
       const outward = .34 * (1 - t) - .27 * t ** 3 * Math.abs(along) ** 3;
       const directionX = side === 1 ? -1 : side === 3 ? 1 : 0;
       const directionZ = side === 0 ? 1 : side === 2 ? -1 : 0;
@@ -232,38 +227,14 @@ export function makeTwoShoresPoints() {
         directionX * outward, Math.sqrt(1 - outward ** 2), directionZ * outward, edge);
     }
   }
-  for (let i = 0; i < 200; i++) {
-    const t = (i + random()) / 200;
+  for (let i = 0; i < 380; i++) {
+    const t = (i + random()) / 380;
     const angle = random() * TAU;
     const radius = .012 * (1 - t) + .003;
     pagoda(Math.cos(angle) * radius, .54 + t * .165, Math.sin(angle) * radius,
       Math.cos(angle), 0, Math.sin(angle), true);
   }
 
-  const buildings = [
-    { x: .683, z: .052, top: .105, width: .302, depth: .295, count: 3900 },
-    { x: 1.00, z: -.183, top: .474, width: .302, depth: .315, count: 4750 },
-    { x: 1.035, z: .249, top: -.081, width: .31, depth: .259, count: 3350 },
-  ];
-  for (const building of buildings) {
-    const add = architecture(building.x, building.z, .56);
-    prism(add, ground + .014, building.top, building.width, building.depth, building.count);
-  }
-
-  // A single tapering curve joins the broad tree bank to the tighter city edge.
-  for (let i = 0; i < 6000; i++) {
-    const x = -1.32 + ((i + random()) / 6000) * 2.63;
-    const natural = 1 - ease(-1.12, -.05, x);
-    const urban = ease(.29, 1.08, x);
-    const edge = .035 + (.39 * natural + .39 * urban) + .037 * Math.sin((x + .6) * 4.2);
-    const width = .045 + .51 * natural + .74 * urban;
-    const cross = random();
-    const z = edge - width * cross;
-    const section = x > .41 ? Math.floor(cross * 4) / 4 : cross;
-    const y = ground - .042 + section * .063 + .043 * Math.sin((x + .43) * 2.3)
-      + signed() * (.006 + .012 * natural);
-    point(x, y, z, 0, .95, .312, { plane: true });
-  }
   return points;
 }
 

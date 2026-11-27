@@ -1,8 +1,8 @@
-import { makeSilkPoints, makeTwoShoresPoints, makeThreeStrandsPoints } from './profile-about-object-models.js';
+import { makeSilkPoints, makeWillowAndPagodaPoints, makeThreeStrandsPoints } from './profile-about-object-models.js';
 
 const SCENES = {
   letters: { points: makeSilkPoints, yaw: -.19, pitch: .08, scale: .43, drift: .14 },
-  city: { points: makeTwoShoresPoints, yaw: -.07, pitch: .22, scale: .35, drift: 0 },
+  city: { points: makeWillowAndPagodaPoints, yaw: -.07, pitch: .13, scale: .62, heightScale: .61, drift: 0 },
   language: { points: makeThreeStrandsPoints, yaw: -.05, pitch: .07, scale: .44, drift: .13 },
 };
 const DESKTOP_POINT_COUNT = 40_000;
@@ -37,7 +37,7 @@ export function createAboutObjects(box, contentWidth) {
     const flutterWeights = new Float32Array(count);
     const tones = new Float32Array(count);
     const absorption = new Float32Array(count);
-    const scale = Math.min(box.width * spec.scale, box.height * (key === 'city' ? .50 : .42));
+    const scale = Math.min(box.width * spec.scale, box.height * (spec.heightScale ?? .42));
     const centerX = box.x + box.width * .5;
     const centerY = box.y + box.height * (key === 'city' ? .48 : .49);
     const wave = key === 'city' ? 1.23 : .83;
@@ -49,13 +49,14 @@ export function createAboutObjects(box, contentWidth) {
       radii[index] = (compact ? .43 : .48) + point.variation ** 2 * (compact ? .47 : .55) + (point.lip ? .045 : 0);
       if (point.plane) kinds[index] = 3;
       else if (point.strand !== undefined) kinds[index] = 8 + point.strand;
-      else if (key === 'city') kinds[index] = point.cityDetail ? 8 : 1;
+      else if (key === 'city') kinds[index] = point.pagoda ? 8 : 1;
       else kinds[index] = point.tone > .94 && point.lip ? 10 : 8;
-      stiffness[index] = point.plane ? .14 : key === 'city' && !point.loose ? .27 : 1;
+      stiffness[index] = point.plane ? .14 : key === 'city' ? (point.pagoda ? .19 : .27 + point.loose * 1.52) : 1;
       flutterWeights[index] = key === 'letters' ? Math.sin(point.y * 5 + point.x * 2)
         : key === 'city' ? point.loose * 3 : (point.strand - 1) * Math.sin(point.x * 4);
       tones[index] = point.plane ? .13 + point.variation * .12 : .66 + point.variation * .34;
-      absorption[index] = 1 - point.loose * .56;
+      const detail = key === 'city' ? (point.lip ? 1.36 : 1.16) : 1;
+      absorption[index] = (1 - point.loose * .56) * detail;
     });
 
     function update(time, moving) {

@@ -638,7 +638,8 @@ test('About objects morph, give way near input and settle in both renderers', as
     f.advance(26);
     assert.equal(f.api.getState().scene, 'city');
     assert.equal(f.api.getState().morph, 1);
-    assert.ok(f.frame.points.some((point, i) => i % 8 === 5 && point === 8), 'The city has a distinct building material');
+    const materials = new Set(f.frame.points.filter((_, i) => i % 8 === 5));
+    assert.deepEqual(materials, new Set([1, 8]), 'The willow and pagoda have distinct materials');
     f.buttons[2].dispatchEvent(new Event('click'));
     f.api.setMotion(false);
     assert.equal(f.raf.size, 0);
