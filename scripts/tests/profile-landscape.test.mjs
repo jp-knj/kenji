@@ -6,6 +6,7 @@ import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
 import { createProfileInteractionField } from '../../src/scripts/profile-interaction-field.js';
 import { makeLandscape } from '../../src/scripts/profile-landscape.js';
 import { profileModel } from '../../src/data/profile-model.js';
+import { createProfileWaterReflection } from '../../src/scripts/profile-water-reflection.js';
 import * as sceneGeometry from '../../src/scripts/profile-scene-geometry.js';
 
 const model = JSON.stringify(profileModel);
@@ -90,6 +91,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     './profile-interaction-field.js': { createProfileInteractionField },
     './profile-landscape.js': { makeLandscape },
     './profile-scene-geometry.js': sceneGeometry,
+    './profile-water-reflection.js': { createProfileWaterReflection },
     './profile-html-surface.js': { createProfileHTMLSurface: () => null },
   };
   const context = createContext({
@@ -167,9 +169,11 @@ test('wave packets propagate through the shared physics and expire after 4.2 sec
   assert.equal(expired.light, 0); assert.equal(expired.x, 0);
 });
 
-test('real city model creates 6128 slots without mirror/water points and fixes architectural coordinates', async () => {
-  const f = await fixture({ scene: 'city' });
+test('the city has one upright reflection while its architecture remains rigid before refraction', async () => {
+  const f = await fixture({ scene: 'city' }), control = await fixture({scene: 'city'});
   assert.equal(f.api.getState().points, 6128);
+  assert.equal(f.root.dataset.reflections, 'upright');
+  const signature = f.root.dataset.fixedGeometry;
   const before = f.frame.points;
   let leaf;
   for (let i = 0; i < before.length; i += 8) {
@@ -177,14 +181,17 @@ test('real city model creates 6128 slots without mirror/water points and fixes a
     if (!leaf && before[i + 5] === 1) leaf = { x: before[i], y: before[i + 1] };
   }
   f.stage.dispatchEvent(event('pointermove', { clientX: leaf.x + 12, clientY: leaf.y, pointerType: 'mouse' }));
-  f.advance(20);
+  f.advance(20); control.advance(20);
   assert.ok(f.api.getState().maxOffset > 0);
   const after = f.frame.points;
   for (let i = 0; i < before.length; i += 8) if ([0, 4].includes(before[i + 5])) {
-    assert.equal(after[i], before[i]); assert.equal(after[i + 1], before[i + 1]);
+    assert.equal(after[i], control.frame.points[i], 'Pointer force does not bend the architecture');
+    assert.equal(after[i + 1], before[i + 1], 'Water keeps the original vertical coordinates');
   }
+  assert.ok(after.some((value,i) => i%8===0 && Math.abs(value-before[i]) > 1), 'The water refracts the image horizontally');
+  assert.equal(f.root.dataset.fixedGeometry, signature);
   assert.equal(f.root.dataset.lastInput, 'hover');
-  f.api.destroy();
+  f.api.destroy(); control.api.destroy();
 });
 
 test('keyboard focus and native clicks select immediately and preserve semantic panel state', async () => {
@@ -522,7 +529,7 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
       assert.ok(x >= (desktop ? copyRight + 24 : box.left) && x <= options.width, 'The tower clears copy and viewport edges');
       assert.ok(y >= box.top && y <= box.top + box.height, 'The whole tower fits vertically');
     }
-    assert.ok(f.frame.waterline > box.top && f.frame.waterline < box.top + box.height);
+    assert.equal(f.frame.waterline, box.top, 'The water also covers the top of the Hangzhou image');
     f.api.destroy();
   }
 });
@@ -530,8 +537,8 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
 test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fields', async () => {
   for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
     const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
-    const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
-      width: contentWidth * (stacked ? 1 : .56), height: Math.max(480, Math.min(720, contentWidth * .8))};
+    const objectRegion = {left: left + (stacked ? 0 : contentWidth * .38), top: stacked ? 900 : 192,
+      width: contentWidth * (stacked ? 1 : .62), height: Math.max(520, Math.min(800, contentWidth * .88))};
     const f = await fixture({width, contentWidth, objectRegion, motion: false});
     for (const [scene, count] of [[0,5200], [1,5840], [2,2100]]) {
       f.buttons[scene].focus();
@@ -542,7 +549,8 @@ test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fi
         assert.ok(x >= objectRegion.left && x <= objectRegion.left + objectRegion.width, `Scene ${scene} fits width ${width}`);
         assert.ok(y >= objectRegion.top && y <= objectRegion.top + objectRegion.height, `Scene ${scene} fits height ${width}`);
       }
-      if (scene !== 1) assert.equal(f.frame.waterline, objectRegion.top, 'The windmill and flock share the water surface');
+      assert.equal(f.frame.waterline, objectRegion.top, 'All three scenes share the water surface');
+      assert.ok(points[4] >= (contentWidth <= 600 ? 1.26 : 1.69), 'Every scene uses larger dots');
     }
     const points = f.frame.points;
     const bounds = (first, last) => {
@@ -584,7 +592,7 @@ test('the windmill and birds use the shared clock, morph from current positions 
   }
 });
 
-test('the shared water surface blends into both scenes and restores the unchanged Hangzhou shore', async () => {
+test('the water plane stays continuous across all scenes and interrupted transitions', async () => {
   for (const button of [0, 2]) {
     const f = await fixture({scene: 'city'});
     const cityWaterline = f.frame.waterline;
@@ -593,14 +601,14 @@ test('the shared water surface blends into both scenes and restores the unchange
     assert.equal(f.frame.waterline, cityWaterline, 'Selecting a scene does not jump the surface');
     f.advance(10);
     const halfWaterline = f.frame.waterline;
-    assert.ok(halfWaterline < cityWaterline);
+    assert.equal(halfWaterline, cityWaterline);
     f.buttons[1].dispatchEvent(new Event('click'));
     assert.equal(f.frame.waterline, halfWaterline, 'Interruptions start at the current surface');
     f.advance(20);
     assert.equal(f.frame.waterline, cityWaterline);
     f.buttons[button].dispatchEvent(new Event('click'));
     f.advance(20);
-    assert.ok(f.frame.waterline < halfWaterline);
+    assert.equal(f.frame.waterline, halfWaterline);
     f.buttons[1].dispatchEvent(new Event('click'));
     f.api.setMotion(false);
     assert.equal(f.frame.waterline, cityWaterline, 'Disabling motion settles the selected scene immediately');

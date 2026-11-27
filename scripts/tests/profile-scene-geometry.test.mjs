@@ -22,7 +22,6 @@ test('the tower uses three quarters of the field with uniform scaling at every s
       assert.ok(Math.abs(b[0] - base[0] - (a[0] - origin[0]) * ratio) < .001);
       assert.ok(Math.abs(b[1] - base[1] - (a[1] - origin[1]) * ratio) < .001);
     }
-    assert.ok(small.feet[0][0] < small.feet[1][0] && small.feet[1][0] < small.feet[2][0]);
   }
 });
 
@@ -78,8 +77,8 @@ test('mill sails and waterwheel turn independently within the field while buildi
         assert.ok(data[at+1] >= field.y && data[at+1] <= field.y + field.height);
         assert.ok(data[at+2] > 0 && data[at+2] <= 1);
         if (i >= 2600) {
-          assert.ok(Math.abs(data[at] - paused[at]) <= 1.401, 'The building and shore do not rotate');
-          assert.ok(Math.abs(data[at+1] - paused[at+1]) <= .401);
+          assert.equal(data[at], paused[at], 'The building and shore stay fixed before surface projection');
+          assert.equal(data[at+1], paused[at+1]);
           assert.equal(data[at+3], paused[at+3]);
         }
       }

@@ -24,8 +24,7 @@ export function createCityGeometry(points, box) {
   const willow = fittedProjector(points.filter(p => group(p) === 0), box, .18, .89, .30, .60);
   const tree = fittedProjector(points.filter(p => group(p) === 2), box, .86, .83, .22, .40);
   const projections = [willow, project, tree];
-  return {project, point: p => projections[group(p)](...p),
-    feet: [willow(-3.55, 0, -1.1), project(1.55, 0, -2.5), tree(4.7, 0, -.45)]};
+  return {project, point: p => projections[group(p)](...p)};
 }
 
 export function createWindmill(box, capacity) {
@@ -156,35 +155,31 @@ export function createWindmill(box, capacity) {
     const r = Math.hypot(p[0],p[1]), q = project(center[0],center[1],center[2]+p[2]);
     include(q[0],q[1],Math.abs(cosYaw)*r,Math.hypot(cosPitch,sinYaw*sinPitch)*r);
   }
-  const scale = Math.min(box.width*.92/(right-left),box.height*.90/(bottom-top));
+  const scale = Math.min(box.width*.94/(right-left),box.height*.92/(bottom-top));
   const cx = box.x+box.width*.5-(left+right)*scale/2, cy = box.y+box.height*.5-(top+bottom)*scale/2;
   const points = new Float32Array(capacity*4);
   for (let i=0;i<capacity;i++) { points[i*4]=box.x+box.width*.5; points[i*4+1]=box.y+box.height*.5; }
-  const write = (i,x,y,z,alpha,time,moving) => {
+  const write = (i,x,y,z,alpha) => {
     const depth=-x*sinYaw+z*cosYaw;
-    let px=cx+(x*cosYaw+z*sinYaw)*scale, py=cy+(y*cosPitch-depth*sinPitch)*scale;
-    if (moving) {
-      px+=Math.sin((py-box.y)*.065+time*.7)*1.4;
-      py+=Math.sin((px-box.x)*.025-time*.5)*.4;
-    }
+    const px=cx+(x*cosYaw+z*sinYaw)*scale, py=cy+(y*cosPitch-depth*sinPitch)*scale;
     const at=i*4;
     points[at]=px; points[at+1]=py;
-    points[at+2]=alpha*(moving ? .94+.06*Math.sin((py-box.y)*.08+time*.6) : 1);
+    points[at+2]=alpha;
     points[at+3]=depth;
   };
-  const turn = (pool,center,offset,angle,time,moving) => {
+  const turn = (pool,center,offset,angle) => {
     const cos=Math.cos(angle),sin=Math.sin(angle);
     for (let i=0;i<pool.length;i++) {
       const p=pool[i];
-      write(offset+i,center[0]+p[0]*cos-p[1]*sin,center[1]+p[0]*sin+p[1]*cos,center[2]+p[2],p[3],time,moving);
+      write(offset+i,center[0]+p[0]*cos-p[1]*sin,center[1]+p[0]*sin+p[1]*cos,center[2]+p[2],p[3]);
     }
   };
   const update = (time,moving) => {
-    turn(sails,sailCenter,0,-.65+(moving ? time*.14+.09*Math.sin(time*.28) : 0),time,moving);
-    turn(wheel,wheelCenter,sails.length,.12-(moving ? time*.24+.06*Math.sin(time*.35) : 0),time,moving);
+    turn(sails,sailCenter,0,-.65+(moving ? time*.14+.09*Math.sin(time*.28) : 0));
+    turn(wheel,wheelCenter,sails.length,.12-(moving ? time*.24+.06*Math.sin(time*.35) : 0));
     for (let i=0;i<village.length;i++) {
       const p=village[i];
-      write(sails.length+wheel.length+i,p[0],p[1],p[2],p[3],time,moving);
+      write(sails.length+wheel.length+i,p[0],p[1],p[2],p[3]);
     }
   };
   update(0,false);
@@ -224,9 +219,9 @@ export function createFlock(box, capacity) {
     model.push([side * (.045 + u * .98), leading + v * chord + feather, u, .57 + (1 - v) * .25]);
   }
   const birds = [
-    {x: .64, y: .26, size: .22, tilt: .26, phase: 0, alpha: .88},
-    {x: .29, y: .51, size: .17, tilt: .20, phase: 1.2, alpha: .73},
-    {x: .65, y: .75, size: .14, tilt: .32, phase: 2.3, alpha: .59},
+    {x: .64, y: .24, size: .25, tilt: .26, phase: 0, alpha: .88},
+    {x: .29, y: .53, size: .20, tilt: .20, phase: 1.2, alpha: .73},
+    {x: .65, y: .81, size: .17, tilt: .32, phase: 2.3, alpha: .59},
   ].map(b => ({...b, scale: Math.min(box.width * b.size, box.height * b.size * .8),
     cos: Math.cos(b.tilt), sin: Math.sin(b.tilt)}));
   const points = new Float32Array(capacity * 4);
@@ -242,16 +237,11 @@ export function createFlock(box, capacity) {
       for (let i = 0; i < model.length; i++) {
         const p = model[i], wing = p[2];
         const x = p[0] * (1 - Math.abs(flap) * wing * .18), y = p[1] + flap * wing;
-        let px = box.x + box.width * b.x + (x * b.cos - y * b.sin) * b.scale + driftX;
-        let py = box.y + box.height * b.y + (x * b.sin + y * b.cos) * b.scale + driftY;
-        // Gentle surface distortion keeps the original upright orientation.
-        if (moving) {
-          px += Math.sin((py - box.y) * .065 + time * .7) * 1.4;
-          py += Math.sin((px - box.x) * .025 - time * .5) * .4;
-        }
+        const px = box.x + box.width * b.x + (x * b.cos - y * b.sin) * b.scale + driftX;
+        const py = box.y + box.height * b.y + (x * b.sin + y * b.cos) * b.scale + driftY;
         const at = (bird * model.length + i) * 4;
         points[at] = px; points[at + 1] = py;
-        points[at + 2] = p[3] * b.alpha * (moving ? .94 + .06 * Math.sin((py - box.y) * .08 + time * .6) : 1);
+        points[at + 2] = p[3] * b.alpha;
         points[at + 3] = .6 - bird * .3 + wing * flap;
       }
     }

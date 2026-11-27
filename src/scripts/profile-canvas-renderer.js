@@ -4,7 +4,7 @@
  *
  * points: Float32Array, stride 8 [xCSS,yCSS,depth,alpha,radiusCSS,kind,flex,seed].
  * All positions, radii and opacities come directly from the controller,
- * which owns both idle motion and pointer response. Legacy mirror points
+ * which owns idle motion, upright surface refraction and pointer response. Legacy mirror points
  * (kind 2) are omitted. There are no mirrored images or offscreen buffers.
  * landscapeTexture is a fixed, full-viewport background; real text stays DOM.
  */

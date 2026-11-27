@@ -5,17 +5,8 @@ interface Props { scenes: readonly Scene[]; initialScene: Scene['id']; }
 const { scenes, initialScene } = Astro.props;
 ---
 <div class="kp-stage">
-  <img class="kp-static-landscape" src="/assets/profile/hangzhou-static.svg" width="1440" height="1080" alt="淡い山並みと雷峰塔を思わせる塔、柳、広い水面を青で描いた杭州の風景。" loading="lazy" decoding="async" />
+  <img class="kp-static-landscape" src="/assets/profile/hangzhou-static.svg" width="1440" height="1080" alt="水面に映る塔と柳、淡い山並みを、上下の向きを保った点描で描く杭州の風景。" loading="lazy" decoding="async" />
   <canvas class="kp-canvas" aria-hidden="true"></canvas>
-  <svg class="kp-foreground" viewBox="0 0 1440 1080" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="profile-foreground-water" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#dfeef3" />
-        <stop offset="1" stop-color="#edf4f8" />
-      </linearGradient>
-    </defs>
-    <path class="kp-foreground-bank" fill="url(#profile-foreground-water)" />
-  </svg>
   <div class="kp-content">
     <div class="kp-shell page-width">
       <div class="kp-topline">
@@ -142,18 +133,6 @@ const { scenes, initialScene } = Astro.props;
 }
 :global(.profile-landscape) .kp-canvas {
   display: none;
-}
-:global(.profile-landscape) .kp-foreground {
-  display: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
-:global(.profile-landscape.kp-enhanced) .kp-foreground {
-  display: block;
 }
 :global(.profile-landscape) .kp-stage :global(.kp-html-canvas) {
   display: block;
@@ -288,8 +267,8 @@ const { scenes, initialScene } = Astro.props;
   display: block;
   position: absolute;
   top: calc(var(--kp-space-top) - var(--kp-composition-top, 424px));
-  left: 44%;
-  width: 56%;
+  left: 38%;
+  width: 62%;
   height: var(--kp-object-space);
   min-width: 0;
   pointer-events: none;

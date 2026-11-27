@@ -63,17 +63,16 @@ function sampleLayer(id, start, end, count, top, bottom, color, opacity) {
  * @param {number} height CSS-pixel height of the drawing surface.
  * @param {(x:number,y:number,z:number)=>ArrayLike<number>} projector
  *   Fixed world-to-pixel projection, before the model's compact scenePoint map.
- * @param {{compact?:boolean, feet?:Array<Array<number>>}} [options] Use the same compact camera as the model.
+ * @param {{compact?:boolean}} [options] Use the same compact camera as the model.
  * @returns {{
  *   hills:Array<{id:string,points:Array<Array<number>>,triangles:Float32Array,
  *     color:Array<number>,opacity:number}>,
  *   additionalPoints:Array<Array<number>>,
- *   waterlineY:number, foreground:Array<Array<number>>
  * }}
  */
-export function makeLandscape(width, height, projector, {compact = width <= 600, feet: placedFeet} = {}) {
+export function makeLandscape(width, height, projector, {compact = width <= 600} = {}) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return { hills: [], additionalPoints: [], waterlineY: 0, foreground: [] };
+    return { hills: [], additionalPoints: [] };
   }
   if (typeof projector !== 'function') {
     throw new TypeError('makeLandscape requires a world-to-pixel projector.');
@@ -164,22 +163,5 @@ export function makeLandscape(width, height, projector, {compact = width <= 600,
     additionalPoints.push([...position, alpha, 4, 0]);
   }
 
-  // A foreground water bank covers the exposed feet, without moving any
-  // architecture or tree geometry. Follow each object's actual ground plane.
-  const feet = placedFeet || (compact ? [[-1.68, 0, -.8], [.72, 0, -2.1], [2.35, 0, -.5]]
-    : [[-3.55, 0, -1.1], [1.55, 0, -2.5], [4.7, 0, -.45]]).map(p => projector(...p));
-  const crests = feet.map((p, i) => [p[0], p[1] - unitY * (i === 1 ? .55 : .45)]);
-  const anchors = [[start, crests[0][1] + unitY * .12], ...crests, [end, crests[2][1] + unitY * .14]];
-  const foreground = [];
-  for (let i = 0; i <= divisions; i++) {
-    const x = start + (end - start) * i / divisions;
-    let segment = 0;
-    while (segment < anchors.length - 2 && x > anchors[segment + 1][0]) segment++;
-    const a = anchors[segment], b = anchors[segment + 1];
-    const t = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1, b[0] - a[0])));
-    const ease = t * t * (3 - 2 * t);
-    foreground.push([x, a[1] + (b[1] - a[1]) * ease]);
-  }
-  foreground.push([end, height], [start, height]);
-  return { hills, additionalPoints, waterlineY, foreground };
+  return { hills, additionalPoints };
 }

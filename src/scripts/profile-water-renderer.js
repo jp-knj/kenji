@@ -3,11 +3,10 @@
  *
  * Coordinates in frame.points are already projected CSS pixels. Stride 8:
  *   x, y, depth, alpha, radius, kind, flex, seed
- * The caller owns all point motion, including idle and pointer response.
+ * The caller owns point motion, upright surface refraction and pointer response.
  * Coordinates, opacity and radius are used directly; legacy mirror points
  * (kind 2) are discarded. The landscape stays fixed behind the point field.
- * No heading copy, mirrored texture, offscreen framebuffer or refraction is
- * used. The common pale lake and input rings are background color only.
+ * No heading copy, mirrored texture or offscreen framebuffer is used. The common pale lake and input rings are background color only.
  *
  * Context loss invalidates the instance. The caller should show its static
  * fallback, destroy this renderer, and create another instance after restore.

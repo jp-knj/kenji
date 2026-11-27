@@ -4,6 +4,7 @@ import { makeLandscape } from './profile-landscape.js';
 import { createProfileInteractionField } from './profile-interaction-field.js';
 import { createProfileHTMLSurface } from './profile-html-surface.js';
 import { createCityGeometry, createWindmill, createFlock } from './profile-scene-geometry.js';
+import { createProfileWaterReflection } from './profile-water-reflection.js';
 
 const mountedProfiles = new WeakMap();
 const modelCache = new WeakMap();
@@ -14,8 +15,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   if (mountedProfiles.has(root)) return mountedProfiles.get(root);
   let canvas = root.querySelector('.kp-canvas');
   const stage = root.querySelector('.kp-stage');
-  const foreground = root.querySelector('.kp-foreground');
-  const foregroundBank = root.querySelector('.kp-foreground-bank');
   const buttons = [...root.querySelectorAll('[data-profile-scene]')];
   const panels = [...root.querySelectorAll('[data-profile-panel]')];
   const status = root.querySelector('[data-profile-status]');
@@ -30,16 +29,17 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   let transitionState = document.documentElement.dataset.vtState;
   let width = 0, contentWidth = 0, height = 0, dpr = 1, frame = 0, last = 0, time = 0;
   let morph = 1, cityMix = selected === 'city' ? 1 : 0, fromCityMix = cityMix;
-  let surfaceTop = 0;
+  let surfaceTop = 0, surfaceWidth = 0;
   let targets = {}, current = new Float32Array(), from = new Float32Array(), points = new Float32Array();
   let kinds = new Uint8Array(), flex = new Float32Array(), sizes = new Float32Array(), seeds = new Float32Array(), capacity = 0;
   let objectBox = null, windmill = null, flock = null;
-  let projector, landscape, waterline = 0, textureVersion = 0, masks = [];
+  let projector, landscape, textureVersion = 0, masks = [];
   let pointer = null, ripples = [], lastRipple = -100, renders = 0, fixedSignature = 0;
   let interaction = null, maxOffset = 0, maxLight = 0;
   let model = null;
   let hoverTimer = 0;
   const htmlSurface = createProfileHTMLSurface(root, stage);
+  const reflection = createProfileWaterReflection();
   const landscapeTexture = document.createElement('canvas');
   const rand = i => { const v = Math.sin(i * 127.1 + 78.233) * 43758.5453; return v - Math.floor(v); };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -66,7 +66,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const box = objectBox || {x: (width - contentWidth) / 2, y: height * .15, width: contentWidth, height: height * .72};
     if (contentWidth <= 840) return box;
     // Keep the objects clear of the body, while allowing them behind the list.
-    const left = Math.max(box.x, (width - contentWidth) / 2 + contentWidth * .44);
+    const left = Math.max(box.x, (width - contentWidth) / 2 + contentWidth * .36 + 24);
     const right = Math.min(box.x + box.width, (width + contentWidth) / 2);
     return {...box, x: left, width: right - left};
   }
@@ -74,7 +74,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   function buildCity() {
     const geometry = createCityGeometry(model.points, sceneBox());
     projector = geometry.project;
-    landscape = makeLandscape(width, height, projector, {compact: false, feet: geometry.feet});
+    landscape = makeLandscape(width, height, projector, {compact: false});
     const world = model.points;
     const additional = landscape.additionalPoints || [];
     capacity = world.length + additional.length;
@@ -86,19 +86,16 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
       const v = i < world.length ? geometry.point(p) : projector(p[0], p[1], p[2]);
       city.set([v[0], v[1], p[3], v[2]], i * 4); kinds[i] = p[4]; flex[i] = p[5];
     });
-    waterline = landscape.waterlineY;
     return city;
   }
 
   function buildTextures() {
-    foreground?.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    foregroundBank?.setAttribute('d', landscape.foreground.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('') + 'Z');
     const ctx = landscapeTexture.getContext('2d');
     landscapeTexture.width = Math.round(width * dpr); landscapeTexture.height = Math.round(height * dpr);
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const hill of landscape.hills) {
-        ctx.fillStyle = `rgba(${hill.color.map(c => Math.round(c * 255)).join(',')},${hill.opacity})`;
+        ctx.fillStyle = `rgba(${hill.color.map(c => Math.round(c * 255)).join(',')},${hill.opacity * .45})`;
         ctx.beginPath(); hill.points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
       }
     }
@@ -157,6 +154,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const city = buildCity();
     const box = sceneBox();
     surfaceTop = box.y;
+    surfaceWidth = box.width;
     windmill = createWindmill(box, capacity);
     flock = createFlock(box, capacity);
     targets = { city, letters: windmill.points, language: flock.points };
@@ -194,10 +192,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     if (selected === 'language') flock.update(time, animated());
     const eased = smooth(morph), target = targets[selected];
     cityMix = fromCityMix + ((selected === 'city' ? 1 : 0) - fromCityMix) * eased;
-    if (foreground) {
-      const opacity = String(Math.round(cityMix * 1000) / 1000);
-      if (foreground.style.opacity !== opacity) foreground.style.opacity = opacity;
-    }
     fixedSignature = 0; maxOffset = 0; maxLight = 0;
     const moving = animated(), reach = clamp(width * .12, 105, 160);
     if (pointer && dt > 0) {
@@ -225,6 +219,10 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
           x += Math.sin(time * .22 + seed * .009) * .38;
         }
       }
+      // Apply the same surface to every scene, including architecture. Keep y
+      // unchanged so the reflection never flips or folds the image vertically.
+      const water = reflection.sample(y, moving ? time : 0, surfaceWidth, surfaceTop);
+      x += water.x; alpha *= water.alpha;
       const response = moving ? interaction.sample(i, x, y, kind, flex[i], dt, pointer, ripples, time, reach) : null;
       const light = response?.light || 0;
       if (response) { x += response.x; y += response.y; maxOffset = Math.max(maxOffset, Math.hypot(response.x, response.y)); maxLight = Math.max(maxLight, light); }
@@ -236,18 +234,18 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
         textOpacity = Math.min(textOpacity, .12 + .88 * smooth(edge));
       }
       alpha *= textOpacity;
-      const radius = selected === 'city' ? (contentWidth <= 600 ? 1.05 : 1.18) : (contentWidth <= 600 ? 1.05 : 1.5);
+      const radius = (contentWidth <= 600 ? 1.45 : 1.95) * water.radius;
       points[out] = x; points[out + 1] = y; points[out + 2] = depth; points[out + 3] = alpha;
       points[out + 4] = radius * sizes[i] * (1 + light * .34); points[out + 5] = kind; points[out + 6] = selected === 'city' ? flex[i] : 1; points[out + 7] = seeds[i];
-      if (selected === 'city' && morph === 1 && (kind === 0 || kind === 4)) fixedSignature = (Math.imul(fixedSignature, 31) + Math.round(x * 100) * 31 + Math.round(y * 100)) | 0;
+      if (selected === 'city' && morph === 1 && (kind === 0 || kind === 4)) fixedSignature = (Math.imul(fixedSignature, 31) + Math.round(current[at] * 100) * 31 + Math.round(current[at + 1] * 100)) | 0;
     }
     try {
-      renderer.render({ time, reducedMotion: !animated(), scene: keys.indexOf(selected), cityMix, morph, points, count: capacity, ripples: ripples.map(r => ({ ...r, age: time - r.t })), waterline: surfaceTop + (waterline - surfaceTop) * cityMix, landscapeTexture, textureVersion });
+      renderer.render({ time, reducedMotion: !animated(), scene: keys.indexOf(selected), cityMix, morph, points, count: capacity, ripples: ripples.map(r => ({ ...r, age: time - r.t })), waterline: surfaceTop, landscapeTexture, textureVersion });
       renders++;
       root.dataset.engine = renderer.engine; root.dataset.morph = morph.toFixed(2); root.dataset.renderTime = time.toFixed(3);
       root.dataset.renderCount = String(renders); root.dataset.fixedGeometry = String(fixedSignature); root.dataset.ripples = String(ripples.length); root.dataset.points = String(capacity);
       syncHTML();
-      root.dataset.reflections = 'none'; root.dataset.interactionOffset = maxOffset.toFixed(2); root.dataset.interactionLight = maxLight.toFixed(3);
+      root.dataset.reflections = 'upright'; root.dataset.interactionOffset = maxOffset.toFixed(2); root.dataset.interactionLight = maxLight.toFixed(3);
     } catch (error) { fallback(error); }
   }
 
