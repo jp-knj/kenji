@@ -26,11 +26,11 @@ test('the tower uses three quarters of the field with uniform scaling at every s
   }
 });
 
-test('procedural scenes are deterministic and keep the existing point budgets', () => {
+test('procedural scenes are deterministic and stay within the shared point buffer', () => {
   const windmill = createWindmill(box, capacity);
   assert.deepEqual(windmill.points, createWindmill(box, capacity).points);
   assert.equal(windmill.points.length, capacity * 4);
-  assert.equal(windmill.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2800);
+  assert.equal(windmill.points.filter((v,i) => i % 4 === 2 && v > 0).length, 5200);
   const flock = createFlock(box, capacity);
   assert.deepEqual(flock.points, createFlock(box, capacity).points);
   assert.equal(flock.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2100);
@@ -43,31 +43,50 @@ test('procedural scenes are deterministic and keep the existing point budgets', 
   }
 });
 
-test('windmill sails turn within the field while the mast and axle only follow the water', () => {
+test('mill sails and waterwheel turn independently within the field while buildings stay upright', () => {
   for (const [width, height] of [[252,480], [342,480], [600,720], [840,672]]) {
     const field = {...box, width, height};
     const windmill = createWindmill(field, capacity), data = windmill.points;
     const paused = new Float32Array(data);
     windmill.update(6, true);
     for (let blade = 0; blade < 4; blade++) {
-      const first = blade * 520 * 4, last = (blade + 1) * 520 * 4;
+      const first = blade * 400 * 4, last = (blade + 1) * 400 * 4;
       assert.ok(data.slice(first, last).some((v, i) => i % 4 < 2 && Math.abs(v - paused[first + i]) > 20), 'Every sail rotates');
     }
-    for (let time = 0; time <= 40; time += .125) {
+    assert.ok(data.slice(1600*4,2600*4).some((v,i) => i%4 < 2 && Math.abs(v-paused[1600*4+i]) > 20), 'The waterwheel turns too');
+    // Projected rotation signs survive the slight water distortion at phone sizes.
+    const center = (data, first, last) => {
+      let x = 0, y = 0;
+      for (let i = first; i < last; i++) { x += data[i*4]; y += data[i*4+1]; }
+      return [x/(last-first),y/(last-first)];
+    };
+    windmill.update(4, true);
+    const turnSign = (point, first, last) => {
+      const a = center(paused,first,last), b = center(data,first,last);
+      const ax = paused[point*4]-a[0], ay = paused[point*4+1]-a[1];
+      const bx = data[point*4]-b[0], by = data[point*4+1]-b[1];
+      return ax*by-ay*bx;
+    };
+    assert.ok(turnSign(0,4840,4940) > 0, 'The sails turn clockwise');
+    assert.ok(turnSign(1600,2552,2600) < 0, 'The waterwheel turns separately in the other direction');
+    for (let time = 0; time <= 60; time += .25) {
       windmill.update(time, true);
       assert.equal(windmill.points, data, 'Animation reuses the point buffer');
-      for (let i = 0; i < 2800; i++) {
+      for (let i = 0; i < 5200; i++) {
         const at = i * 4;
         assert.ok(data[at] >= field.x && data[at] <= field.x + field.width);
         assert.ok(data[at+1] >= field.y && data[at+1] <= field.y + field.height);
         assert.ok(data[at+2] > 0 && data[at+2] <= 1);
-        if (i >= 2080) {
-          assert.ok(Math.abs(data[at] - paused[at]) <= 1.401, 'The frame does not rotate');
+        if (i >= 2600) {
+          assert.ok(Math.abs(data[at] - paused[at]) <= 1.401, 'The building and shore do not rotate');
           assert.ok(Math.abs(data[at+1] - paused[at+1]) <= .401);
           assert.equal(data[at+3], paused[at+3]);
         }
       }
-      assert.ok(data[2479*4+1] > data[2080*4+1], 'The mast stays upright');
+      const roof = [], shore = [];
+      for (let i = 3700; i < 3940; i++) roof.push(data[i*4+1]);
+      for (let i = 4960; i < 5120; i++) shore.push(data[i*4+1]);
+      assert.ok(Math.max(...roof) < Math.min(...shore), 'The roof stays above the canal without inversion');
     }
     windmill.update(100, false); assert.deepEqual(data, paused);
     windmill.update(6, true);

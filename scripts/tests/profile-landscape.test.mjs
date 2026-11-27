@@ -533,7 +533,7 @@ test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fi
     const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
       width: contentWidth * (stacked ? 1 : .56), height: Math.max(480, Math.min(720, contentWidth * .8))};
     const f = await fixture({width, contentWidth, objectRegion, motion: false});
-    for (const [scene, count] of [[0,2800], [1,5840], [2,2100]]) {
+    for (const [scene, count] of [[0,5200], [1,5840], [2,2100]]) {
       f.buttons[scene].focus();
       const points = f.frame.points;
       for (let i = 0; i < count; i++) {
@@ -559,7 +559,7 @@ test('the windmill, Hangzhou and three distinct birds fit desktop and stacked fi
 });
 
 test('the windmill and birds use the shared clock, morph from current positions and stop deterministically', async () => {
-  for (const [scene, button, count] of [['letters',0,2800], ['language',2,2100]]) {
+  for (const [scene, button, count] of [['letters',0,5200], ['language',2,2100]]) {
     const f = await fixture({scene});
     f.advance(32);
     const first = new Float32Array(f.frame.points);
