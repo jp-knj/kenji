@@ -12,9 +12,10 @@ function event(type, values = {}) {
   return Object.assign(new Event(type, { cancelable: true }), values);
 }
 
-async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
-  let focus = null, stamp = 0, id = 0, failDraw = false;
-  const raf = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
+async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
+  let focus = null, focusVisible = false, stamp = 0, id = 0, failDraw = false;
+  const raf = new Map(), timers = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
+  const hover = Object.assign(new EventTarget(), {matches: canHover});
   media.matches = reduced;
   class Element extends EventTarget {
     dataset = {}; hidden = false; textContent = ''; attributes = new Map(); style = {};
@@ -23,8 +24,8 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     offsetWidth = width;
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     getAttribute(name) { return this.attributes.get(name); }
-    focus() { focus = this; this.dispatchEvent(new Event('focus')); }
-    matches(selector) { return selector === ':focus-visible' && focus === this; }
+    focus({ visible = true } = {}) { focus = this; focusVisible = visible; this.dispatchEvent(new Event('focus')); }
+    matches(selector) { return selector === ':focus-visible' && focus === this && focusVisible; }
     getBoundingClientRect() { return { left: 0, top: 0, width, height: width <= 600 ? 1180 : 1080 }; }
     querySelectorAll() { return []; }
     closest() { return null; }
@@ -37,6 +38,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     const panel = new Element(), heading = new Element(), copy = new Element(), thought = new Element();
     thought.textContent = `${key} lead`;
     panel.dataset.profilePanel = key; panel.heading = heading;
+    panel.contains = element => [panel, heading, copy, thought].includes(element);
     copy.getBoundingClientRect = () => ({left: 0, top: 0, width: contentWidth * .36, height: panel.hidden ? 0 : copyHeights[index]});
     heading.closest = () => panel;
     panel.querySelector = selector => ({ '.kp-heading': heading, '.kp-copy': copy, '.kp-thought': thought, '.kp-object-region': objectRegion ? {getBoundingClientRect: () => objectRegion} : null })[selector];
@@ -70,6 +72,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
       return c;
     },
   });
+  Object.defineProperty(document, 'activeElement', {get: () => focus});
   function renderer(engine) {
     const r = { engine, frames: [], destroyed: false, resize() {},
       render(frame) {
@@ -89,8 +92,10 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   };
   const context = createContext({
     document, window: win, Event, AbortController, Float32Array, Uint8Array, devicePixelRatio: 3,
-    matchMedia: query => query.includes('reduced-motion') ? media : { matches: true },
+    matchMedia: query => query.includes('reduced-motion') ? media : hover,
     performance: { now: () => stamp },
+    setTimeout: (callback, delay) => { timers.set(++id, {callback, at: stamp + delay}); return id; },
+    clearTimeout: id => timers.delete(id),
     requestAnimationFrame: callback => { raf.set(++id, callback); return id; },
     cancelAnimationFrame: id => raf.delete(id),
     IntersectionObserver: class {
@@ -116,12 +121,15 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   function advance(frames = 1, step = 40) {
     for (let i = 0; i < frames; i++) {
       stamp += step;
+      for (const [id, timer] of [...timers]) if (timer.at <= stamp) {
+        timers.delete(id); timer.callback();
+      }
       const pending = [...raf.values()]; raf.clear();
       pending.forEach(callback => callback(stamp));
     }
   }
   return {
-    api, root, stage, buttons, panels, status, labels, media, document, win, raf, renderers, observers, resizeObservers,
+    api, root, stage, buttons, panels, status, labels, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
     mountAgain: () => mount(root), advance,
     set failDraw(value) { failDraw = value; },
     get focused() { return focus; }, get canvas() { return canvas; },
@@ -177,7 +185,7 @@ test('real city model creates 6128 slots without mirror/water points and fixes a
   f.api.destroy();
 });
 
-test('only focus, keyboard and clicks switch panels; hover keeps the current selection', async () => {
+test('keyboard focus and native clicks select immediately and preserve semantic panel state', async () => {
   const f = await fixture();
   assert.equal(f.root.dataset.scene, 'letters');
   assert.equal(f.api.getState().headingMotion, false);
@@ -215,10 +223,114 @@ test('only focus, keyboard and clicks switch panels; hover keeps the current sel
   f.api.destroy();
 });
 
+test('mouse hover waits for intent, ignores crossings, and keeps the selected scene after leaving', async () => {
+  const f = await fixture();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.advance(1, 100);
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.buttons[1].dispatchEvent(event('pointerleave'));
+  f.advance(1, 100);
+  assert.equal(f.root.dataset.scene, 'letters');
+  assert.equal(f.timers.size, 0);
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.advance(1, 149);
+  assert.equal(f.root.dataset.scene, 'letters');
+  f.advance(1, 1);
+  assert.equal(f.root.dataset.scene, 'city');
+  assert.equal(f.focused, null, 'Hover must not move keyboard focus');
+  assert.equal(f.status.textContent, '', 'Hover must not repeatedly announce content');
+  f.buttons[1].dispatchEvent(event('pointerleave'));
+  f.advance(2);
+  assert.equal(f.root.dataset.scene, 'city');
+  const morph = f.api.getState().morph;
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.api.getState().morph, morph, 'Confirming a hover must not restart the transition');
+  assert.equal(f.status.textContent, 'city lead');
+  f.api.destroy();
+});
+
+test('touch waits for a completed tap and never prevents native scrolling, including on hybrid devices', async () => {
+  for (const canHover of [true, false]) {
+    const f = await fixture({canHover, motion: false});
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'touch'}));
+    const down = event('pointerdown', {pointerType: 'touch'});
+    f.buttons[1].dispatchEvent(down);
+    f.buttons[1].focus({visible: false});
+    const cancel = event('pointercancel', {pointerType: 'touch'});
+    f.buttons[1].dispatchEvent(cancel);
+    f.advance(5);
+    assert.equal(f.root.dataset.scene, 'letters');
+    assert.equal(down.defaultPrevented, false);
+    assert.equal(cancel.defaultPrevented, false);
+    f.buttons[1].dispatchEvent(event('pointerdown', {pointerType: 'touch'}));
+    f.buttons[1].dispatchEvent(new Event('click'));
+    assert.equal(f.root.dataset.scene, 'city');
+    f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'touch'}));
+    f.advance(5);
+    assert.equal(f.root.dataset.scene, 'city');
+    f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse', buttons: 1}));
+    f.advance(5);
+    assert.equal(f.root.dataset.scene, 'city', 'Dragging must not select a theme');
+    if (!canHover) {
+      f.buttons[2].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+      f.advance(5); assert.equal(f.root.dataset.scene, 'city');
+    }
+    f.api.destroy();
+  }
+});
+
+test('keyboard and click choices cancel pending hover, including a click on the already selected theme', async () => {
+  const f = await fixture({motion: false});
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].focus(); f.advance(5);
+  assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].dispatchEvent(new Event('click')); f.advance(5);
+  assert.equal(f.root.dataset.scene, 'language'); assert.equal(f.timers.size, 0);
+  f.buttons[0].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+  f.buttons[2].dispatchEvent(event('keydown', {key: 'Home'})); f.advance(5);
+  assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.focused, f.buttons[0]);
+  f.api.destroy();
+});
+
+test('scroll, input changes, suspension and teardown discard pending hover instead of applying it later', async () => {
+  const interruptions = [
+    f => f.win.dispatchEvent(new Event('scroll')),
+    f => f.win.dispatchEvent(new Event('blur')),
+    f => f.win.dispatchEvent(new Event('resize')),
+    f => { f.hover.matches = false; f.hover.dispatchEvent(new Event('change')); f.hover.matches = true; },
+    f => { f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange')); f.document.hidden = false; f.document.dispatchEvent(new Event('visibilitychange')); },
+    f => { f.observers[0].callback([{isIntersecting: false}]); f.observers[0].callback([{isIntersecting: true}]); },
+    f => { f.win.dispatchEvent(event('pagehide', {persisted: true})); f.win.dispatchEvent(new Event('pageshow')); },
+    f => { f.win.dispatchEvent(event('siteviewtransitionstatechange', {detail: {state: 'entering'}})); f.win.dispatchEvent(event('siteviewtransitionstatechange', {detail: {state: 'idle'}})); },
+    f => f.api.destroy(),
+  ];
+  for (const interrupt of interruptions) {
+    const f = await fixture({motion: false});
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'}));
+    assert.equal(f.timers.size, 1);
+    interrupt(f); f.advance(5);
+    assert.equal(f.timers.size, 0); assert.equal(f.root.dataset.scene, 'letters');
+    f.api.destroy();
+  }
+});
+
+test('hover never hides focused panel content and remains usable with the HTML fallback', async () => {
+  const f = await fixture({webgl: false, canvas2d: false});
+  f.panels[0].heading.focus();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
+  assert.equal(f.root.dataset.scene, 'letters'); assert.equal(f.panels[0].hidden, false);
+  f.buttons[0].focus();
+  f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
+  assert.equal(f.root.dataset.scene, 'city'); assert.equal(f.api.getState().engine, 'html');
+  assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
+  f.api.destroy();
+});
+
 test('paused and reduced-motion selections update the shape immediately and keep no animation loop', async () => {
   for (const options of [{ motion: false }, { reduced: true }]) {
     const f = await fixture(options);
-    f.buttons[1].focus();
+    f.buttons[1].dispatchEvent(event('pointerenter', {pointerType: 'mouse'})); f.advance(5);
     assert.equal(f.api.getState().morph, 1); assert.equal(f.api.getState().running, false);
     assert.equal(f.api.getState().maxOffset, 0); assert.equal(f.raf.size, 0);
     assert.ok(f.frame.points.some((v, i) => i % 8 === 5 && v === 0));

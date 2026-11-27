@@ -21,6 +21,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const status = root.querySelector('[data-profile-status]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const hover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const abort = new AbortController();
   const on = (el, event, fn, options = {}) => el.addEventListener(event, fn, { ...options, signal: abort.signal });
   const keys = ['letters', 'city', 'language'];
@@ -36,6 +37,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   let pointer = null, ripples = [], lastRipple = -100, renders = 0, fixedSignature = 0;
   let interaction = null, maxOffset = 0, maxLight = 0;
   let model = null;
+  let hoverTimer = 0;
   const htmlSurface = createProfileHTMLSurface(root, stage);
   const landscapeTexture = document.createElement('canvas');
   const rand = i => { const v = Math.sin(i * 127.1 + 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -257,9 +259,18 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     try { renderer.resize(width, height, dpr); buildTextures(); htmlSurface?.invalidate(); paint(); wake(); } catch (error) { fallback(error); }
   }
 
+  function cancelHover() {
+    clearTimeout(hoverTimer);
+    hoverTimer = 0;
+  }
+
   function select(key, announce = false) {
+    cancelHover();
     if (!keys.includes(key) || disposed) return;
-    if (key === selected) return;
+    if (key === selected) {
+      if (announce) status.textContent = activePanel().querySelector('.kp-thought').textContent;
+      return;
+    }
     from.set(current); fromCityMix = cityMix; selected = key;
     morph = renderer && animated() ? 0 : 1;
     updateContent(announce); pointer = null;
@@ -350,7 +361,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     root.dataset.rendering = String(running);
     if (!frame && running) frame = requestAnimationFrame(tick);
   }
-  function stop() { if (frame) cancelAnimationFrame(frame); frame = 0; last = 0; root.dataset.rendering = 'false'; syncHTML(); }
+  function stop() { cancelHover(); if (frame) cancelAnimationFrame(frame); frame = 0; last = 0; root.dataset.rendering = 'false'; syncHTML(); }
   function addRipple(x, y, strength = 1, source = 'pointer') {
     if (!animated() || !renderer) return;
     ripples.push({ x: clamp(x, 0, width), y: clamp(y, 0, height), t: time, strength: clamp(strength, .1, 1.6) }); if (ripples.length > 6) ripples.shift();
@@ -410,9 +421,30 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   }
 
   buttons.forEach((button, i) => {
-    on(button, 'focus', () => select(button.dataset.profileScene, true));
+    on(button, 'pointerenter', e => {
+      cancelHover();
+      if (e.pointerType !== 'mouse' || e.buttons || !hover.matches) return;
+      // A brief crossing should not replace the copy. Pointer departure keeps
+      // the chosen scene, and hover never hides a link with keyboard focus.
+      hoverTimer = setTimeout(() => {
+        hoverTimer = 0;
+        if (disposed || !visible || !pageActive || document.hidden || transitionBusy() || !hover.matches) return;
+        if (activePanel().contains(document.activeElement)) return;
+        select(button.dataset.profileScene);
+      }, 150);
+    });
+    on(button, 'pointerleave', cancelHover);
+    on(button, 'pointercancel', cancelHover);
+    on(button, 'pointerdown', cancelHover, { passive: true });
+    on(button, 'focus', () => {
+      cancelHover();
+      // Pointer focus can happen before a touch becomes a tap or a scroll.
+      // Only keyboard focus selects here; a completed tap uses native click.
+      if (button.matches(':focus-visible')) select(button.dataset.profileScene, true);
+    });
     on(button, 'click', () => select(button.dataset.profileScene, true));
     on(button, 'keydown', e => {
+      cancelHover();
       const direction = ['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 0;
       if (direction) { e.preventDefault(); buttons[(i + direction + buttons.length) % buttons.length].focus(); }
       if (e.key === 'Home') { e.preventDefault(); buttons[0].focus(); }
@@ -435,6 +467,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const r = stage.getBoundingClientRect(); addRipple(e.clientX - r.left, e.clientY - r.top, 1.2, e.pointerType === 'touch' ? 'touch' : 'press');
   }, { passive: true });
   on(stage, 'focusin', e => {
+    cancelHover();
     const el = e.target.closest('a,button');
     if (!el) return;
     const r = stage.getBoundingClientRect(), b = el.getBoundingClientRect();
@@ -454,7 +487,10 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     transitionState = event.detail?.state;
     if (transitionBusy()) { pointer = null; stop(); } else wake();
   });
-  on(window, 'resize', () => rebuild());
+  on(window, 'scroll', cancelHover, { passive: true });
+  on(window, 'blur', cancelHover);
+  on(hover, 'change', cancelHover);
+  on(window, 'resize', () => { cancelHover(); rebuild(); });
   const resizeObserver = new ResizeObserver(() => rebuild());
   const devicePixelBox = typeof ResizeObserverEntry !== 'undefined' && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype;
   resizeObserver.observe(stage, devicePixelBox ? {box: 'device-pixel-content-box'} : {});
