@@ -2,7 +2,7 @@ import { makeSilkPoints, makeWillowAndPagodaPoints, makeThreeStrandsPoints } fro
 
 const SCENES = {
   letters: { points: makeSilkPoints, yaw: -.19, pitch: .08, scale: .43, drift: .14 },
-  city: { points: makeWillowAndPagodaPoints, yaw: -.07, pitch: .13, scale: .62, heightScale: .61, drift: 0 },
+  city: { points: makeWillowAndPagodaPoints, yaw: -.07, pitch: .11, scale: .41, heightScale: .54, drift: 0 },
   language: { points: makeThreeStrandsPoints, yaw: -.05, pitch: .07, scale: .44, drift: .13 },
 };
 const DESKTOP_POINT_COUNT = 40_000;
@@ -28,6 +28,7 @@ export function createAboutObjects(box, contentWidth) {
   const compact = contentWidth <= 600;
   const count = compact ? COMPACT_POINT_COUNT : DESKTOP_POINT_COUNT;
   const shapes = Object.fromEntries(Object.entries(SCENES).map(([key, spec]) => {
+    const landscape = key === 'city';
     const source = loadGeometry(key, spec);
     const chosen = Array.from({ length: count }, (_, index) => source[Math.floor((index + .5) / count * source.length)]);
     const points = new Float32Array(count * 4);
@@ -36,7 +37,6 @@ export function createAboutObjects(box, contentWidth) {
     const stiffness = new Float32Array(count);
     const flutterWeights = new Float32Array(count);
     const tones = new Float32Array(count);
-    const absorption = new Float32Array(count);
     const scale = Math.min(box.width * spec.scale, box.height * (spec.heightScale ?? .42));
     const centerX = box.x + box.width * .5;
     const centerY = box.y + box.height * (key === 'city' ? .48 : .49);
@@ -46,17 +46,22 @@ export function createAboutObjects(box, contentWidth) {
     let previousTime;
 
     chosen.forEach((point, index) => {
-      radii[index] = (compact ? .43 : .48) + point.variation ** 2 * (compact ? .47 : .55) + (point.lip ? .045 : 0);
+      const grain = point.variation ** 2;
+      radii[index] = landscape
+        ? (compact ? .51 : .63) + grain * (compact ? .52 : .70) + (point.lip ? .14 : 0)
+        : (compact ? .43 : .48) + grain * (compact ? .47 : .55) + (point.lip ? .045 : 0);
       if (point.plane) kinds[index] = 3;
       else if (point.strand !== undefined) kinds[index] = 8 + point.strand;
-      else if (key === 'city') kinds[index] = point.pagoda ? 8 : 1;
+      else if (landscape) kinds[index] = point.pagoda ? 8 : 1;
       else kinds[index] = point.tone > .94 && point.lip ? 10 : 8;
-      stiffness[index] = point.plane ? .14 : key === 'city' ? (point.pagoda ? .19 : .27 + point.loose * 1.52) : 1;
+      stiffness[index] = point.plane ? .14 : landscape ? (point.pagoda ? .19 : .27 + point.loose * 1.32) : 1;
       flutterWeights[index] = key === 'letters' ? Math.sin(point.y * 5 + point.x * 2)
-        : key === 'city' ? point.loose * 3 : (point.strand - 1) * Math.sin(point.x * 4);
-      tones[index] = point.plane ? .13 + point.variation * .12 : .66 + point.variation * .34;
-      const detail = key === 'city' ? (point.lip ? 1.36 : 1.16) : 1;
-      absorption[index] = (1 - point.loose * .56) * detail;
+        : landscape ? point.loose * (1.3 + .65 * Math.sin(point.x * 8 + point.z * 5)) : (point.strand - 1) * Math.sin(point.x * 4);
+      if (landscape) tones[index] = Math.min(1, point.ink * (.86 + point.variation * .14));
+      else {
+        const density = point.plane ? .13 + point.variation * .12 : .66 + point.variation * .34;
+        tones[index] = density * (1 - point.loose * .56);
+      }
     });
 
     function update(time, moving) {
@@ -73,12 +78,15 @@ export function createAboutObjects(box, contentWidth) {
         const vertical = p.y * cosPitch - z * sinPitch;
         const depth = z * cosPitch + p.y * sinPitch;
         const perspective = 4.3 / (4.3 - depth);
-        const facing = (p.nz * cosYaw - p.nx * sinYaw) * cosPitch + p.ny * sinPitch;
-        const edge = ease((facing + .45) / 1.28);
-        const light = .13 + edge * .49 + ease((depth + .49) / 1.19) * .14;
+        let shade = 1;
+        if (!landscape && !p.plane) {
+          const facing = (p.nz * cosYaw - p.nx * sinYaw) * cosPitch + p.ny * sinPitch;
+          const edge = ease((facing + .45) / 1.28);
+          shade = .13 + edge * .49 + ease((depth + .49) / 1.19) * .14;
+        }
         points[at] = centerX + (x * cosYaw + p.z * sinYaw) * perspective * scale;
         points[at + 1] = centerY - vertical * perspective * scale;
-        points[at + 2] = tones[i] * absorption[i] * (p.plane ? 1 : light);
+        points[at + 2] = tones[i] * shade;
         points[at + 3] = depth;
       }
     }

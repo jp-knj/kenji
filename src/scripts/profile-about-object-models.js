@@ -110,10 +110,10 @@ export function makeWillowAndPagodaPoints() {
   const random = seededRandom(805391);
   const signed = () => random() * 2 - 1;
   const points = [];
-  const ground = -.46;
+  const ground = -.56;
 
-  function point(x, y, z, nx, ny, nz, { loose = 0, lip = false, pagoda = false } = {}) {
-    points.push({ x: x + .65, y: y - .11, z, nx, ny, nz, variation: random(), loose, lip, pagoda });
+  function add(x, y, z, ink, { loose = 0, lip = false, pagoda = false } = {}) {
+    points.push({ x: x + .086, y, z, ink, variation: random(), loose, lip, pagoda });
   }
 
   function curve(path, t) {
@@ -126,113 +126,131 @@ export function makeWillowAndPagodaPoints() {
     for (let i = 0; i < count; i++) {
       const t = (i + random()) / count;
       const [x, y, z] = curve(path, t);
-      const [dx, dy, dz] = path[0].map((_, axis) => {
-        const [a, b, c, d] = path.map(p => p[axis]);
-        const u = 1 - t;
-        return (b - a) * u ** 2 + 2 * (c - b) * u * t + (d - c) * t ** 2;
-      });
-      const run = Math.hypot(dx, dy), length = Math.hypot(run, dz);
-      const angle = random() * TAU;
-      const cosine = Math.cos(angle), sine = Math.sin(angle);
-      const nx = (dy / run) * cosine + dx * dz / (run * length) * sine;
-      const ny = (-dx / run) * cosine + dy * dz / (run * length) * sine;
-      const nz = -run / length * sine;
-      const bark = 1 + .09 * Math.sin(angle * 7 + t * 2) + signed() * .055;
-      const radius = (tipRadius + (baseRadius - tipRadius) * (1 - t) ** 1.3) * bark;
-      point(x + radius * nx, y + radius * ny, z + radius * nz, nx, ny, nz);
+      const [nextX, nextY] = curve(path, t + .001);
+      const run = Math.hypot(nextX - x, nextY - y);
+      const angle = (random() - .5) * Math.PI * 1.38;
+      const across = Math.sin(angle);
+      const grain = Math.sin(angle * 16 + t * 11) * Math.sin(angle * 7 - t * 13);
+      const radius = (tipRadius + (baseRadius - tipRadius) * (1 - t) ** 1.32) * (1 + .13 * grain);
+      const ink = .39 + .41 * ease(-.35, .86, across) + .18 * Math.max(0, grain);
+      add(x + (nextY - y) / run * across * radius, y - (nextX - x) / run * across * radius,
+        z + Math.cos(angle) * radius, ink, { lip: grain > .66 });
     }
   }
 
-  // The willow has one bent trunk and six overlapping fans of hanging shoots.
-  const trunk = [[-1.03, ground, .31], [-1.14, -.23, .31], [-.91, .045, .20], [-.82, .16, .18]];
-  wood(trunk, 3850, .061, .009);
-  const crowns = [
-    { root: .30, tip: [-1.19, .13, .27], lift: .22, fall: .37, spread: -.11 },
-    { root: .49, tip: [-1.12, .26, .19], lift: .21, fall: .49, spread: -.10 },
-    { root: .69, tip: [-1.00, .38, .12], lift: .16, fall: .50, spread: -.13 },
-    { root: .79, tip: [-.81, .34, .04], lift: .20, fall: .54, spread: .11 },
-    { root: .91, tip: [-.65, .22, .21], lift: .16, fall: .48, spread: .12 },
-    { root: .57, tip: [-.71, .06, .39], lift: .17, fall: .39, spread: .12 },
+  // Each branch carries hanging sprays at different depths. The foreground
+  // sprays link up to the dark trunk, while gaps separate them from the canopy behind.
+  const trunk = [[-.43, ground, .30], [-.64, -.30, .24], [-.47, .18, .20], [-.34, .34, .21]];
+  wood(trunk, 3100, .080, .021);
+  const branches = [
+    { root: .32, end: [-.94, .002, .30], lift: .14, drape: .32 },
+    { root: .53, end: [-.98, .24, -.12], lift: .23, drape: .45 },
+    { root: .70, end: [-.81, .40, .23], lift: .28, drape: .48 },
+    { root: .86, end: [-.65, .48, -.10], lift: .22, drape: .50 },
+    { root: .96, end: [-.27, .48, -.19], lift: .18, drape: .48 },
+    { root: .88, end: [-.08, .29, .28], lift: .21, drape: .57 },
+    { root: .64, end: [-.01, .060, .19], lift: .22, drape: .35 },
   ];
-  for (const [index, crown] of crowns.entries()) {
-    const [x, y, z] = curve(trunk, crown.root);
-    const [ex, ey, ez] = crown.tip;
-    const branch = [[x, y, z], [x, y + crown.lift, z], [ex, ey + .08, ez], crown.tip];
-    wood(branch, 525, .014, .003);
-    const count = index < 2 ? 2334 : 2333;
-    const strands = Array.from({ length: 24 }, (_, i) => {
-      const sweep = .24 + (i + random() * .7) / 31.5;
-      const [sx, sy, sz] = curve(branch, sweep);
-      const length = crown.fall * (.30 + .70 * sweep) * (.70 + random() * .40);
-      const bend = crown.spread * (.53 + random() * .59);
-      const depth = (i / 23 - .5) * .19;
-      const end = clamp(sx + bend, -1.32, -.51);
-      return [[sx, sy, sz], [sx + bend * .68, sy + .044, sz + depth * .3],
-        [end, sy - length * .32, sz + depth], [end, sy - length, sz + depth * 1.25]];
+  const leafBudget = 14_750;
+  let allocated = 0;
+  for (const [index, {root, end, lift, drape}] of branches.entries()) {
+    const [x, y, z] = curve(trunk, root);
+    const [ex, ey, ez] = end;
+    const branch = [[x, y, z], [x + (ex - x) * .20, y + lift, z],
+      [ex - (ex - x) * .12, ey + lift * .36, ez], end];
+    wood(branch, 450, .027, .0035);
+    const sprays = Array.from({ length: 22 }, (_, shoot) => {
+      const t = .32 + (shoot + random() * .95) / 32;
+      const [sx, sy, sz] = curve(branch, t);
+      const length = drape * (.38 + .62 * t) * (.57 + random() * .66);
+      const sweep = (ex - x) * (.12 + random() * .34);
+      const cross = signed() * .15;
+      return {
+        path: [[sx, sy, sz], [sx + sweep * .75, sy + .04 + random() * .03, sz + cross * .5],
+          [sx + sweep * 1.1, sy - length * .46, sz + cross], [sx + sweep * .78, sy - length, sz + cross]],
+        light: .70 + random() * .30,
+      };
     });
+    const through = Math.floor((index + 1) * leafBudget / branches.length);
+    const count = through - allocated;
+    allocated = through;
     for (let i = 0; i < count; i++) {
-      const progress = (Math.floor(i / strands.length) + random()) / Math.ceil(count / strands.length);
-      const t = 1 - (1 - progress) ** 1.34;
-      const [px, py, pz] = curve(strands[i % strands.length], t);
-      const width = .003 + .013 * Math.sin(Math.PI * t) * (1 - t * .42);
-      const angle = random() * TAU;
-      point(px + signed() * width, py + signed() * .005, pz + signed() * width,
-        Math.sin(angle) * .72, .28, Math.cos(angle) * .7, { loose: .07 + t * .48 });
+      const { path, light } = sprays[i % sprays.length];
+      const t = (Math.floor(i / sprays.length) + random()) / Math.ceil(count / sprays.length);
+      const [px, py, pz] = curve(path, t);
+      const alternating = Math.sin(t * 52 + i % sprays.length);
+      const spread = (.006 + .031 * Math.sin(Math.PI * t) ** .65) * (.65 + .35 * Math.abs(alternating));
+      const offset = signed();
+      const ink = (.20 + .54 * ease(-.20, .34, pz)) * light * (1 - .48 * ease(.60, 1, t));
+      const twig = i % 11 === 0;
+      add(px + (twig ? 0 : offset * spread), py - Math.abs(offset) * spread * .72, pz + signed() * spread,
+        twig ? ink * 1.20 : ink, { loose: .12 + t * .62 });
     }
   }
 
-  // Orient the main faces of the architecture toward the shared camera.
-  function architecture(x, z, turn) {
-    const sin = Math.sin(turn), cos = Math.cos(turn);
-    return (dx, y, dz, nx, ny, nz, lip = false) => {
-      point(x + dx * cos + dz * sin, y, z + dz * cos - dx * sin,
-        nx * cos + nz * sin, ny, nz * cos - nx * sin, { pagoda: true, lip });
-    };
+  const turn = .43;
+  const sin = Math.sin(turn), cos = Math.cos(turn);
+  function stone(x, y, z, ink, lip = false) {
+    add(.49 + x * cos + z * sin, y, -.04 + z * cos - x * sin, ink, { pagoda: true, lip });
   }
+  function platform(bottom, top, half, count) {
+    for (let i = 0; i < count; i++) {
+      const across = signed();
+      const t = random();
+      const y = bottom + (top - bottom) * t;
+      const side = i % 3 === 0;
+      const band = t < .18 || t > .83;
+      const ink = (side ? .78 : .48) * (band ? 1.15 : .74);
+      if (side) stone(-half, y, across * half, ink, band);
+      else stone(across * half, y, half, ink, band);
+    }
+  }
+  platform(ground, ground + .035, .226, 750);
+  platform(ground + .035, ground + .069, .204, 750);
+  platform(ground + .069, ground + .102, .182, 800);
 
-  // Each tier has curved eaves above a recessed central bay and two corner posts.
-  const pagoda = architecture(-.29, -.07, .43);
   const tiers = [
-    { base: ground, eave: -.15, half: .273, width: .348, rise: .115, walls: 3420, roof: 3230 },
-    { base: -.124, eave: .14, half: .229, width: .282, rise: .110, walls: 3230, roof: 2945 },
-    { base: .166, eave: .415, half: .186, width: .224, rise: .133, walls: 2850, roof: 2945 },
+    { base: ground + .102, eave: -.195, half: .326, wall: .175, rise: .182, facade: 1800, roof: 3200, underside: 1250 },
+    { base: -.142, eave: .129, half: .274, wall: .142, rise: .158, facade: 1500, roof: 2800, underside: 1030 },
+    { base: .187, eave: .407, half: .224, wall: .119, rise: .181, facade: 1300, roof: 2400, underside: 900 },
   ];
-  for (const tier of tiers) {
-    // The pavilion bodies share the hip roof's interior, so no flat cap is visible.
-    for (let i = 0; i < tier.walls; i++) {
-      const across = signed() * .5;
-      const elevation = random();
-      const post = i % 7 === 0;
-      const u = (post ? Math.sign(across) * (.43 + Math.abs(across) * .12) : across) * tier.width;
-      const y = tier.base + elevation * (tier.eave - tier.base + .054);
-      const bay = !post && Math.abs(across) < .19 && elevation < .72;
-      const face = tier.width * (bay ? .39 : .5);
-      const edge = post || elevation < .065 || elevation > .86;
-      if (i % 2 === 0) pagoda(u, y, face, 0, 0, 1, edge);
-      else pagoda(-face, y, u, -1, 0, 0, edge);
+  for (const { base, eave, half, wall, rise, facade, roof, underside } of tiers) {
+    for (let i = 0; i < facade; i++) {
+      const v = random(), u = signed();
+      const opening = Math.abs(u) < .43 && v > .18 && v < .78 - .27 * Math.abs(u);
+      const pillar = i % 5 === 0;
+      const across = wall * (pillar ? Math.sign(u) * (.88 + .12 * Math.abs(u)) : u);
+      const y = base + (eave - base + .036) * v;
+      const d = wall * (opening && !pillar ? .79 : 1);
+      const shadow = opening && !pillar ? .36 + .17 * Math.cos(u * 153) : .10;
+      const ink = .30 + shadow + .26 * ease(.53, .99, v) + (pillar ? .26 : 0);
+      if (i % 3 === 0) stone(-d, y, across, ink * 1.17, pillar);
+      else stone(across, y, d, ink, pillar);
     }
-    for (let i = 0; i < tier.roof; i++) {
-      const side = i % 4;
-      const eaves = i % 5 === 0;
-      const t = eaves ? 1 - random() * .033 : Math.sqrt(random());
-      const along = signed();
-      const edge = t > .96;
-      const width = tier.half * t;
-      const tileRelief = eaves ? -random() * .017 : Math.cos(along * Math.PI * 16) * .003 * t;
-      const height = tier.eave + tier.rise * (1 - t) ** 1.6 + .059 * t ** 4 * Math.abs(along) ** 3 + tileRelief;
-      const outward = .34 * (1 - t) - .27 * t ** 3 * Math.abs(along) ** 3;
-      const directionX = side === 1 ? -1 : side === 3 ? 1 : 0;
-      const directionZ = side === 0 ? 1 : side === 2 ? -1 : 0;
-      pagoda(width * (directionX + directionZ * along), height, width * (directionZ - directionX * along),
-        directionX * outward, Math.sqrt(1 - outward ** 2), directionZ * outward, edge);
+    for (let i = 0; i < roof + underside; i++) {
+      const shadow = i >= roof;
+      const rim = shadow && i % 5 !== 0;
+      const t = rim ? .981 + random() * .019 : Math.sqrt(random());
+      const u = signed();
+      const width = half * t;
+      const corner = .083 * t ** 4 * Math.abs(u) ** 5;
+      const tiles = Math.cos(u * Math.PI * 24);
+      const y = eave + rise * (1 - t) ** 1.58 + corner
+        + (shadow ? -.010 - random() * .023 : .004 * tiles * t);
+      const side = i % 5 < 2;
+      const ink = shadow ? (rim ? .94 : .60)
+        : .33 + .13 * tiles + .19 * (1 - t) + (side ? .08 : 0) + .17 * ease(.88, 1, Math.abs(u));
+      if (side) stone(-width, y, width * u, ink, rim);
+      else stone(width * u, y, width, ink, rim);
     }
   }
-  for (let i = 0; i < 380; i++) {
-    const t = (i + random()) / 380;
+
+  for (let i = 0; i < 520; i++) {
+    const t = (i + random()) / 520;
     const angle = random() * TAU;
-    const radius = .012 * (1 - t) + .003;
-    pagoda(Math.cos(angle) * radius, .54 + t * .165, Math.sin(angle) * radius,
-      Math.cos(angle), 0, Math.sin(angle), true);
+    const ring = (1 + Math.cos(t * 67)) * .003;
+    const radius = .004 + .018 * (1 - t) ** 1.6 + ring;
+    stone(Math.cos(angle) * radius, .566 + t * .156, Math.sin(angle) * radius, .54 + .33 * Math.sin(angle) ** 2, true);
   }
 
   return points;
