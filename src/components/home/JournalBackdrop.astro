@@ -1,0 +1,54 @@
+---
+import dappledLight from '../../assets/journal-dappled-light.webp';
+import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
+
+// These WebP variants are already compressed; the shared image service uses
+// lossless encoding to preserve the Hero's exact pixels.
+---
+
+<div class="journal-backdrop" aria-hidden="true">
+  <img
+    src={dappledLightSmall.src}
+    srcset={`${dappledLightSmall.src} ${dappledLightSmall.width}w, ${dappledLight.src} ${dappledLight.width}w`}
+    sizes="100vw"
+    width={dappledLight.width}
+    height={dappledLight.height}
+    alt=""
+    loading="lazy"
+    decoding="async"
+  />
+</div>
+
+<style>
+.journal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
+}
+.journal-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: .7;
+}
+.journal-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #f4f5ed0d, #f4f5ed70 48%, #f4f5ed70 88%, #f4f5ed0d);
+}
+@media (max-width: 767px) {
+  .journal-backdrop img {
+    object-position: 18% center;
+    opacity: .55;
+  }
+  .journal-backdrop::after {
+    background: #f4f5ed40;
+  }
+}
+</style>

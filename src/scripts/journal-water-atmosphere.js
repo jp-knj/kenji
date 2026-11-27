@@ -1,5 +1,5 @@
 /**
- * A section-wide water atmosphere. The collection owns the only animation clock;
+ * Section-wide drifting dots. The collection owns the only animation clock;
  * this compositor borrows its frame and never schedules animation on its own.
  */
 const TAU = Math.PI * 2;
@@ -22,7 +22,7 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
   let points = [], quietAreas = [], pulses = [], edgeMask = null;
   let time = null, frames = 0, lastDiagnostic = -1, totalPulses = 0;
   let destroyed = false, failed = false, ready = false;
-  let sampleOffset = {x: 0, y: 0}, backgroundOffset = 0;
+  let sampleOffset = {x: 0, y: 0};
 
   function diagnostics(force = false) {
     const tick = Math.floor((time ?? 0) * 4);
@@ -38,7 +38,6 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
     section.dataset.journalWaterPulseCount = String(pulses.length);
     section.dataset.journalWaterPulses = String(totalPulses);
     section.dataset.journalWaterSampleOffset = `${sampleOffset.x.toFixed(2)},${sampleOffset.y.toFixed(2)}`;
-    section.dataset.journalWaterBackgroundOffset = backgroundOffset.toFixed(2);
   }
 
   function disable() {
@@ -53,7 +52,7 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
     for (const area of quietAreas) {
       const dx = Math.max(area.left - x, 0, x - area.right);
       const dy = Math.max(area.top - y, 0, y - area.bottom);
-      // A soft halo around real text leaves ample dots in the open water.
+      // A soft halo around real text keeps dots in the open space.
       value = Math.min(value, .18 + .82 * clamp(Math.hypot(dx, dy) / 34, 0, 1));
     }
     return value;
@@ -90,51 +89,13 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
     };
   }
 
-  function waveY(x, band, underside = false) {
-    const u = x / Math.max(1, width);
-    const phase = band * 2.05;
-    const drift = Math.sin(time * .19 + phase) * Math.min(24, height * .035);
-    const rippleSwell = pulses.reduce((sum, pulse) => {
-      const age = time - pulse.born;
-      const distance = Math.abs(x - pulse.x);
-      const front = distance - age * 145;
-      return sum + Math.sin(front * .018) * Math.exp(-front * front / 14000)
-        * Math.exp(-age * .7) * pulse.strength * 12;
-    }, 0);
-    return height * (.2 + band * .28) + drift
-      + Math.sin(u * TAU * .72 - time * .12 + phase) * height * .075
-      + Math.cos(u * TAU * 1.22 + time * .085 + phase) * height * .022
-      + rippleSwell + (underside ? height * (.14 + .025 * Math.sin(u * TAU + phase + time * .08)) : 0);
-  }
-
-  function drawPlanes() {
-    const colors = ['#b8d2ea', '#d9e8f3', '#b8d2ea'];
-    const segments = 32, overscan = 40;
-    for (let band = 0; band < 3; band++) {
-      context.fillStyle = colors[band];
-      context.globalAlpha = band === 1 ? .4 : .28;
-      context.beginPath();
-      for (let i = 0; i <= segments; i++) {
-        const x = -overscan + (width + overscan * 2) * i / segments;
-        const y = waveY(x, band);
-        if (i) context.lineTo(x, y); else context.moveTo(x, y);
-      }
-      for (let i = segments; i >= 0; i--) {
-        const x = -overscan + (width + overscan * 2) * i / segments;
-        context.lineTo(x, waveY(x, band, true));
-      }
-      context.closePath(); context.fill();
-    }
-    backgroundOffset = waveY(width * .3, 0) - height * .2;
-  }
-
   function drawDots(frame) {
-    context.fillStyle = '#5f83c5';
+    context.fillStyle = '#78856a';
     let index = 0;
     for (const point of points) {
       const cloth = clothOffset(point, frame);
-      // Broad, slow currents and local drift are deliberately out of phase with
-      // the planes. No point wraps across an edge or jumps to another position.
+      // Broad currents and local drift use different phases. No point wraps
+      // across an edge or jumps to another position.
       let dx = Math.sin(time * .23 + point.v * 5 + point.phase * .15) * 10
         + Math.cos(time * .13 * point.drift + point.phase) * 3 + cloth.x;
       let dy = Math.cos(time * .17 + point.u * 5.2 + point.phase * .12) * 8
@@ -203,7 +164,7 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
         context.setTransform(dpr, 0, 0, dpr, 0, 0);
         context.globalCompositeOperation = 'source-over';
         context.globalAlpha = 1; context.clearRect(0, 0, width, height);
-        drawPlanes(); drawDots(frame);
+        drawDots(frame);
         // Fade the whole composition into the surrounding page without a hard
         // section edge; the text and interactive list remain separate HTML.
         if (edgeMask) {
@@ -216,7 +177,7 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
     },
     getState() {
       return {ready, failed, frames, time: time ?? 0, width, height, dpr, points: points.length,
-        pulses: pulses.length, totalPulses, sampleOffset: {...sampleOffset}, backgroundOffset};
+        pulses: pulses.length, totalPulses, sampleOffset: {...sampleOffset}};
     },
     destroy() {
       destroyed = true; ready = false; points = []; quietAreas = []; pulses = []; edgeMask = null;

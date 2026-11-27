@@ -482,8 +482,7 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   assert.equal(headingOnly.atmosphere.time, headingOnly.water.time);
   assert.equal(headingOnly.paints, 0, 'an offscreen native canvas must not request paints');
   assert.notDeepEqual(headingOnly.atmosphere.sampleOffset, initial.atmosphere.sampleOffset);
-  assert.notEqual(headingOnly.atmosphere.backgroundOffset, initial.atmosphere.backgroundOffset);
-  assert.ok(f.rafs.size <= 1, 'dots and color planes use the existing frame clock');
+  assert.ok(f.rafs.size <= 1, 'section dots use the existing frame clock');
 
   const pointer = f.event(f.section, 'pointerdown', {pointerType: 'mouse', clientX: 160, clientY: 230});
   assert.equal(pointer.defaultPrevented, false);

@@ -1,10 +1,12 @@
 ---
 import FloatingCollection from '../FloatingCollection.astro';
+import JournalBackdrop from './JournalBackdrop.astro';
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 const cards = await resolveHomeItems(inTheMaking);
 ---
 <section class="journal-section" id="journal" aria-labelledby="journal-heading" data-journal-water-section>
+  <JournalBackdrop />
   <canvas class="journal-water" data-journal-water aria-hidden="true"></canvas>
   <div class="page-width journal-layout">
     <div class="journal-intro">
@@ -39,7 +41,7 @@ const cards = await resolveHomeItems(inTheMaking);
 }
 .journal-section {
   padding-block:var(--section-space-top) var(--section-space);
-  background:linear-gradient(#e8f1f5,#e8f1f594);
+  background:linear-gradient(#edf4f8, #f1f3e9 24%, #f2f2e9 76%, var(--mist));
 }
 .journal-layout {
   display:grid;
