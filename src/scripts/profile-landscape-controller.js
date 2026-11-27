@@ -5,6 +5,7 @@ import { createProfileInteractionField } from './profile-interaction-field.js';
 import { createProfileHTMLSurface } from './profile-html-surface.js';
 import { createCityGeometry, createWindmill, createFlock } from './profile-scene-geometry.js';
 import { createProfileWaterReflection } from './profile-water-reflection.js';
+import { createAboutObjects, createAboutObjectMotion } from './profile-about-objects.js';
 
 const mountedProfiles = new WeakMap();
 const modelCache = new WeakMap();
@@ -24,6 +25,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const abort = new AbortController();
   const on = (el, event, fn, options = {}) => el.addEventListener(event, fn, { ...options, signal: abort.signal });
   const keys = ['letters', 'city', 'language'];
+  const useAboutObjects = root.dataset.profileObjects === 'true';
   let selected = keys.includes(root.dataset.initialScene) ? root.dataset.initialScene : 'letters';
   let renderer = null, disposed = false, motion = Boolean(initialMotion), visible = false, pageActive = true;
   let transitionState = document.documentElement.dataset.vtState;
@@ -33,6 +35,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   let targets = {}, current = new Float32Array(), from = new Float32Array(), points = new Float32Array();
   let kinds = new Uint8Array(), flex = new Float32Array(), sizes = new Float32Array(), seeds = new Float32Array(), capacity = 0;
   let objectBox = null, windmill = null, flock = null;
+  let aboutObjects = null, objectMotion = null;
   let projector, landscape, textureVersion = 0, masks = [];
   let pointer = null, ripples = [], lastRipple = -100, renders = 0, fixedSignature = 0;
   let maxLight = 0;
@@ -152,17 +155,28 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const nextDpr = Math.min(2, devicePixelRatio || 1);
     if (!r.width || !r.height || (!force && !regionChanged && r.width === width && r.height === height && nextContentWidth === contentWidth && nextDpr === dpr)) return;
     width = r.width; contentWidth = nextContentWidth; height = r.height; dpr = nextDpr;
-    const city = buildCity();
     const box = sceneBox();
     surfaceTop = box.y;
     surfaceWidth = box.width;
-    windmill = createWindmill(box, capacity);
-    flock = createFlock(box, capacity);
-    targets = { city, letters: windmill.points, language: flock.points };
+    if (useAboutObjects) {
+      aboutObjects = createAboutObjects(box, contentWidth);
+      capacity = aboutObjects.count;
+      objectMotion = createAboutObjectMotion(capacity);
+      targets = Object.fromEntries(keys.map(key => [key, aboutObjects.shapes[key].points]));
+    } else {
+      const city = buildCity();
+      windmill = createWindmill(box, capacity);
+      flock = createFlock(box, capacity);
+      targets = { city, letters: windmill.points, language: flock.points };
+    }
     current = new Float32Array(targets[selected]); from = new Float32Array(current); points = new Float32Array(capacity * 8);
     pointer = null; ripples = [];
     morph = 1; cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix;
-    try { renderer.resize(width, height, dpr); buildTextures(); htmlSurface?.invalidate(); paint(); wake(); } catch (error) { fallback(error); }
+    try {
+      renderer.resize(width, height, dpr);
+      if (aboutObjects) measureText(); else buildTextures();
+      htmlSurface?.invalidate(); paint(); wake();
+    } catch (error) { fallback(error); }
   }
 
   function cancelHover() {
@@ -180,6 +194,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     from.set(current); fromCityMix = cityMix; selected = key;
     morph = renderer && animated() ? 0 : 1;
     updateContent(announce); pointer = null;
+    objectMotion?.reset();
     if (renderer) {
       if (!animated()) { current.set(targets[selected]); cityMix = selected === 'city' ? 1 : 0; }
       measureText(); addRipple(width * .52, height * .51, .85, 'theme');
@@ -189,29 +204,34 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
 
   function paint(dt = 0) {
     if (!renderer || disposed || !targets[selected]) return;
-    if (selected === 'letters') windmill.update(time, animated());
-    if (selected === 'language') flock.update(time, animated());
+    const object = aboutObjects?.shapes[selected];
+    const moving = animated(), reach = object ? clamp(width * .12, 85, 152) : clamp(width * .12, 105, 160);
+    if (object) object.update(time, moving);
+    else if (selected === 'letters') windmill.update(time, moving);
+    else if (selected === 'language') flock.update(time, moving);
+    if (objectMotion) objectMotion.step(moving ? dt : 0);
     const eased = smooth(morph), target = targets[selected];
     cityMix = fromCityMix + ((selected === 'city' ? 1 : 0) - fromCityMix) * eased;
     fixedSignature = 0; maxLight = 0;
-    const moving = animated(), reach = clamp(width * .12, 105, 160);
     if (pointer && dt > 0) {
       const follow = 1 - Math.exp(-dt * 18);
       pointer.x += (pointer.tx - pointer.x) * follow; pointer.y += (pointer.ty - pointer.y) * follow;
     }
     for (let i = 0; i < capacity; i++) {
       const at = i * 4, out = i * 8;
-      const x = from[at] + (target[at] - from[at]) * eased;
-      const y = from[at + 1] + (target[at + 1] - from[at + 1]) * eased;
+      let x = from[at] + (target[at] - from[at]) * eased;
+      let y = from[at + 1] + (target[at + 1] - from[at + 1]) * eased;
       let alpha = from[at + 2] + (target[at + 2] - from[at + 2]) * eased;
       const depth = from[at + 3] + (target[at + 3] - from[at + 3]) * eased;
       current[at] = x; current[at + 1] = y; current[at + 2] = alpha; current[at + 3] = depth;
-      const kind = selected === 'city' ? kinds[i] : selected === 'letters' ? 6 : 7;
-      // Water and input affect only light. Coordinates come exclusively from
-      // the scene geometry and the deliberate transition between scenes.
-      const water = reflection.sample(y, moving ? time : 0, surfaceWidth, surfaceTop);
-      alpha *= water.alpha;
+      const kind = object ? object.kinds[i] : selected === 'city' ? kinds[i] : selected === 'letters' ? 6 : 7;
+      const water = object ? null : reflection.sample(y, moving ? time : 0, surfaceWidth, surfaceTop);
+      if (water) alpha *= water.alpha;
       const light = moving ? interaction.sample(x, y, pointer, ripples, time, reach) : 0;
+      if (moving && object) {
+        const offset = objectMotion.sample(i, x, y, pointer, ripples, time, reach, object.stiffness[i]);
+        x += offset.x; y += offset.y;
+      }
       maxLight = Math.max(maxLight, light);
       alpha = Math.min(1, alpha * (1 + light * .42));
       let textOpacity = 1;
@@ -221,18 +241,20 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
         textOpacity = Math.min(textOpacity, .12 + .88 * smooth(edge));
       }
       alpha *= textOpacity;
-      const radius = (contentWidth <= 600 ? 1.45 : 1.95) * water.radius;
+      const radius = object ? object.radii[i] : (contentWidth <= 600 ? 1.45 : 1.95) * water.radius * sizes[i];
       points[out] = x; points[out + 1] = y; points[out + 2] = depth; points[out + 3] = alpha;
-      points[out + 4] = radius * sizes[i] * (1 + light * .34); points[out + 5] = kind; points[out + 6] = selected === 'city' ? flex[i] : 1; points[out + 7] = seeds[i];
+      points[out + 4] = radius * (1 + light * .34); points[out + 5] = kind;
+      points[out + 6] = object ? object.stiffness[i] : selected === 'city' ? flex[i] : 1;
+      points[out + 7] = object ? 0 : seeds[i];
       if (selected === 'city' && morph === 1 && (kind === 0 || kind === 4)) fixedSignature = (Math.imul(fixedSignature, 31) + Math.round(current[at] * 100) * 31 + Math.round(current[at + 1] * 100)) | 0;
     }
     try {
-      renderer.render({ time, reducedMotion: !animated(), scene: keys.indexOf(selected), cityMix, morph, points, count: capacity, ripples: ripples.map(r => ({ ...r, age: time - r.t })), waterline: surfaceTop, landscapeTexture, textureVersion });
+      renderer.render({ time, reducedMotion: !animated(), scene: keys.indexOf(selected), cityMix, morph, points, count: capacity, ripples: aboutObjects ? [] : ripples.map(r => ({ ...r, age: time - r.t })), waterline: surfaceTop, landscapeTexture: aboutObjects ? null : landscapeTexture, textureVersion });
       renders++;
       root.dataset.engine = renderer.engine; root.dataset.morph = morph.toFixed(2); root.dataset.renderTime = time.toFixed(3);
       root.dataset.renderCount = String(renders); root.dataset.fixedGeometry = String(fixedSignature); root.dataset.ripples = String(ripples.length); root.dataset.points = String(capacity);
       syncHTML();
-      root.dataset.reflections = 'upright'; root.dataset.interactionLight = maxLight.toFixed(3);
+      root.dataset.reflections = aboutObjects ? 'none' : 'upright'; root.dataset.interactionLight = maxLight.toFixed(3);
     } catch (error) { fallback(error); }
   }
 
@@ -291,7 +313,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   function initializeRenderer() {
     if (disposed) return;
     try {
-      if (!model) {
+      if (!useAboutObjects && !model) {
         const source = root.querySelector('[data-profile-model]') || root.closest('[data-profile-section]')?.querySelector('[data-profile-model]');
         model = modelCache.get(source);
         if (!model) { model = JSON.parse(source.textContent); modelCache.set(source, model); }
@@ -397,7 +419,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   }); visibilityObserver.observe(stage);
   function setMotion(enabled) {
     if (disposed) return;
-    motion = Boolean(enabled); stop(); morph = 1; ripples = []; pointer = null;
+    motion = Boolean(enabled); stop(); morph = 1; ripples = []; pointer = null; objectMotion?.reset();
     if (renderer) { current.set(targets[selected]); from.set(current); cityMix = selected === 'city' ? 1 : 0; fromCityMix = cityMix; paint(); }
     root.dataset.motion = animated() ? 'on' : 'off'; wake();
   }

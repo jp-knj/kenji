@@ -3,7 +3,6 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
-import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,10 +87,10 @@ html = page.path.read_text()
 for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', 'Astro Japan', 'Talks', '新しいタブで開く'):
     assert text in html, text
 assert html.count('data-profile-landscape') == 1
-assert html.count('data-profile-model') == 1
+assert html.count('data-profile-objects="true"') == 1
 assert 'data-reflection-study' not in html
 assert 'data-reflection-motion' not in html
-assert 'data-profile-model' in html
+assert 'data-profile-model' not in html
 assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
 assert 'data-initial-scene="letters"' in home.path.read_text()
 html = home.path.read_text()
@@ -125,13 +124,9 @@ for ancestor, child in dynamic:
     assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
 assert not any(ref in page.refs for ref in ('/hero.css', '/portfolio.css', '/profile-landscape.css', '/floating-collection.css', '/water-list.css', '/social-links.css', '/interaction-notice.css'))
 
-model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
-assert len(model['points']) == 7850
-visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
-assert len(visible) == 5840
-shipped_model = json.loads(re.search(r'<script[^>]*data-profile-model[^>]*>(.*?)</script>', html, re.S)[1])
-assert shipped_model == {'points': visible}, 'Only rendered points belong in the HTML'
-assert (ROOT / 'public/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
+fallbacks = [image for image in home.images if 'kp-static-object' in image.get('class', '').split()]
+assert [image['src'] for image in fallbacks] == [f'/assets/profile/about-{scene}.png' for scene in ('letters', 'city', 'language')]
+assert all(image.get('loading') == 'lazy' and image.get('alt') == '' for image in fallbacks)
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.

@@ -8,13 +8,14 @@ import { makeLandscape } from '../../src/scripts/profile-landscape.js';
 import { profileModel } from '../../src/data/profile-model.js';
 import { createProfileWaterReflection } from '../../src/scripts/profile-water-reflection.js';
 import * as sceneGeometry from '../../src/scripts/profile-scene-geometry.js';
+import * as aboutObjects from '../../src/scripts/profile-about-objects.js';
 
 const model = JSON.stringify(profileModel);
 function event(type, values = {}) {
   return Object.assign(new Event(type, { cancelable: true }), values);
 }
 
-async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
+async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', projectObjects = false, width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
   let focus = null, focusVisible = false, stamp = 0, id = 0, failDraw = false;
   const raf = new Map(), timers = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
   const hover = Object.assign(new EventTarget(), {matches: canHover});
@@ -52,6 +53,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   label.getBoundingClientRect = () => textRects[0] || {width: 0, height: 0};
   label.getClientRects = () => textRects;
   root.dataset.initialScene = scene;
+  if (projectObjects) root.dataset.profileObjects = 'true';
   if (bleed) root.dataset.profileBleed = 'true';
   root.style.setProperty = (key, value) => { root.style[key] = value; };
   const modelNode = {textContent: model};
@@ -91,6 +93,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     './profile-interaction-field.js': { createProfileInteractionField },
     './profile-landscape.js': { makeLandscape },
     './profile-scene-geometry.js': sceneGeometry,
+    './profile-about-objects.js': aboutObjects,
     './profile-water-reflection.js': { createProfileWaterReflection },
     './profile-html-surface.js': { createProfileHTMLSurface: () => null },
   };
@@ -610,5 +613,38 @@ test('a wide background keeps foreground size and alignment within the shared co
   for (let at = 0; at < 2100 * 8; at += 8) {
     assert.ok(Math.abs(frames[1][at] - frames[0][at] - 320) < .001);
     assert.equal(frames[1][at + 1], frames[0][at + 1]);
+  }
+});
+
+
+test('About objects morph, give way near input and settle in both renderers', async t => {
+  for (const webgl of [true, false]) {
+    const options = {projectObjects: true, webgl, width: 780, scene: 'letters'};
+    const f = await fixture(options), control = await fixture(options);
+    t.after(() => { f.api.destroy(); control.api.destroy(); });
+    assert.equal(f.api.getState().points, 8600);
+    const initial = f.frame.points;
+    const at = Math.floor(initial.length / 16) * 8;
+    const pointerX = initial[at] - 14, pointerY = initial[at + 1] + 15;
+    f.stage.dispatchEvent(event('pointermove', {clientX: pointerX, clientY: pointerY, pointerType: 'mouse'}));
+    f.advance(9); control.advance(9);
+    const distance = Math.hypot(f.frame.points[at] - control.frame.points[at], f.frame.points[at + 1] - control.frame.points[at + 1]);
+    assert.ok(distance > 7, 'Near points move independently of the idle pose');
+    f.stage.dispatchEvent(event('pointerleave'));
+    f.advance(42); control.advance(42);
+    assert.ok(Math.hypot(f.frame.points[at] - control.frame.points[at], f.frame.points[at + 1] - control.frame.points[at + 1]) < 2);
+
+    f.buttons[1].dispatchEvent(new Event('click'));
+    f.advance(26);
+    assert.equal(f.api.getState().scene, 'city');
+    assert.equal(f.api.getState().morph, 1);
+    assert.ok(f.frame.points.some((point, i) => i % 8 === 5 && point === 9), 'The city has a distinct building material');
+    f.buttons[2].dispatchEvent(new Event('click'));
+    f.api.setMotion(false);
+    assert.equal(f.raf.size, 0);
+    const paused = f.frame.points;
+    for (const kind of [8, 9, 10]) assert.ok(paused.some((point, i) => i % 8 === 5 && point === kind));
+    f.advance(12);
+    assert.deepEqual(f.frame.points, paused);
   }
 });

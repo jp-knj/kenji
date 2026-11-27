@@ -1,7 +1,6 @@
 ---
 import FloatingCollection from '../FloatingCollection.astro';
 import JournalBackdrop from './JournalBackdrop.astro';
-import sculptureStill from '../../assets/journal-sculpture.webp';
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 const cards = await resolveHomeItems(inTheMaking);
@@ -13,10 +12,6 @@ const cards = await resolveHomeItems(inTheMaking);
     <div class="journal-intro">
       <h2 id="journal-heading">In the<br />making.</h2>
       <a href="/journal/" class="inline-link">Journal <span aria-hidden="true">↗</span></a>
-      <div class="journal-sculpture" data-journal-sculpture aria-hidden="true">
-        <img src={sculptureStill.src} width={sculptureStill.width} height={sculptureStill.height} alt="" loading="lazy" decoding="async" />
-        <canvas></canvas>
-      </div>
     </div>
     <FloatingCollection cards={cards} kind="writing" presentation="list" labelledBy="journal-heading" />
   </div>
@@ -124,32 +119,7 @@ const cards = await resolveHomeItems(inTheMaking);
 .journal-layout .journal-intro > .inline-link {
   margin-top: 28px;
 }
-.journal-sculpture {
-  position: relative;
-  width: min(calc(100% + 32px), 480px);
-  aspect-ratio: 480 / 430;
-  margin-block-start: 12px;
-  margin-inline-start: -16px;
-}
-.journal-sculpture :is(img, canvas) {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.journal-sculpture canvas,
-.journal-sculpture[data-rendered] img {
-  visibility: hidden;
-}
-.journal-sculpture[data-rendered] canvas {
-  visibility: visible;
-}
 @media (max-width: 767px) {
-  .journal-sculpture {
-    flex: 0 0 min(100%, 340px);
-    margin: 0 auto;
-  }
   .journal-section .journal-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;

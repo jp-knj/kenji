@@ -14,7 +14,7 @@ export function createProfileCanvasRenderer(canvas) {
   if (!context) throw new Error('Canvas2D is unavailable for the profile field.');
   const MAX_PIXELS = 3 * 1024 * 1024;
   const MAX_EDGE = 3072;
-  const COLORS = ['#2f5d75', '#417076', '#4f7d9c'];
+  const COLORS = ['#2f5d75', '#417076', '#4f7d9c', '#2a4e6f', '#376460', '#74567a'];
   const TAU = Math.PI * 2;
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const number = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -77,7 +77,7 @@ export function createProfileCanvasRenderer(canvas) {
       if (kind === 2 || !Number.isFinite(x) || !Number.isFinite(y)
         || !Number.isFinite(alpha) || !Number.isFinite(radius) || alpha <= .0001 || radius <= 0
         || x < -radius || y < -radius || x > width + radius || y > height + radius) continue;
-      const color = kind === 1 || kind === 5 ? 1 : kind === 3 ? 2 : 0;
+      const color = kind >= 8 && kind <= 10 ? kind - 5 : kind === 1 || kind === 5 ? 1 : kind === 3 ? 2 : 0;
       if (color !== previousColor) { ctx.fillStyle = COLORS[color]; previousColor = color; }
       // Do not quantize alpha or apply a second spring/wind field. A supplied
       // size/brightness response remains just as precise as its position.

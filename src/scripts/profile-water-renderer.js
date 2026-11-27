@@ -96,6 +96,9 @@ export function createProfileRenderer(canvas) {
       vec3 ink = vec3(0.1843, 0.3647, 0.4588);
       if (abs(kind - 1.0) < 0.25 || abs(kind - 5.0) < 0.25) ink = vec3(0.255, 0.438, 0.462);
       if (abs(kind - 3.0) < 0.25) ink = vec3(0.310, 0.490, 0.610);
+      if (abs(kind - 8.0) < 0.25) ink = vec3(0.1647, 0.3059, 0.4353);
+      if (abs(kind - 9.0) < 0.25) ink = vec3(0.2157, 0.3922, 0.3765);
+      if (abs(kind - 10.0) < 0.25) ink = vec3(0.455, 0.337, 0.478);
       vColor = ink;
       vSize = clamp(aAppearance.y * 2.0 * uPointScale.x, 1.0, uPointScale.y);
       gl_PointSize = vSize;

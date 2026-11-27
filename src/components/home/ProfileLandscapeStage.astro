@@ -5,7 +5,6 @@ interface Props { scenes: readonly Scene[]; initialScene: Scene['id']; }
 const { scenes, initialScene } = Astro.props;
 ---
 <div class="kp-stage">
-  <img class="kp-static-landscape" src="/assets/profile/hangzhou-static.svg" width="1440" height="1080" alt="水面に映る塔と柳、淡い山並みを、上下の向きを保った点描で描く杭州の風景。" loading="lazy" decoding="async" />
   <canvas class="kp-canvas" aria-hidden="true"></canvas>
   <div class="kp-content">
     <div class="kp-shell page-width">
@@ -31,6 +30,7 @@ const { scenes, initialScene } = Astro.props;
               <a class="kp-text" href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
             </nav>}
           </div>
+          <img class="kp-static-object" src={`/assets/profile/about-${scene.id}.png`} width="840" height="760" alt="" loading="lazy" decoding="async" />
           <div class="kp-object-region" aria-hidden="true"></div>
           <p class="kp-sr-only">{scene.alternative}</p>
         </article>
@@ -138,14 +138,11 @@ const { scenes, initialScene } = Astro.props;
   display: block;
   z-index: 1;
 }
-:global(.profile-landscape) .kp-static-landscape {
+:global(.profile-landscape) .kp-static-object {
   display: block;
-  width: 100%;
-  max-height: 560px;
-  object-fit: contain;
-}
-:global(.profile-landscape.kp-ready:not([data-scene='city'])) .kp-static-landscape {
-  display: none;
+  width: min(100%, 520px);
+  height: auto;
+  margin-top: 24px;
 }
 :global(.profile-landscape) .kp-panel {
   position: relative;
@@ -231,7 +228,7 @@ const { scenes, initialScene } = Astro.props;
 :global(.profile-landscape.kp-enhanced) .kp-canvas {
   display: block;
 }
-:global(.profile-landscape.kp-enhanced) .kp-static-landscape {
+:global(.profile-landscape.kp-enhanced) .kp-static-object {
   display: none;
 }
 :global(.profile-landscape.kp-enhanced) .kp-topline {

@@ -7,7 +7,6 @@ import {mountClothField} from './cloth-field.js';
 import {createListReflectionSurface} from './list-reflection-surface.js';
 import {createJournalWaterAtmosphere} from './journal-water-atmosphere.js';
 import {createJournalBackdrop} from './journal-backdrop.js';
-import {createJournalSculpture} from './journal-sculpture.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const instances = new WeakMap();
@@ -54,7 +53,6 @@ export function mountFloatingCollection(root) {
   let scrollPulses = 0, scrollTravel = 0, previousScroll = window.scrollY || 0, lastScrollWave = -Infinity;
   let reflection = null, atmosphere = null, lastAtmosphereInput = -Infinity;
   const backdrop = createJournalBackdrop(journalSection?.querySelector('[data-journal-backdrop-image]'));
-  const sculpture = createJournalSculpture(journalSection?.querySelector('[data-journal-sculpture]'), invalidate);
   if (listPresentation) {
     try { reflection = createListReflectionSurface(root, root.querySelector('[data-collection-reflection]'), cards); }
     catch { /* The same readable HTML list remains the baseline. */ }
@@ -192,7 +190,6 @@ export function mountFloatingCollection(root) {
       }
       reflection?.resize(width, height, dpr);
       atmosphere?.resize(dpr);
-      sculpture?.resize(dpr);
       if (native && height > 0) {
         stage.style.height = `${height}px`;
         const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
@@ -224,7 +221,6 @@ export function mountFloatingCollection(root) {
     // by the list itself so an offscreen canvas never trips the paint watchdog.
     backdrop?.render(frame, reduced.matches);
     atmosphere?.render(frame);
-    sculpture?.render(frame, reduced.matches);
     if (!canDraw()) return;
     for (const card of cards) {
       if (card.sample < 0) sampleFor(card, frame);
@@ -434,9 +430,7 @@ export function mountFloatingCollection(root) {
       for (const card of cards) { card.pose = {x: 0, y: 0, angle: 0}; card.velocity = {x: 0, y: 0}; card.waveX = 0; card.waveY = 0; card.reactions = []; }
       reflection?.clearRipples();
       atmosphere?.clearRipples();
-      const stillFrame = {time: lastTime ?? 0, motion: false};
-      backdrop?.render(stillFrame, true);
-      sculpture?.render(stillFrame, true);
+      backdrop?.render({time: lastTime ?? 0, motion: false}, true);
       if (!native) positionDOM();
     }
     invalidate(); diagnostics(true);
@@ -447,7 +441,6 @@ export function mountFloatingCollection(root) {
       desiredMotion = Boolean(enabled);
       activeMotion = Boolean(enabled) && Boolean(field);
       field?.setMotion(enabled, explicit);
-      if (!activeMotion) sculpture?.render({time: lastTime ?? 0, motion: false});
       invalidate(); diagnostics(true);
       return activeMotion;
     },
@@ -459,7 +452,7 @@ export function mountFloatingCollection(root) {
     destroy() {
       if (destroyed) return;
       destroyed = true; cancelWatchdog(); controller.abort();
-      resizeObserver.disconnect(); intersection.disconnect(); field?.destroy(); reflection?.destroy(); atmosphere?.destroy(); backdrop?.destroy(); sculpture?.destroy();
+      resizeObserver.disconnect(); intersection.disconnect(); field?.destroy(); reflection?.destroy(); atmosphere?.destroy(); backdrop?.destroy();
       const focused = list.contains(document.activeElement) ? document.activeElement : null;
       for (const {element} of cards) { element.removeAttribute('drawable'); element.style.removeProperty('transform'); }
       if (list.parentElement !== stage) stage.append(list);
