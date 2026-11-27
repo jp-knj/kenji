@@ -32,9 +32,8 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   let textMounts = 0;
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
-  let navigationHero = null;
   const dependencies = {
-    './home-navigation.js': {mountHomeNavigation: (_header, element) => { navigationHero = element; return null; }},
+    './home-navigation.js': {mountHomeNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
@@ -89,12 +88,11 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     assert.equal(heading.getAttribute('tabindex'), expected ? '0' : '-1');
     if (cloth) assert.equal(cloth.motion, expected);
   }
-  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, profile, plays, stops, hero, navigationHero, get textMounts() { return textMounts; }};
+  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, profile, plays, stops, get textMounts() { return textMounts; }};
 }
 
 test('Hero pause and resume reach both collections, the profile, and Hero text', async () => {
   const f = await fixture(); f.assertMotion(true);
-  assert.equal(f.navigationHero, f.hero);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(false);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(true);
 });

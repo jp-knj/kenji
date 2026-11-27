@@ -1,25 +1,10 @@
   <header class="site-header">
     <nav class="nav-shell" aria-label="メインナビゲーション">
-      <a class="brand" data-vt-brand href="#top" aria-label="Kenji ホーム">Kenji<span aria-hidden="true">.</span></a>
+      <a class="brand" data-vt-brand href="#top" aria-label="Kenji ホーム">K<span aria-hidden="true">.</span></a>
       <div class="nav-links" id="navigation"><a href="#works">Works</a><a href="/journal/" data-section="journal">Journal</a><a href="#about">About</a></div>
       <button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="メニューを開く" hidden><span></span><span></span></button>
     </nav>
   </header>
-
-<script is:inline>
-  (() => {
-    const header = document.currentScript.previousElementSibling;
-    header.dataset.headerState = 'hidden';
-    header.inert = true;
-    // Restore native links if the enhancement bundle fails to initialize.
-    window.addEventListener('load', () => {
-      if (!header.dataset.menuReady) {
-        delete header.dataset.headerState;
-        header.inert = false;
-      }
-    }, {once: true});
-  })();
-</script>
 
 <style>
 .site-header {
@@ -28,16 +13,6 @@
   top:22px;
   left:50%;
   transform:translateX(-50%);
-}
-.site-header[data-header-state='hidden'] {
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
-}
-@media(prefers-reduced-motion:no-preference) {
-  :global(html[data-interactions='on']) .site-header[data-header-state='visible'] {
-    transition:opacity 180ms ease-out;
-  }
 }
 .nav-shell {
   display:flex;
@@ -143,8 +118,9 @@
   background:transparent;
   box-shadow:none;
   backdrop-filter:none;
+  transition:background .3s,padding .3s;
 }
-:global(.portfolio-home) .site-header[data-header-state='visible'] .nav-shell {
+:global(.portfolio-home.has-scrolled) .nav-shell {
   background:#f2f7faf2;
   backdrop-filter:blur(14px);
   padding-inline:20px;
@@ -155,6 +131,8 @@
 }
 :global(.portfolio-home) .brand {
   padding:0;
+  min-width:28px;
+  min-height:28px;
   background:none;
   color:var(--blue);
   font-size:24px;
@@ -200,7 +178,7 @@
     display:flex;
     align-items:center;
   }
-  :global(.portfolio-home) .site-header[data-header-state='visible'] .nav-shell {
+  :global(.portfolio-home.has-scrolled) .nav-shell {
     padding-inline:13px;
   }
   .menu-toggle:not([hidden]) {
@@ -244,6 +222,11 @@
   :global(.portfolio-home) .site-header:not([data-menu-ready]) .nav-links a {
     padding:6px 0;
     font-size:12px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  :global(.portfolio-home) .nav-shell {
+    transition:none!important;
   }
 }
 .brand {
