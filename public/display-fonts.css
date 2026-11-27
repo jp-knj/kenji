@@ -13,7 +13,7 @@
   --hero-size:clamp(138px,19vw,270px);
   --hero-size-mobile:clamp(92px,27vw,164px);
 }
-h1,h2,.reading-brand {
+h1,h2 {
   font-weight:var(--display-weight);
 }
 .visually-hidden {

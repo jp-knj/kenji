@@ -1,5 +1,5 @@
 import { mountProfileLandscape } from './profile-landscape-controller.js';
-import { mountHomeNavigation } from './home-navigation.js';
+import { mountSiteNavigation } from './site-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
@@ -30,12 +30,12 @@ const profileLandscapes = [...document.querySelectorAll('[data-profile-landscape
   }
 });
 
-mountHomeNavigation(document.querySelector('.site-header'));
+mountSiteNavigation(document.querySelector('[data-site-header]'));
 const navigation = document.querySelector('#navigation');
 
 const progress = document.querySelector('.reading-progress');
 let scrollFrame = 0;
-function updateScroll() { scrollFrame=0;document.body.classList.toggle('has-scrolled',scrollY>50);const range=root.scrollHeight-innerHeight;progress.style.width=`${range>0?scrollY/range*100:0}%`; }
+function updateScroll() { scrollFrame=0;const range=root.scrollHeight-innerHeight;progress.style.width=`${range>0?scrollY/range*100:0}%`; }
 addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(updateScroll);},{passive:true});
 addEventListener('resize',updateScroll,{passive:true}); updateScroll();
 const sectionObserver = new IntersectionObserver(entries=>{

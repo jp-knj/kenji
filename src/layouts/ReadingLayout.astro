@@ -1,12 +1,14 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import Header from '../components/Header.astro';
 interface Props {
   title: string;
   description: string;
   active: 'journal' | 'works';
   pageClass: string;
+  headerPlacement?: 'sticky' | 'static';
 }
-const { title, description, active, pageClass } = Astro.props;
+const { title, description, active, pageClass, headerPlacement = 'sticky' } = Astro.props;
 ---
 <BaseLayout
   title={`${title} — Kenji`}
@@ -16,7 +18,7 @@ const { title, description, active, pageClass } = Astro.props;
   interactionNotice
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
-  <header class="reading-header reading-shell"><a class="reading-brand" data-vt-brand href="/" aria-label="Kenji ホーム">Kenji.</a><nav class="reading-navigation" aria-label="メインナビゲーション"><a href="/#works" aria-current={active === 'works' ? 'page' : undefined}>Works</a><a href="/journal/" aria-current={active === 'journal' ? 'page' : undefined}>Journal</a><a href="/#about">About</a></nav></header>
+  <Header placement={headerPlacement} active={active} />
   <slot />
   <footer class="reading-footer reading-shell"><span>© 2026 Kenji · STILL EXPLORING</span><nav aria-label="フッターナビゲーション"><a href="/">Home</a><a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://zenn.dev/ignorant_kenji" target="_blank" rel="noopener noreferrer">Zenn ↗</a><a href="/feed.xml" data-astro-prefetch="false">RSS</a></nav></footer>
   <script>

@@ -1,11 +1,23 @@
 /** Small-screen disclosure; native anchors remain usable without JavaScript. */
-export function mountHomeNavigation(header) {
+export function mountSiteNavigation(header) {
   const menu = header?.querySelector('.menu-toggle');
   const navigation = header?.querySelector('#navigation');
   if (!menu || !navigation) return null;
   const abort = new AbortController();
   const options = {signal: abort.signal};
   const narrow = matchMedia('(max-width: 680px)');
+  let scrollFrame = 0;
+  function updateScroll() {
+    scrollFrame = 0;
+    header.classList.toggle('is-scrolled', window.scrollY > 50);
+  }
+  if (header.dataset.placement !== 'static') {
+    window.addEventListener('scroll', () => {
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll);
+    }, { ...options, passive: true });
+    window.addEventListener('pageshow', updateScroll, options);
+    updateScroll();
+  }
   function setOpen(open) {
     menu.setAttribute('aria-expanded', String(open));
     menu.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
@@ -21,5 +33,12 @@ export function mountHomeNavigation(header) {
   narrow.addEventListener('change', () => { if (!narrow.matches) setOpen(false); }, options);
   window.addEventListener('pageshow', () => setOpen(false), options);
   header.dataset.menuReady = 'true'; menu.hidden = false;
-  return {destroy() { abort.abort(); setOpen(false); menu.hidden = true; delete header.dataset.menuReady; }};
+  return {destroy() {
+    abort.abort();
+    cancelAnimationFrame(scrollFrame);
+    header.classList.remove('is-scrolled');
+    setOpen(false);
+    menu.hidden = true;
+    delete header.dataset.menuReady;
+  }};
 }

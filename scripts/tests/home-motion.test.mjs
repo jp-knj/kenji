@@ -33,7 +33,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
-    './home-navigation.js': {mountHomeNavigation: () => null},
+    './site-navigation.js': {mountSiteNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),

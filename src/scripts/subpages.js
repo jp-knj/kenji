@@ -1,5 +1,8 @@
 import { mountTextWaves } from './text-waves.js';
+import { mountSiteNavigation } from './site-navigation.js';
 import { readInteractionChoice, rememberInteractionChoice, mountInteractionNotice } from './interaction-notice.js';
+
+mountSiteNavigation(document.querySelector('[data-site-header]'));
 
 // Keep reading quiet: only headings use the shared two-second entrance.
 const interactionChoice = readInteractionChoice();
