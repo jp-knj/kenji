@@ -47,7 +47,7 @@ import ProfileLinks from './ProfileLinks.astro';
   }
 }
 :global(.portfolio-home) .site-footer {
-  padding-inline:max(var(--gutter),calc((100% - 1200px)/2));
+  padding-inline:max(var(--gutter),calc((100% - var(--content-max-width))/2));
   background:var(--blue);
   color:var(--paper);
 }

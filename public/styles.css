@@ -23,6 +23,7 @@
   --display:'Manrope','Noto Sans JP',sans-serif;
   --sans:'Manrope','Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;
   --label:var(--sans);
+  --content-max-width:1200px;
   --gutter:clamp(24px,5.2vw,88px);
 }
 * {
@@ -95,7 +96,7 @@ section {
 }
 .page-width {
   width:calc(100% - var(--gutter)*2);
-  max-width:1200px;
+  max-width:var(--content-max-width);
   margin-inline:auto;
 }
 .skip-link {
@@ -139,6 +140,9 @@ h1.water-text.is-rippling,h2.water-text.is-rippling {
   will-change:transform,filter;
 }
 @media (max-width: 680px) {
+  :root {
+    --gutter:24px;
+  }
   html {
     scroll-padding-top:90px;
   }

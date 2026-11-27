@@ -1,7 +1,8 @@
   <header class="site-header">
     <nav class="nav-shell" aria-label="メインナビゲーション">
       <a class="brand" data-vt-brand href="#top" aria-label="Kenji ホーム">Kenji<span aria-hidden="true">.</span></a>
-      <div class="nav-links nav-links--single" id="navigation"><a href="/journal/" data-section="journal">Journal</a></div>
+      <div class="nav-links" id="navigation"><a href="#works">Works</a><a href="/journal/" data-section="journal">Journal</a><a href="#about">About</a></div>
+      <button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="メニューを開く" hidden><span></span><span></span></button>
     </nav>
   </header>
 
@@ -107,7 +108,7 @@
   width:auto;
 }
 :global(.portfolio-home) .nav-shell {
-  max-width:1200px;
+  max-width:var(--content-max-width);
   margin:auto;
   border-radius:0;
   gap:34px;
@@ -117,7 +118,16 @@
   background:transparent;
   box-shadow:none;
   backdrop-filter:none;
-  transition:none;
+  transition:background .3s,padding .3s;
+}
+:global(.portfolio-home.has-scrolled) .nav-shell {
+  background:#f2f7faf2;
+  backdrop-filter:blur(14px);
+  padding-inline:20px;
+  border:1px solid var(--line);
+}
+.menu-toggle, .menu-toggle[hidden] {
+  display:none;
 }
 :global(.portfolio-home) .brand {
   padding:0;
@@ -141,8 +151,8 @@
 }
 @media(max-width:680px) {
   :global(.portfolio-home) .site-header {
-    left:24px;
-    right:24px;
+    left:var(--gutter);
+    right:var(--gutter);
     top:12px;
     width:auto;
   }
@@ -155,35 +165,67 @@
   }
   :global(.portfolio-home) .nav-links {
     margin-left:0;
-    top:62px;
+    top:calc(100% + 8px);
     gap:5px;
     border-radius:2px;
   }
   :global(.portfolio-home) .nav-links a {
     padding:12px 8px;
     font-size:14px;
+    min-height:44px;
+    display:flex;
+    align-items:center;
+  }
+  :global(.portfolio-home.has-scrolled) .nav-shell {
+    padding-inline:13px;
+  }
+  .menu-toggle:not([hidden]) {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    background:transparent;
+    width:44px;
+    height:44px;
+    padding:5px;
+  }
+  .menu-toggle span {
+    display:block;
+    width:18px;
+    height:1px;
+    background:var(--blue);
+    transition:transform .2s;
+  }
+  .menu-toggle[aria-expanded='true'] span:first-child {
+    transform:translateY(3px) rotate(45deg);
+  }
+  .menu-toggle[aria-expanded='true'] span:last-child {
+    transform:translateY(-3px) rotate(-45deg);
+  }
+  .nav-links.is-open {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  :global(.portfolio-home) .site-header:not([data-menu-ready]) .nav-links {
+    display:flex;
+    position:static;
+    gap:12px;
+    padding:0;
+    background:none;
+    border:0;
+    box-shadow:none;
+  }
+  :global(.portfolio-home) .site-header:not([data-menu-ready]) .nav-links a {
+    padding:6px 0;
+    font-size:12px;
   }
 }
 @media(prefers-reduced-motion:reduce) {
   :global(.portfolio-home) .nav-shell {
     transition:none!important;
   }
-}
-:global(.portfolio-home) .site-header {
-  left:var(--header-gutter);
-  right:var(--header-gutter);
-}
-:global(.portfolio-home) .nav-shell {
-  max-width:var(--header-max-width);
-}
-:global(.portfolio-home) .nav-links--single {
-  display:flex;
-  position:static;
-  margin-left:auto;
-  padding:0;
-  background:transparent;
-  border:0;
-  box-shadow:none;
 }
 .brand {
   font-weight: var(--display-weight);

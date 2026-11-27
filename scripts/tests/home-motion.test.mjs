@@ -33,6 +33,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
+    './home-navigation.js': {mountHomeNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
@@ -104,6 +105,11 @@ test('profile receives the initial preference and delegates headings to its loca
   assert.equal(f.plays.length, 0); assert.equal(f.stops.length, 0);
   f.button.dispatchEvent(new Event('click')); f.assertMotion(false);
   assert.deepEqual(f.savedChoices, ['off']);
+});
+
+test('profile starts with the saved preference before its first render', async () => {
+  const f = await fixture({choice: null});
+  assert.equal(f.profile.options.motion, false);
 });
 
 test('motion preference changes propagate until the visitor makes an explicit choice', async () => {

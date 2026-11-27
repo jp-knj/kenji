@@ -1,4 +1,5 @@
 import { mountProfileLandscape } from './profile-landscape-controller.js';
+import { mountHomeNavigation } from './home-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
@@ -29,6 +30,7 @@ const profileLandscapes = [...document.querySelectorAll('[data-profile-landscape
   }
 });
 
+mountHomeNavigation(document.querySelector('.site-header'));
 const navigation = document.querySelector('#navigation');
 
 const progress = document.querySelector('.reading-progress');

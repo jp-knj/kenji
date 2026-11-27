@@ -216,7 +216,7 @@
 .hero-motion {
   position:absolute;
   z-index:2;
-  right:max(var(--gutter),calc((100% - 1200px)/2));
+  right:max(var(--gutter),calc((100% - var(--content-max-width))/2));
   bottom:24px;
   display:grid;
   place-items:center;
@@ -292,7 +292,7 @@
   max-height:920px;
 }
 :global(.portfolio-home) .hero-content {
-  max-width:calc(1200px + var(--gutter)*2);
+  max-width:calc(var(--content-max-width) + var(--gutter)*2);
   margin:auto;
   padding-bottom:96px;
 }

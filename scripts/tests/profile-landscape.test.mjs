@@ -396,3 +396,17 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
     f.api.destroy();
   }
 });
+
+test('a wide background keeps foreground size and alignment within the shared content shell', async t => {
+  const frames = [];
+  for (const width of [1920, 2560]) {
+    const f = await fixture({width, contentWidth: 1200, motion: false, scene: 'language',
+      objectRegion: {left: (width - 1200) / 2 + 240, top: 172, width: 1080, height: 639}});
+    t.after(() => f.api.destroy());
+    frames.push(f.frame.points);
+  }
+  for (let at = 0; at < 2100 * 8; at += 8) {
+    assert.ok(Math.abs(frames[1][at] - frames[0][at] - 320) < .001);
+    assert.equal(frames[1][at + 1], frames[0][at + 1]);
+  }
+});
