@@ -218,7 +218,13 @@ test('keyboard focus and native clicks select immediately and preserve semantic 
   assert.equal(f.focused, f.buttons[1]);
   f.buttons[1].dispatchEvent(event('keydown', {key: 'ArrowUp'}));
   assert.equal(f.focused, f.buttons[0]);
+  f.advance(1, 50);
   f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.api.getState().morph, 0);
+  f.advance(7, 50);
+  assert.ok(f.api.getState().morph > 0 && f.api.getState().morph < 1);
+  f.advance(1, 50);
+  assert.equal(f.api.getState().morph, 1, 'Point morphing completes after 400ms');
   assert.deepEqual(f.buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'false']);
   assert.deepEqual(f.panels.map(p => p.hidden), [true, false, true]);
   assert.ok(f.panels.every(p => !p.heading.classes.has('kp-refract')));

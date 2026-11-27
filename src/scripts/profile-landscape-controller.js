@@ -252,7 +252,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     if (!last) last = stamp;
     const delta = stamp - last;
     if (delta >= 1000 / 30) {
-      const dt = Math.min(delta / 1000, .08); last = stamp; time += dt; morph = Math.min(1, morph + dt / 2);
+      const dt = Math.min(delta / 1000, .08); last = stamp; time += dt; morph = Math.min(1, morph + dt / .4);
       ripples = ripples.filter(r => time - r.t < 4.2); paint(dt);
     }
     // A rendering failure can schedule the replacement renderer while paint()
