@@ -2,8 +2,7 @@
 import { profileScenes } from '../../data/profile';
 import model from '../../data/hangzhou-point-cloud.json';
 import ProfileLandscapeStage from './ProfileLandscapeStage.astro';
-interface Props { initialScene?: 'letters' | 'city' | 'language'; }
-const { initialScene = 'letters' } = Astro.props;
+const initialScene = 'letters';
 ---
 <section class="profile-section page-width" id="about" data-profile-section aria-label="Kenjiの自己紹介">
   <span id="study" class="kp-anchor" aria-hidden="true"></span>

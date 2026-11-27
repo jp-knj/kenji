@@ -7,11 +7,9 @@ interface Props {
   styles: string[];
   scripts?: string[];
   heroImage?: boolean;
-  author?: boolean;
-  feed?: boolean;
   interactionNotice?: boolean;
 }
-const { title, description, bodyClass, styles, scripts = [], heroImage = false, author = true, feed = true, interactionNotice = false } = Astro.props;
+const { title, description, bodyClass, styles, scripts = [], heroImage = false, interactionNotice = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -19,16 +17,14 @@ const { title, description, bodyClass, styles, scripts = [], heroImage = false, 
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#e4eef3" />
-  {author && <meta name="author" content="Kenji" />}
+  <meta name="author" content="Kenji" />
   <meta name="generator" content={Astro.generator} />
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  {feed && <link rel="alternate" type="application/rss+xml" title="Kenji — Journal" href="/feed.xml" />}
+  <link rel="alternate" type="application/rss+xml" title="Kenji — Journal" href="/feed.xml" />
   <link rel="preload" href="/assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   {heroImage && <link rel="preload" href="/assets/water-clouds-hero.png" as="image" fetchpriority="high" />}
-  <!-- Apply the saved font before styles are resolved. -->
-  <script is:inline src="/typeface-choice.js"></script>
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
   <!-- The opt-in rule follows the shared fallback CSS, still before first paint. -->

@@ -1,34 +1,37 @@
-Active fonts for knj's profile site (2026-11-25)
+Production fonts for Kenji
 
-Manrope variable, normal, weight 200-800, version 4.505
-Repository: https://github.com/google/fonts/tree/main/ofl/manrope
+Syne for headings; Manrope and Noto Sans JP for body text.
+All fonts are self-hosted. Original SIL Open Font License 1.1 files are included.
+
+Syne
+Version: Version 2.200
+Pinned source: https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/syne/Syne%5Bwght%5D.ttf
+Source TTF SHA256: ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a
+Output: syne-variable.woff2 (60636 bytes)
+Output SHA256: ac0f58a8c295f1fe8789f34603a1e360f660f98b30dd666acadbddeed1691dd3
+License: OFL-Syne.txt
+
+Manrope
+Version: Version 4.505
 Pinned source: https://raw.githubusercontent.com/google/fonts/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf
-Source TTF: 164700 bytes
-Source SHA256: 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6
+Source TTF SHA256: 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6
 Output: manrope-variable.woff2 (53892 bytes)
 Output SHA256: 30b83738add8c9edd9e3450b98036a9a8fb5668d0cbd4eb0ce5fe6761197f21f
-License: SIL Open Font License 1.1; OFL-Manrope.txt and FONTLOG-Manrope.txt included.
-The full variable font is converted from the official TTF to WOFF2.
+License: OFL-Manrope.txt
 
-Noto Sans JP variable, normal, weight 100-900, version 2.004
-Repository: https://github.com/google/fonts/tree/main/ofl/notosansjp
+Noto Sans JP
+Version: Version 2.004-H2;hotconv 1.0.118;makeotfexe 2.5.65603
 Pinned source: https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf
-Source TTF: 9589900 bytes
-Source SHA256: c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
-Output: noto-sans-jp-subset.woff2 (268264 bytes in this build)
-Output SHA256: 7fa1e4be6602469fac00220e418558dcc955e63281083ffb6c877a794c61e973
-License: SIL Open Font License 1.1; OFL-Noto-Sans-JP.txt included.
-Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'.
-This is a glyph subset of the official font, covering current dist/**/*.html
-and dist/**/*.js text, ordinary Latin punctuation, and Japanese kana.
-The full original Japanese TTF is not deployed. The subset retains the
-variable weight axis, layout features, naming, and copyright/license metadata.
+Source TTF SHA256: c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
+Output: noto-sans-jp-subset.woff2 (278704 bytes)
+Output SHA256: b1acbb2f16bc701e0401b38a59174cda5183cbd1da32d1154f36fef1a6b61e1c
+License: OFL-Noto-Sans-JP.txt
 
-Rebuild after changing website text:
-  python -m pip install fonttools brotli
-  python scripts/subset-fonts.py
+Syne and Manrope retain the complete upstream variable fonts.
+Noto Sans JP is subset to text in src/, content/, and public/ source files,
+plus Latin punctuation and Japanese kana. Its size and checksum change with the text.
+Weight axes, layout features, naming and license metadata are retained.
 
-The script downloads the pinned source versions into a temporary cache and
-checks their SHA256 hashes before creating WOFF2 files. The Japanese output
-size/checksum above describes this build and changes when its glyph set changes.
-No remote font requests are needed by the deployed site.
+Rebuild: python scripts/subset-fonts.py (requires fonttools and brotli).
+The script verifies the pinned source SHA256 before generating WOFF2 files.
+Original TTFs stay in a temporary cache outside public/.

@@ -50,7 +50,7 @@ test('every route and history direction use the same reveal without title or bra
     ['/journal/clouds-and-dots/', '/journal/', 'traverse'],
     ['/', '/works/water-field/', 'push'], ['/works/water-field/', '/', 'traverse'],
     ['/journal/beyond-a-title/', '/journal/clouds-and-dots/', 'push'],
-    ['/type-study/', '/', 'traverse'],
+    ['/works/astro-rust/', '/', 'traverse'],
   ];
   for (const [from, to, navigationType] of routes) {
     const f = fixture({path: to}), t = f.transition();
