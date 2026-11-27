@@ -1,18 +1,16 @@
 ---
-import dappledLight from '../../assets/journal-dappled-light.webp';
-import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
+import { getImage } from 'astro:assets';
+import cloudSource from '../../assets/water-clouds-hero.png';
 
-// These WebP variants are already compressed; the shared image service uses
-// lossless encoding to preserve the Hero's exact pixels.
+// Match the Hero's image options so both sections share one cached WebP.
+const cloudImage = await getImage({ src: cloudSource, format: 'webp' });
 ---
 
 <div class="journal-backdrop" aria-hidden="true">
   <img
-    src={dappledLightSmall.src}
-    srcset={`${dappledLightSmall.src} ${dappledLightSmall.width}w, ${dappledLight.src} ${dappledLight.width}w`}
-    sizes="100vw"
-    width={dappledLight.width}
-    height={dappledLight.height}
+    src={cloudImage.src}
+    width={cloudSource.width}
+    height={cloudSource.height}
     alt=""
     loading="lazy"
     decoding="async"
@@ -33,8 +31,10 @@ import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
-  opacity: .7;
+  object-position: 62% 38%;
+  transform: scale(1.12);
+  filter: saturate(.82) contrast(.94);
+  opacity: .62;
 }
 .journal-backdrop::after {
   content: '';
@@ -44,8 +44,8 @@ import dappledLightSmall from '../../assets/journal-dappled-light-small.webp';
 }
 @media (max-width: 767px) {
   .journal-backdrop img {
-    object-position: 18% center;
-    opacity: .55;
+    object-position: 58% 38%;
+    opacity: .5;
   }
   .journal-backdrop::after {
     background: #f1f5f940;
