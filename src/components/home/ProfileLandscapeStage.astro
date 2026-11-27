@@ -1,5 +1,5 @@
 ---
-import { profileScenes, profileDiagrams } from '../../data/profile';
+import { profileScenes } from '../../data/profile';
 type Scene = (typeof profileScenes)[number];
 interface Props { scenes: readonly Scene[]; initialScene: Scene['id']; }
 const { scenes, initialScene } = Astro.props;
@@ -40,11 +40,7 @@ const { scenes, initialScene } = Astro.props;
               <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks <span aria-hidden="true">↗</span><span class="kp-sr-only">（新しいタブで開く）</span></a>
             </nav>}
           </div>
-          <div class="kp-object-region" aria-hidden="true">
-            {scene.id === 'language' && <div class="kp-diagram-labels" hidden>
-              {profileDiagrams.map(diagram => <span><strong>{diagram.name}</strong><small>{diagram.caption}</small></span>)}
-            </div>}
-          </div>
+          <div class="kp-object-region" aria-hidden="true"></div>
           <p class="kp-sr-only">{scene.alternative}</p>
         </article>
       ))}
@@ -221,40 +217,6 @@ const { scenes, initialScene } = Astro.props;
 :global(.profile-landscape) .kp-object-region {
   display: none;
 }
-:global(.profile-landscape) .kp-diagram-labels {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-:global(.profile-landscape) .kp-diagram-labels[hidden] {
-  display: none;
-}
-:global(.profile-landscape) .kp-diagram-labels > span {
-  position: absolute;
-  top: calc(44% + var(--kp-diagram-half-height, 80px) + 16px);
-  transform: translateX(-50%);
-  text-align: center;
-  white-space: nowrap;
-}
-:global(.profile-landscape) .kp-diagram-labels > span:nth-child(1) {
-  left: 33%;
-}
-:global(.profile-landscape) .kp-diagram-labels > span:nth-child(2) {
-  left: 60%;
-}
-:global(.profile-landscape) .kp-diagram-labels > span:nth-child(3) {
-  left: 87%;
-}
-:global(.profile-landscape) .kp-diagram-labels strong {
-  display: block;
-  font: 500 clamp(16px, 2cqw, 24px)/1.3 'Syne', sans-serif;
-  letter-spacing: -.025em;
-}
-:global(.profile-landscape) .kp-diagram-labels small {
-  display: block;
-  margin-top: 8px;
-  font: 400 11px/1.5 'Noto Sans JP', sans-serif;
-}
 :global(.profile-landscape) .kp-sr-only {
   position: absolute !important;
   width: 1px;
@@ -355,20 +317,6 @@ const { scenes, initialScene } = Astro.props;
     grid-row: 2;
     width: 100%;
     height: 100%;
-  }
-  :global(.profile-landscape) .kp-diagram-labels > span:nth-child(n) {
-    left: 49%;
-    transform: translateY(-50%);
-    text-align: left;
-  }
-  :global(.profile-landscape) .kp-diagram-labels > span:nth-child(1) {
-    top: 17%;
-  }
-  :global(.profile-landscape) .kp-diagram-labels > span:nth-child(2) {
-    top: 50%;
-  }
-  :global(.profile-landscape) .kp-diagram-labels > span:nth-child(3) {
-    top: 83%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

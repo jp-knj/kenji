@@ -33,7 +33,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     replaceWith(replacement) { canvas = replacement; }
   }
   let canvas = new Element();
-  const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element(), labels = new Element();
+  const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element();
   const panels = ['letters', 'city', 'language'].map((key, index) => {
     const panel = new Element(), heading = new Element(), copy = new Element(), thought = new Element();
     thought.textContent = `${key} lead`;
@@ -56,7 +56,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   const shell = new Element();
   shell.getBoundingClientRect = () => ({width: contentWidth});
   root.closest = () => sharedModel ? {querySelector: () => modelNode} : null;
-  root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '.kp-diagram-labels': labels, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
+  root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
   root.querySelectorAll = selector => ({'[data-profile-scene]': buttons, '[data-profile-panel]': panels, '.kp-tab-label': [label]})[selector] || [];
   const win = new EventTarget();
   const document = Object.assign(new EventTarget(), {
@@ -129,7 +129,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     }
   }
   return {
-    api, root, stage, buttons, panels, status, labels, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
+    api, root, stage, buttons, panels, status, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
     mountAgain: () => mount(root), advance,
     set failDraw(value) { failDraw = value; },
     get focused() { return focus; }, get canvas() { return canvas; },

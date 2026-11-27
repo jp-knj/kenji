@@ -85,7 +85,7 @@ for button in page.buttons:
     assert button['aria-controls'] in page.ids
     assert button['aria-pressed'] in ('true', 'false')
 html = page.path.read_text()
-for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', '見え方をつくる', '仕組みをつくる', '人と伝え合う', 'Astro Japan', 'Talks', '新しいタブで開く'):
+for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', 'Astro Japan', 'Talks', '新しいタブで開く'):
     assert text in html, text
 assert html.count('data-profile-landscape') == 1
 assert html.count('data-profile-model') == 1

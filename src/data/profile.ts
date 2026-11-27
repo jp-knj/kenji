@@ -1,10 +1,4 @@
 /** Approved profile copy and diagram descriptions. Keep every scene in HTML. */
-export const profileDiagrams = [
-  { name: 'Visual', caption: '見え方をつくる' },
-  { name: 'Software', caption: '仕組みをつくる' },
-  { name: 'Languages', caption: '人と伝え合う' },
-] as const;
-
 export const profileScenes = [
   {
     id: 'letters', label: 'わたし', menuLabel: 'Looking closer',
@@ -28,6 +22,6 @@ export const profileScenes = [
     thought: '見た目、仕組み、ことば。伝えるかたちは、ひとつじゃない。',
     body: '見た目で伝えること。ソフトウェアとして動かすこと。人とことばを交わすこと。プレイドでのデザインと実装、Astroでの国や言語を越えた交流。そのあいだを行き来しながら、気づきをかたちにしています。',
     detail: '見えるものと、見えないもの。',
-    alternative: 'Visualは円と矩形を配置した画面、Softwareはコード記号、Languagesは向き合う吹き出し。独立した3つの点描は、触れると点が押し分けられ、ゆっくり形へ戻ります。',
+    alternative: '円と四角形で表した画面、コード記号、向かい合う吹き出しの3つの点描。触れると点が広がり、ゆっくり元の形へ戻ります。',
   },
 ] as const;

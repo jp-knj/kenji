@@ -17,7 +17,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const foregroundBank = root.querySelector('.kp-foreground-bank');
   const buttons = [...root.querySelectorAll('[data-profile-scene]')];
   const panels = [...root.querySelectorAll('[data-profile-panel]')];
-  const labels = root.querySelector('.kp-diagram-labels');
   const status = root.querySelector('[data-profile-status]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -52,7 +51,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     root.dataset.scene = selected;
     panels.forEach(panel => { panel.hidden = panel.dataset.profilePanel !== selected; });
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.profileScene === selected)));
-    labels.hidden = selected !== 'language' || !renderer;
     if (announce) status.textContent = activePanel().querySelector('.kp-thought').textContent;
     htmlSurface?.invalidate();
   }
@@ -206,7 +204,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const r = stage.getBoundingClientRect();
     const panel = activePanel();
     const text = [...root.querySelectorAll('.kp-tab-label'),
-      ...panel.querySelectorAll('.kp-heading > span, .kp-thought, .kp-description, .kp-links a, .kp-diagram-labels strong, .kp-diagram-labels small')];
+      ...panel.querySelectorAll('.kp-heading > span, .kp-thought, .kp-description, .kp-links a')];
     // Measure text lines, never the full-width hit areas or the empty row space.
     masks = text.flatMap(el => {
       if (!el.getBoundingClientRect().width) return [];
@@ -250,7 +248,6 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     const nextDpr = Math.min(2, devicePixelRatio || 1);
     if (!r.width || !r.height || (!force && !regionChanged && r.width === width && r.height === height && nextContentWidth === contentWidth && nextDpr === dpr)) return;
     width = r.width; contentWidth = nextContentWidth; height = r.height; dpr = nextDpr;
-    root.style.setProperty?.('--kp-diagram-half-height', `${languageLayout()[0].size * 100 / 240}px`);
     const city = buildCity();
     targets = { city, letters: letterShape(), language: languageShape() };
     current = new Float32Array(targets[selected]); from = new Float32Array(current); points = new Float32Array(capacity * 8);
@@ -389,7 +386,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
         error = canvasError;
       }
     }
-    root.classList.remove('kp-enhanced'); labels.hidden = true;
+    root.classList.remove('kp-enhanced');
     root.dataset.engine = 'html'; root.dataset.renderError = error?.message || 'WebGL is unavailable';
     // Keep the selected real HTML panel and the focused control intact.
     updateContent(); syncHTML();
@@ -527,7 +524,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
     renderer?.destroy(); renderer = null; mountedProfiles.delete(root);
     landscapeTexture.width = 1; landscapeTexture.height = 1;
     root.classList.remove('kp-ready', 'kp-enhanced');
-    if (tabs) tabs.hidden = true; labels.hidden = true;
+    if (tabs) tabs.hidden = true;
     panels.forEach(panel => { panel.hidden = false; });
     root.dataset.engine = 'html'; root.dataset.motion = 'off';
   }
