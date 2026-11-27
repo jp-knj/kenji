@@ -142,6 +142,7 @@ function fixture(options = {}) {
   stage.append(list); root.append(water); if (reflection) root.append(reflection); root.append(stage);
   const section = config.section ? new Element('section', {'data-journal-water-section': ''}) : null;
   const atmosphere = section ? new Canvas({'data-journal-water': ''}) : null;
+  const backdrop = section ? new Element('img', {'data-journal-backdrop-image': ''}) : null;
   const rect = (left, top, width, height) => ({x: left, y: top, left, top, right: left + width, bottom: top + height, width, height});
   if (section) {
     // The section's heading is visible while its list is initially below the
@@ -155,7 +156,7 @@ function fixture(options = {}) {
     const intro = new Element(), heading = new Element('h2');
     intro.className = 'journal-intro';
     heading.getBoundingClientRect = () => rect(28, 160 - window.scrollY, 220, 130);
-    intro.append(heading); section.append(atmosphere, intro, root);
+    intro.append(heading); section.append(backdrop, atmosphere, intro, root);
   }
   if (config.focused) links[0].focus();
   const instance = mountFloatingCollection(root);
@@ -190,7 +191,7 @@ function fixture(options = {}) {
   }
   const htmlCanvas = () => stage.children.find(child => child.className === 'fc-html-canvas');
   function scrollTo(y) { window.scrollY = y; return event(windowEvents, 'scroll'); }
-  return {config, root, stage, list, water, reflection, section, atmosphere, cards, links, headings, instance, document, windowEvents, reduced,
+  return {config, root, stage, list, water, reflection, section, atmosphere, backdrop, cards, links, headings, instance, document, windowEvents, reduced,
     step, flushPaints, event, visible, visibleTarget, resizeWater, htmlCanvas, rafs, images, listeners, scrollTo};
 }
 
@@ -475,6 +476,7 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   assert.equal(initial.atmosphere.failed, false);
   assert.deepEqual([initial.atmosphere.width, initial.atmosphere.height, initial.atmosphere.dpr], [900, 1200, 2]);
   assert.ok(initial.atmosphere.points > 300 && initial.atmosphere.points <= 1000);
+  const initialBackdrop = f.backdrop.style.transform;
   for (let i = 0; i < 8; i++) f.step();
   const headingOnly = f.instance.getState();
   assert.ok(headingOnly.atmosphere.time > initial.atmosphere.time);
@@ -482,7 +484,8 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   assert.equal(headingOnly.atmosphere.time, headingOnly.water.time);
   assert.equal(headingOnly.paints, 0, 'an offscreen native canvas must not request paints');
   assert.notDeepEqual(headingOnly.atmosphere.sampleOffset, initial.atmosphere.sampleOffset);
-  assert.ok(f.rafs.size <= 1, 'section dots use the existing frame clock');
+  assert.notEqual(f.backdrop.style.transform, initialBackdrop, 'The image moves while the heading is visible');
+  assert.ok(f.rafs.size <= 1, 'section dots and the background image use the existing frame clock');
 
   const pointer = f.event(f.section, 'pointerdown', {pointerType: 'mouse', clientX: 160, clientY: 230});
   assert.equal(pointer.defaultPrevented, false);
@@ -496,14 +499,18 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   assert.equal(f.instance.getState().paints, 0);
 
   f.visibleTarget(f.section, false);
+  const offscreenBackdrop = f.backdrop.style.transform;
   const offscreen = f.instance.getState(); f.step(1000);
+  assert.equal(f.backdrop.style.transform, offscreenBackdrop);
   assert.equal(f.instance.getState().atmosphere.frames, offscreen.atmosphere.frames);
   assert.equal(f.instance.getState().water.frames, offscreen.water.frames);
   f.visibleTarget(f.section, true); f.step();
   assert.ok(f.instance.getState().atmosphere.frames > offscreen.atmosphere.frames);
 
   f.document.hidden = true; f.event(f.document, 'visibilitychange');
+  const hiddenBackdrop = f.backdrop.style.transform;
   const hidden = f.instance.getState(); f.step(1000);
+  assert.equal(f.backdrop.style.transform, hiddenBackdrop);
   assert.equal(f.instance.getState().atmosphere.frames, hidden.atmosphere.frames);
   f.document.hidden = false; f.event(f.document, 'visibilitychange'); f.step();
   assert.ok(f.instance.getState().atmosphere.frames > hidden.atmosphere.frames);
@@ -511,6 +518,7 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   f.reduced.matches = true; f.event(f.reduced, 'change'); f.step();
   const reduced = f.instance.getState(); f.step(1000);
   assert.equal(reduced.motion, false);
+  assert.equal(f.backdrop.style.transform, undefined, 'Reduced motion restores the static image');
   assert.equal(reduced.atmosphere.pulses, 0);
   assert.equal(f.instance.getState().atmosphere.frames, reduced.atmosphere.frames);
   f.event(f.section, 'pointerdown', {pointerType: 'touch', clientX: 160, clientY: 230});
@@ -519,11 +527,14 @@ test('section water keeps its shared clock while offscreen native rows wait, and
   assert.ok(f.instance.getState().atmosphere.time > reduced.atmosphere.time);
 
   f.instance.setMotion(false); f.step();
+  const pausedBackdrop = f.backdrop.style.transform;
   const paused = f.instance.getState(); f.step(1000);
+  assert.equal(f.backdrop.style.transform, pausedBackdrop);
   assert.equal(f.instance.getState().atmosphere.frames, paused.atmosphere.frames);
   assert.equal(f.instance.getState().atmosphere.time, paused.atmosphere.time);
   f.instance.setMotion(true); f.step(); f.step();
   assert.ok(f.instance.getState().atmosphere.time > paused.atmosphere.time);
+  assert.notEqual(f.backdrop.style.transform, pausedBackdrop);
 
   f.scrollTo(700); f.visibleTarget(f.water, true); f.step();
   assert.ok(f.instance.getState().paints > 0, 'the same native list paints when it enters the viewport');

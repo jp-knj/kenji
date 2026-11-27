@@ -8,6 +8,7 @@ import waterLightSmall from '../../assets/journal-water-light-small.webp';
 
 <div class="journal-backdrop" aria-hidden="true">
   <img
+    data-journal-backdrop-image
     src={waterLightSmall.src}
     srcset={`${waterLightSmall.src} ${waterLightSmall.width}w, ${waterLight.src} ${waterLight.width}w`}
     sizes="100vw"
@@ -35,6 +36,7 @@ import waterLightSmall from '../../assets/journal-water-light-small.webp';
   object-fit: cover;
   object-position: center;
   opacity: .7;
+  transform: scale(1.06);
 }
 .journal-backdrop::after {
   content: '';
@@ -49,6 +51,11 @@ import waterLightSmall from '../../assets/journal-water-light-small.webp';
   }
   .journal-backdrop::after {
     background: #f1f5f940;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-backdrop img {
+    transform: none !important;
   }
 }
 </style>
