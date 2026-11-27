@@ -66,90 +66,69 @@ export function createAssembly(box, capacity) {
   return fitSculpture(pool, box, capacity);
 }
 
-export function createConversation(box, capacity) {
-  // 1,500 globe points + 240 orbit points + 360 satellite points.
-  const points = new Float32Array(capacity * 4);
-  const tau = Math.PI * 2, tilt = -.85, orbitX = 1.65, orbitY = .74;
-  const ct = Math.cos(tilt), st = Math.sin(tilt);
-  const extentX = Math.hypot(orbitX * ct, orbitY * st) + .44;
-  const extentY = Math.hypot(orbitX * st, orbitY * ct) + .44;
-  const scale = Math.min(box.width * .84 / (extentX * 2), box.height * .78 / (extentY * 2));
-  const cx = box.x + box.width * .5, cy = box.y + box.height * .49;
-  const write = (i, x, y, depth, alpha) => {
-    const at = i * 4;
-    points[at] = cx + x * scale; points[at + 1] = cy + y * scale;
-    points[at + 2] = alpha; points[at + 3] = depth;
-  };
-  // Invisible morph slots start inside the globe, never at the page origin.
-  for (let i = 0; i < capacity; i++) write(i, 0, 0, 0, 0);
-  let index = 0;
-  const globe = (lon, lat, alpha) => {
-    const x = Math.cos(lat) * Math.sin(lon), y = -Math.sin(lat), z = Math.cos(lat) * Math.cos(lon);
-    const axis = .18;
-    write(index++, x * Math.cos(axis) - y * Math.sin(axis), x * Math.sin(axis) + y * Math.cos(axis), z, alpha);
-  };
-  for (let i = 0; i < 180; i++) write(index++, Math.cos(i / 180 * tau), Math.sin(i / 180 * tau), 0, .48);
-  for (const lat of [-60, -30, 0, 30, 60]) for (let i = 0; i < 60; i++) {
-    const lon = -Math.PI / 2 + i / 59 * Math.PI;
-    globe(lon, lat * Math.PI / 180, .18 + .18 * Math.cos(lon));
-  }
-  for (const lon of [-75, -50, -25, 0, 25, 50, 75]) for (let i = 0; i < 60; i++) {
-    globe(lon * Math.PI / 180, -Math.PI / 2 + (i + .5) / 60 * Math.PI, .25);
-  }
-  // Hand-drawn, deliberately simplified land silhouettes, not map data.
-  const land = [
-    [[-17,36],[5,38],[33,31],[51,12],[43,-12],[31,-35],[18,-35],[10,-4],[-16,14]],
-    [[-10,36],[-10,58],[18,71],[48,68],[78,75],[125,60],[152,49],[135,32],[112,19],[104,0],[76,8],[57,27],[35,32],[25,42],[6,36]],
-    [[-81,12],[-63,10],[-35,-7],[-43,-23],[-69,-55],[-76,-26]],
-    [[-130,55],[-108,73],[-55,60],[-66,45],[-81,25],[-98,15],[-117,31]],
-    [[113,-22],[132,-11],[153,-25],[145,-39],[115,-34]],
-    [[47,-13],[51,-17],[46,-26],[44,-21]],
-  ];
-  const inside = (x, y, polygon) => {
-    let hit = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const a = polygon[i], b = polygon[j];
-      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
+export function createFlock(box, capacity) {
+  // Three long-necked waterbirds, 700 points each, seen from below in flight.
+  const model = [];
+  const ellipse = (count, cx, cy, rx, ry, shade) => {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.399963229728653, r = Math.sqrt((i + .5) / count);
+      model.push([cx + Math.cos(a) * r * rx, cy + Math.sin(a) * r * ry, 0, shade]);
     }
-    return hit;
   };
-  for (let i = 0; index < 1500; i++) {
-    const lon = -60 + fract(i * .61803398875) * 180;
-    const lat = Math.asin(1 - 2 * fract((i + .5) * .754877666)) * 180 / Math.PI;
-    if (!land.some(polygon => inside(lon, lat, polygon))) continue;
-    const viewLon = (lon - 30) * Math.PI / 180;
-    globe(viewLon, lat * Math.PI / 180, .55 + .28 * Math.cos(viewLon));
+  ellipse(120, 0, .02, .09, .28, .85);
+  for (let i = 0; i < 70; i++) {
+    const u = i / 69;
+    model.push([Math.sin(u * Math.PI) * .045 + (fract(i * .61803398875) - .5) * .045,
+      -.18 - u * .43, 0, .86]);
   }
-  const orbit = angle => {
-    const x = orbitX * Math.cos(angle), y = orbitY * Math.sin(angle);
-    return [x * ct - y * st, x * st + y * ct, Math.sin(angle)];
-  };
-  for (let i = 0; i < 240; i++) {
-    const [x, y, z] = orbit(i / 240 * tau);
-    write(1500 + i, x, y, z, z < 0 && Math.hypot(x, y) < 1.02 ? .04 : z < 0 ? .18 : .38);
+  ellipse(50, .012, -.64, .065, .074, .92);
+  for (let i = 0; i < 20; i++) {
+    const u = i / 19;
+    model.push([.012 + (fract(i * .754877666) - .5) * .052 * (1 - u), -.69 - u * .12, 0, .85]);
   }
-  const satellite = [];
-  // Bus, two solar arrays, connecting boom, and a dish facing the Earth.
-  for (let i = 0; i < 80; i++) satellite.push([((i % 8) / 7 - .5) * .16, (Math.floor(i / 8) / 9 - .5) * .23]);
-  for (const side of [-1, 1]) for (let i = 0; i < 110; i++) {
-    satellite.push([side * .27 + ((i % 11) / 10 - .5) * .20, (Math.floor(i / 11) / 9 - .5) * .27]);
-  }
-  for (let i = 0; i < 20; i++) satellite.push([-.17 + i / 19 * .34, 0]);
   for (let i = 0; i < 40; i++) {
-    const a = Math.PI * i / 39;
-    satellite.push([Math.cos(a) * .115, .16 + Math.sin(a) * .10]);
+    const u = (i + .5) / 40;
+    model.push([(fract(i * .61803398875) - .5) * (.04 + u * .18), .21 + u * .30, 0, .65]);
+  }
+  for (const side of [-1, 1]) for (let i = 0; i < 200; i++) {
+    const u = (i + .5) / 200, v = fract(i * .61803398875);
+    // Swept wings taper into separated primary-feather tips.
+    const feather = Math.sin(u * Math.PI * 9) * .022 * u;
+    const leading = -.10 - .26 * Math.sin(u * Math.PI) + .23 * u;
+    const chord = .23 * Math.pow(1 - u, .65) + .018;
+    model.push([side * (.045 + u * .98), leading + v * chord + feather, u, .57 + (1 - v) * .25]);
+  }
+  const birds = [
+    {x: .64, y: .26, size: .22, tilt: .26, phase: 0, alpha: .88},
+    {x: .29, y: .51, size: .17, tilt: .20, phase: 1.2, alpha: .73},
+    {x: .65, y: .75, size: .14, tilt: .32, phase: 2.3, alpha: .59},
+  ].map(b => ({...b, scale: Math.min(box.width * b.size, box.height * b.size * .8),
+    cos: Math.cos(b.tilt), sin: Math.sin(b.tilt)}));
+  const points = new Float32Array(capacity * 4);
+  for (let i = 0; i < capacity; i++) {
+    points[i*4] = box.x + box.width * .5; points[i*4+1] = box.y + box.height * .5;
   }
   const update = (time, moving) => {
-    const angle = moving ? (time % 18) / 18 * tau : 0;
-    const [x, y, depth] = orbit(angle);
-    const orientation = Math.atan2(y, x) + Math.PI / 2;
-    const cos = Math.cos(orientation), sin = Math.sin(orientation);
-    for (let i = 0; i < satellite.length; i++) {
-      const p = satellite[i];
-      const px = x + p[0] * cos - p[1] * sin, py = y + p[0] * sin + p[1] * cos;
-      const alpha = .9 - .35 * Math.max(0, -depth);
-      const limb = depth < 0 ? Math.max(0, Math.min(1, (Math.hypot(px, py) - .94) / .1)) : 1;
-      write(1740 + i, px, py, depth, .04 + (alpha - .04) * limb);
+    for (let bird = 0; bird < birds.length; bird++) {
+      const b = birds[bird];
+      const flap = moving ? Math.sin(time * .9 + b.phase) * .22 : .10;
+      const driftX = moving ? Math.sin(time * .24 + b.phase) * box.width * .006 : 0;
+      const driftY = moving ? Math.sin(time * .31 + b.phase) * box.height * .005 : 0;
+      for (let i = 0; i < model.length; i++) {
+        const p = model[i], wing = p[2];
+        const x = p[0] * (1 - Math.abs(flap) * wing * .18), y = p[1] + flap * wing;
+        let px = box.x + box.width * b.x + (x * b.cos - y * b.sin) * b.scale + driftX;
+        let py = box.y + box.height * b.y + (x * b.sin + y * b.cos) * b.scale + driftY;
+        // Gentle surface distortion keeps the original upright orientation.
+        if (moving) {
+          px += Math.sin((py - box.y) * .065 + time * .7) * 1.4;
+          py += Math.sin((px - box.x) * .025 - time * .5) * .4;
+        }
+        const at = (bird * model.length + i) * 4;
+        points[at] = px; points[at + 1] = py;
+        points[at + 2] = p[3] * b.alpha * (moving ? .94 + .06 * Math.sin((py - box.y) * .08 + time * .6) : 1);
+        points[at + 3] = .6 - bird * .3 + wing * flap;
+      }
     }
   };
   update(0, false);

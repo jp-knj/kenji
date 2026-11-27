@@ -462,7 +462,7 @@ test('the selector list shares a large background field spanning the list and co
       assert.ok(overlapsList, 'The architecture can extend behind the list');
     }
     if (i === 2) for (let at = 0; at < 2100 * 8; at += 8) {
-      assert.ok(f.frame.points[at] > 552, 'The conversation stays to the right of the body copy');
+      assert.ok(f.frame.points[at] > 552, 'The flock stays to the right of the body copy');
     }
   }
   f.api.destroy(); assert.ok(f.panels.every(p => !p.hidden));
@@ -527,7 +527,7 @@ test('Hangzhou forms a right-hand panorama on desktop and fits the phone field',
   }
 });
 
-test('all redesigned objects fit desktop and stacked fields with a visible globe and satellite', async () => {
+test('all objects fit desktop and stacked fields with three distinct birds on the water', async () => {
   for (const [width, contentWidth] of [[320,272], [390,342], [768,688], [936,840], [937,841], [1024,918], [1440,1200], [2560,1200]]) {
     const stacked = contentWidth <= 840, left = (width - contentWidth) / 2;
     const objectRegion = {left: left + (stacked ? 0 : contentWidth * .44), top: stacked ? 900 : 192,
@@ -549,35 +549,58 @@ test('all redesigned objects fit desktop and stacked fields with a visible globe
       for (let i = first; i < last; i++) { xs.push(points[i*8]); ys.push(points[i*8+1]); }
       return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
     };
-    const globe = bounds(0,1500), orbit = bounds(1500,1740), satellite = bounds(1740,2100);
-    assert.ok(Math.abs((globe.right - globe.left) - (globe.bottom - globe.top)) < .01);
-    assert.ok(orbit.right > globe.right && orbit.left < globe.left);
-    assert.ok(satellite.top < globe.top && satellite.right > globe.right);
+    const birds = [bounds(0,700), bounds(700,1400), bounds(1400,2100)];
+    assert.ok(birds[0].bottom < birds[1].top && birds[1].bottom < birds[2].top);
+    assert.ok(birds[0].right - birds[0].left > birds[1].right - birds[1].left);
+    assert.ok(birds[1].right - birds[1].left > birds[2].right - birds[2].left);
+    assert.equal(f.frame.waterline, objectRegion.top, 'Water covers the flock field');
     f.api.destroy();
   }
 });
 
-test('the satellite moves on the shared clock, morph from their current positions and stop deterministically', async () => {
+test('birds move on the shared clock, morph from their current positions and stop deterministically', async () => {
   const f = await fixture({scene: 'language'});
   f.advance(32);
   const first = new Float32Array(f.frame.points);
   f.advance(12);
-  assert.notDeepEqual(f.frame.points.slice(1740*8,2100*8), first.slice(1740*8,2100*8));
+  assert.notDeepEqual(f.frame.points.slice(0,2100*8), first.slice(0,2100*8));
   const before = new Float32Array(f.frame.points);
   f.buttons[0].dispatchEvent(new Event('click'));
-  for (let i = 1740; i < 2100; i++) {
+  for (let i = 0; i < 2100; i++) {
     assert.ok(Math.abs(f.frame.points[i*8] - before[i*8]) < 2);
     assert.ok(Math.abs(f.frame.points[i*8+1] - before[i*8+1]) < 2);
   }
   f.buttons[2].dispatchEvent(new Event('click'));
   f.api.setMotion(false);
   const paused = new Float32Array(f.frame.points);
-  assert.ok(paused.some((v,i) => i >= 1740*8 && i < 2100*8 && i%8===3 && v > 0));
+  assert.equal(paused.filter((v,i) => i%8===3 && v > 0).length, 2100);
   f.advance(10);
   assert.deepEqual(f.frame.points, paused);
   assert.equal(f.raf.size, 0);
   f.api.setMotion(true); f.advance(12);
   assert.notDeepEqual(f.frame.points, paused);
+  f.api.destroy();
+});
+
+test('the water surface blends into the flock scene and restores the unchanged Hangzhou shore', async () => {
+  const f = await fixture({scene: 'city'});
+  const cityWaterline = f.frame.waterline;
+  f.advance(1);
+  f.buttons[2].dispatchEvent(new Event('click'));
+  assert.equal(f.frame.waterline, cityWaterline, 'Selecting a scene does not jump the surface');
+  f.advance(10);
+  const halfWaterline = f.frame.waterline;
+  assert.ok(halfWaterline < cityWaterline);
+  f.buttons[1].dispatchEvent(new Event('click'));
+  assert.equal(f.frame.waterline, halfWaterline, 'Interruptions start at the current surface');
+  f.advance(20);
+  assert.equal(f.frame.waterline, cityWaterline);
+  f.buttons[2].dispatchEvent(new Event('click'));
+  f.advance(20);
+  assert.ok(f.frame.waterline < halfWaterline);
+  f.buttons[1].dispatchEvent(new Event('click'));
+  f.api.setMotion(false);
+  assert.equal(f.frame.waterline, cityWaterline, 'Disabling motion settles the selected scene immediately');
   f.api.destroy();
 });
 

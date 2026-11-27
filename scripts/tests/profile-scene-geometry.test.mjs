@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAssembly, createConversation, createCityGeometry} from '../../src/scripts/profile-scene-geometry.js';
+import {createAssembly, createFlock, createCityGeometry} from '../../src/scripts/profile-scene-geometry.js';
 import {profileModel} from '../../src/data/profile-model.js';
 
 const box = {x: 36, y: 40, width: 600, height: 720};
@@ -31,10 +31,10 @@ test('procedural scenes are deterministic and keep the existing point budgets', 
   assert.deepEqual(assembly, createAssembly(box, capacity));
   assert.equal(assembly.length, capacity * 4);
   assert.equal(assembly.filter((v,i) => i % 4 === 2 && v > 0).length, 2800);
-  const conversation = createConversation(box, capacity);
-  assert.deepEqual(conversation.points, createConversation(box, capacity).points);
-  assert.equal(conversation.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2100);
-  for (const data of [assembly, conversation.points]) {
+  const flock = createFlock(box, capacity);
+  assert.deepEqual(flock.points, createFlock(box, capacity).points);
+  assert.equal(flock.points.filter((v,i) => i % 4 === 2 && v > 0).length, 2100);
+  for (const data of [assembly, flock.points]) {
     assert.ok(data.every(Number.isFinite));
     for (let i = 0; i < capacity; i++) {
       assert.ok(data[i*4] >= box.x && data[i*4] <= box.x + box.width);
@@ -43,27 +43,33 @@ test('procedural scenes are deterministic and keep the existing point budgets', 
   }
 });
 
-test('satellite completes an 18-second orbit, recedes behind the globe, and pauses clearly', () => {
+test('three upright birds stay within the field through their wingbeats and pause deterministically', () => {
   for (const width of [272, 342, 600, 840]) {
     const field = {...box, width};
-    const conversation = createConversation(field, capacity), data = conversation.points;
+    const flock = createFlock(field, capacity), data = flock.points;
     const paused = new Float32Array(data);
-    conversation.update(4.5, true);
-    assert.notDeepEqual(data.slice(1740*4,2100*4), paused.slice(1740*4,2100*4));
-    assert.deepEqual(data.slice(0,1740*4), paused.slice(0,1740*4), 'The globe and orbit remain stable');
-    conversation.update(13.5, true);
-    assert.ok(data.slice(1740*4,2100*4).some((v,i) => i%4===2 && v < .1), 'The satellite recedes behind Earth');
-    conversation.update(18, true); assert.deepEqual(data, paused);
-    for (let time = 0; time <= 18; time += .125) {
-      conversation.update(time, true);
-      assert.equal(conversation.points, data, 'Frames reuse their buffer');
-      for (let i = 1740; i < 2100; i++) {
+    flock.update(4.5, true);
+    for (let bird = 0; bird < 3; bird++) {
+      const first = (bird * 700 + 300) * 4, last = (bird + 1) * 700 * 4;
+      assert.notDeepEqual(data.slice(first, last), paused.slice(first, last), 'Each pair of wings moves');
+    }
+    for (let time = 0; time <= 30; time += .125) {
+      flock.update(time, true);
+      assert.equal(flock.points, data, 'Frames reuse their buffer');
+      for (let i = 0; i < 2100; i++) {
         assert.ok(data[i*4] >= field.x && data[i*4] <= field.x + field.width);
         assert.ok(data[i*4+1] >= field.y && data[i*4+1] <= field.y + field.height);
         assert.ok(data[i*4+2] > 0 && data[i*4+2] <= 1);
       }
+      let previousBottom = -Infinity;
+      for (let bird = 0; bird < 3; bird++) {
+        const ys = (first, last) => Array.from({length: last - first}, (_, i) => data[(bird * 700 + first + i) * 4 + 1]);
+        assert.ok(Math.max(...ys(190, 240)) < Math.min(...ys(260, 300)), 'Heads stay above tails without inversion');
+        const top = Math.min(...ys(0, 700)), bottom = Math.max(...ys(0, 700));
+        assert.ok(top > previousBottom, 'The three birds remain individually legible');
+        previousBottom = bottom;
+      }
     }
-    conversation.update(100, false); assert.deepEqual(data, paused);
-    assert.ok(data.slice(1740*4,2100*4).every((v,i) => i%4!==2 || v > .8));
+    flock.update(100, false); assert.deepEqual(data, paused);
   }
 });
