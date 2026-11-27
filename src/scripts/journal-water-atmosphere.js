@@ -90,7 +90,7 @@ export function createJournalWaterAtmosphere(section, canvas, collection) {
   }
 
   function drawDots(frame) {
-    context.fillStyle = '#78856a';
+    context.fillStyle = '#7e8b9a';
     let index = 0;
     for (const point of points) {
       const cloth = clothOffset(point, frame);
