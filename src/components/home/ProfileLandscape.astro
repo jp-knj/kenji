@@ -1,6 +1,6 @@
 ---
 import { profileScenes } from '../../data/profile';
-import model from '../../data/hangzhou-point-cloud.json';
+import { profileModel } from '../../data/profile-model.js';
 import ProfileLandscapeStage from './ProfileLandscapeStage.astro';
 const initialScene = 'letters';
 ---
@@ -9,7 +9,7 @@ const initialScene = 'letters';
   <div class="profile-landscape" data-profile-landscape data-profile-bleed="true" data-initial-scene={initialScene}>
     <ProfileLandscapeStage scenes={profileScenes} initialScene={initialScene} />
   </div>
-  <script is:inline type="application/json" data-profile-model set:html={JSON.stringify(model)}></script>
+  <script is:inline type="application/json" data-profile-model set:html={JSON.stringify(profileModel)}></script>
 </section>
 
 <style>

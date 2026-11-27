@@ -7,27 +7,32 @@ import Journal from '../components/home/Journal.astro';
 import ProfileLandscape from '../components/home/ProfileLandscape.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
+import { getImage } from 'astro:assets';
+import heroSource from '../assets/water-clouds-hero.png';
+const heroImage = await getImage({ src: heroSource, format: 'webp' });
 ---
 <BaseLayout
   title="Kenji — Portfolio & Journal"
   description="Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
   bodyClass="portfolio-home"
   styles={['/styles.css', '/display-fonts.css']}
-  scripts={['/app.js']}
-  heroImage
+  heroImage={heroImage.src}
   interactionNotice
 >
   <a class="skip-link" href="#main">本文へスキップ</a>
   <div class="reading-progress" aria-hidden="true"></div>
   <Header />
   <main id="main">
-    <Hero />
+    <Hero image={heroImage.src} />
     <Works />
     <ProfileLandscape />
     <Journal />
     <Closing />
   </main>
   <Footer />
+  <script>
+    import '../scripts/app.js';
+  </script>
 </BaseLayout>
 
 <style>

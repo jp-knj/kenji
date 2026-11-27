@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountHomeNavigation} from '../../public/home-navigation.js';
+import {mountHomeNavigation} from '../../src/scripts/home-navigation.js';
 
 test('navigation closes on links, Escape, widening and history restoration; destroy restores the baseline',()=>{
   class Element extends EventTarget {

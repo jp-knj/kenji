@@ -19,12 +19,24 @@ class Page(HTMLParser):
         self.panels = []
         self.buttons = []
         self.headings = []
+        self.images = []
+        self.links = []
+        self.anchors = []
+        self.modules = []
         self.class_scopes = {}
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        if tag == 'img':
+            self.images.append(attrs)
+        if tag == 'link':
+            self.links.append(attrs)
+        if tag == 'a':
+            self.anchors.append(attrs)
+        if tag == 'script' and attrs.get('type') == 'module':
+            self.modules.append(attrs.get('src'))
         scopes = {name for name in attrs if name.startswith('data-astro-cid-')}
         for name in attrs.get('class', '').split():
             self.class_scopes.setdefault(name, set()).update(scopes)
@@ -83,7 +95,13 @@ assert 'data-profile-model' in html
 assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
 assert 'data-initial-scene="letters"' in home.path.read_text()
 html = home.path.read_text()
-assert html.count('/assets/water-clouds-hero.png') == 2, 'Hero image and preload only'
+hero = next(image for image in home.images if image.get('id') == 'hero-background-image')
+assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
+assert (hero['width'], hero['height'], hero['fetchpriority']) == ('1672', '941', 'high')
+preloads = [link for link in home.links if link.get('as') == 'image']
+assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
+assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
+assert not list(DIST.rglob('water-clouds-hero*.png')), 'The original PNG must not ship'
 assert 'Playground' not in html and 'Always curious.' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert 'ソースと反映ガイドをダウンロード' not in html
@@ -111,7 +129,21 @@ model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
 assert len(model['points']) == 7850
 visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
 assert len(visible) == 5840
+shipped_model = json.loads(re.search(r'<script[^>]*data-profile-model[^>]*>(.*?)</script>', html, re.S)[1])
+assert shipped_model == {'points': visible}, 'Only rendered points belong in the HTML'
 assert (ROOT / 'public/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
+
+# Every page gets the same prefetch entry, and route entries are hashed by Astro.
+# Reading pages must never import the homepage's canvas bundle.
+common_modules = set.intersection(*(set(page.modules) for page in pages.values()))
+assert len(common_modules) == 1, 'All routes must share the prefetch entry'
+home_modules = set(home.modules) - common_modules
+assert len(home_modules) == 1
+for page in pages.values():
+    assert len(page.modules) == 2 and all(ref and ref.startswith('/_astro/') for ref in page.modules)
+    assert all(anchor.get('data-astro-prefetch') == 'false' for anchor in page.anchors if anchor.get('href') == '/feed.xml')
+    if page is not home:
+        assert home_modules.isdisjoint(page.modules)
 
 checked = 0
 for page in pages.values():
@@ -130,7 +162,7 @@ for page in pages.values():
 # copied verbatim by Astro, so unused modules and assets need their own check.
 reachable = set()
 pending = [(page.path, ref) for page in pages.values() for ref in page.refs]
-quoted_asset = re.compile(r'''["']([^"'\s]+\.(?:m?js|css|png|svg|woff2|zip)(?:\?[^"'\s]*)?)["']''')
+quoted_asset = re.compile(r'''["'`]([^"'`\s]+\.(?:m?js|css|png|webp|svg|woff2|zip)(?:\?[^"'`\s]*)?)["'`]''')
 css_url = re.compile(r'''url\(\s*["']?([^"')\s]+)''')
 while pending:
     source, ref = pending.pop()
@@ -150,8 +182,10 @@ while pending:
 
 public = ROOT / 'public'
 assets = [path for path in public.rglob('*')
-          if path.is_file() and path.suffix in ('.js', '.mjs', '.css', '.png', '.svg', '.woff2', '.zip')]
+          if path.is_file() and path.suffix in ('.js', '.mjs', '.css', '.png', '.webp', '.svg', '.woff2', '.zip')]
 unused = [str(path.relative_to(ROOT)) for path in assets
           if (DIST / path.relative_to(public)).resolve() not in reachable]
 assert not unused, f'Public assets unreachable from production pages: {unused}'
-print(f'{len(pages)} pages; {checked} local references; {len(assets)} reachable public assets; scoped CSS, profile copy, controls, anchors and model passed')
+bundles = set(DIST.rglob('*.js'))
+assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
+print(f'{len(pages)} pages; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors, model and loading passed')

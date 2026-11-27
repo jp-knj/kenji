@@ -168,7 +168,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   function buildCity() {
     projector = projection();
     landscape = makeLandscape(width, height, projector, {compact: contentWidth <= 600});
-    const world = model.points.filter(p => p[4] !== 2 && p[4] !== 3 && !(p[4] === 4 && p[1] < .13));
+    const world = model.points;
     const additional = landscape.additionalPoints || [];
     capacity = world.length + additional.length;
     kinds = new Uint8Array(capacity); flex = new Float32Array(capacity);

@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountFloatingCollection} from '../../public/floating-collection.js';
+import {mountFloatingCollection} from '../../src/scripts/floating-collection.js';
 
 function fixture(options = {}) {
   const config = {native: true, pixels: true, ...options};

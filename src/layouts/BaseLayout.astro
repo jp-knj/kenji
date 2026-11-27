@@ -5,11 +5,10 @@ interface Props {
   description: string;
   bodyClass: string;
   styles: string[];
-  scripts?: string[];
-  heroImage?: boolean;
+  heroImage?: string;
   interactionNotice?: boolean;
 }
-const { title, description, bodyClass, styles, scripts = [], heroImage = false, interactionNotice = false } = Astro.props;
+const { title, description, bodyClass, styles, heroImage, interactionNotice = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -24,12 +23,11 @@ const { title, description, bodyClass, styles, scripts = [], heroImage = false, 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="alternate" type="application/rss+xml" title="Kenji — Journal" href="/feed.xml" />
   <link rel="preload" href="/assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
-  {heroImage && <link rel="preload" href="/assets/water-clouds-hero.png" as="image" fetchpriority="high" />}
+  {heroImage && <link rel="preload" href={heroImage} as="image" type="image/webp" fetchpriority="high" />}
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
   <!-- The opt-in rule follows the shared fallback CSS, still before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
-  {scripts.map(src => <script is:inline type="module" src={src}></script>)}
 </head>
 <body class={bodyClass}>
   <slot />

@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { makeLandscape } from '../public/profile-landscape.js';
+import { writeFileSync } from 'node:fs';
+import { makeLandscape } from '../src/scripts/profile-landscape.js';
+import { profileModel } from '../src/data/profile-model.js';
 
 const width = 1440, height = 1080, yaw = -.1, pitch = .39, scale = 86;
 const project = (x, y, z) => {
@@ -7,10 +8,8 @@ const project = (x, y, z) => {
   return [width * .63 + (x * Math.cos(yaw) + z * Math.sin(yaw)) * scale,
     height * .675 - y * Math.cos(pitch) * scale + depth * Math.sin(pitch) * scale];
 };
-const model = JSON.parse(readFileSync(new URL('../src/data/hangzhou-point-cloud.json', import.meta.url), 'utf8'));
 const landscape = makeLandscape(width, height, project);
-const points = model.points.filter(p => p[4] !== 2 && p[4] !== 3 && !(p[4] === 4 && p[1] < .13));
-points.push(...landscape.additionalPoints);
+const points = [...profileModel.points, ...landscape.additionalPoints];
 const out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1080" fill="none"><title>杭州の水辺</title><rect width="1440" height="1080" fill="#edf4f8"/>'];
 out.push('<path d="M0 674H1440V1080H0Z" fill="#e8f1f6"/>');
 for (const hill of landscape.hills) {

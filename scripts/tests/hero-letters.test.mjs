@@ -22,7 +22,7 @@ async function fixture() {
   }};
   const context = createContext({document, AbortController, scrollX: 0, scrollY: 0,
     getComputedStyle: () => ({fontSize: '60px'}), performance: {now: () => 1000}});
-  const module = new SourceTextModule(readFileSync(new URL('../../public/hero-letters.js', import.meta.url), 'utf8'), {context});
+  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/hero-letters.js', import.meta.url), 'utf8'), {context});
   await module.link(() => {}); await module.evaluate();
   const controller = module.namespace.mountHeroLetters(heading, {onInteract: (...args) => interactions.push(args)});
   controller.measure({bounds: {left: 400, top: 500, width: 120, height: 60}, area: {left: 12, right: 988, top: 12, bottom: 788}});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createProfileInteractionField} from '../../public/profile-interaction-field.js';
-import {createProfileCanvasRenderer} from '../../public/profile-canvas-renderer.js';
+import {createProfileInteractionField} from '../../src/scripts/profile-interaction-field.js';
+import {createProfileCanvasRenderer} from '../../src/scripts/profile-canvas-renderer.js';
 
 function hold(kind, speed = 0) {
   const field = createProfileInteractionField(1);

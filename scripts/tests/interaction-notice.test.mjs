@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readInteractionChoice, rememberInteractionChoice, mountInteractionNotice} from '../../public/interaction-notice.js';
+import {readInteractionChoice, rememberInteractionChoice, mountInteractionNotice} from '../../src/scripts/interaction-notice.js';
 
 function fixture({choice = null, storageFails = false, modal = true} = {}) {
   class Element extends EventTarget {

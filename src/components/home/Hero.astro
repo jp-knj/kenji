@@ -1,5 +1,9 @@
+---
+interface Props { image: string }
+const { image } = Astro.props;
+---
     <section class="hero cloth-hero" id="top" aria-labelledby="hero-heading" data-motion="off">
-      <div class="hero-background" aria-hidden="true"><img id="hero-background-image" src="/assets/water-clouds-hero.png" alt="" width="1672" height="941" fetchpriority="high" decoding="async"><canvas id="hero-image-surface"></canvas></div>
+      <div class="hero-background" aria-hidden="true"><img id="hero-background-image" src={image} alt="" width="1672" height="941" fetchpriority="high" decoding="async"><canvas id="hero-image-surface"></canvas></div>
       <div class="hero-art" id="hero-surface"><canvas id="hero-cloth" aria-hidden="true"></canvas></div>
       <div class="hero-content">
         <h1 id="hero-heading" tabindex="-1" aria-label="Kenji.">Kenji<span class="title-period">.</span></h1>

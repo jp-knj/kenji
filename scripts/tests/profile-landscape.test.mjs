@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
-import { createProfileInteractionField } from '../../public/profile-interaction-field.js';
-import { makeLandscape } from '../../public/profile-landscape.js';
+import { createProfileInteractionField } from '../../src/scripts/profile-interaction-field.js';
+import { makeLandscape } from '../../src/scripts/profile-landscape.js';
+import { profileModel } from '../../src/data/profile-model.js';
 
-const model = readFileSync(new URL('../../src/data/hangzhou-point-cloud.json', import.meta.url), 'utf8');
+const model = JSON.stringify(profileModel);
 function event(type, values = {}) {
   return Object.assign(new Event(type, { cancelable: true }), values);
 }
@@ -103,7 +104,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
       disconnect() { this.disconnected = true; }
     },
   });
-  const module = new SourceTextModule(readFileSync(new URL('../../public/profile-landscape-controller.js', import.meta.url), 'utf8'), { context });
+  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/profile-landscape-controller.js', import.meta.url), 'utf8'), { context });
   await module.link(specifier => new SyntheticModule(Object.keys(dependencies[specifier]), function () {
     for (const [name, value] of Object.entries(dependencies[specifier])) this.setExport(name, value);
   }, { context }));
