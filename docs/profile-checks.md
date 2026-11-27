@@ -1,5 +1,7 @@
 # Aboutプロフィールの実装・検証記録
 
+> 旧Aboutの実装履歴です。改訂5の現在の実装・検証は [profile-landscape-checks.md](profile-landscape-checks.md) を参照してください。
+
 2026-11-26。`origin/main` の `ef02e37`（PR #1マージ済み）から作成した `feat/drifting-profile`。
 `simplify-homepage` は変更していません。マージ・本番公開は行っていません。
 

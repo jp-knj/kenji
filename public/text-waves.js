@@ -54,7 +54,7 @@ export function mountTextWaves() {
       'color-interpolation-filters': 'sRGB',
     });
     if (element === heroHeading && heroBounds) {
-      // Displaced letters still refract, including when dragged above the line.
+      // Displaced letters still refract, across the full Hero surface.
       // Bound the offscreen filter to the Hero instead of the initial word box.
       const surface = hero.getBoundingClientRect();
       const x = surface.left - heroBounds.left - 100;
@@ -159,7 +159,7 @@ export function mountTextWaves() {
     lastFrame = now;
     if (canDrift()) {
       const dt = heroLastFrame ? (now - heroLastFrame) / 1000 : 0;
-      if (!heroLetters?.isDragging) heroDrift.step(dt);
+      heroDrift.step(dt);
       heroLetters?.step(dt, {
         x: heroDrift.state.x, y: heroDrift.state.y,
         tilt: heroDrift.state.tilt + heroEffectTilt,
@@ -263,7 +263,7 @@ export function mountTextWaves() {
   }
 
   document.querySelectorAll('h1,h2,.hero-intro,.reveal p:not(.eyebrow),.reveal .note-title,.reveal .process-name')
-    .forEach(element => { if (!element.closest('.process-body') && element.dataset.waveManual === undefined) observe(element); });
+    .forEach(element => { if (!element.closest('.process-body') && element.dataset.profileHeading === undefined && element.dataset.waveManual === undefined) observe(element); });
 
   function isPageHeading(element) {
     return element.matches('h1,h2');
@@ -336,28 +336,16 @@ export function mountTextWaves() {
       width, height,
     };
     const surface = hero.getBoundingClientRect();
-    const bottom = hero.querySelector('.hero-bottom').getBoundingClientRect();
-    const header = document.querySelector('.site-header')?.getBoundingClientRect();
-    const topEdge = surface.top + Math.max(0, header?.bottom ?? 0);
     const size = Math.min(1, Math.max(.45, parseFloat(getComputedStyle(heroHeading).fontSize) / 200));
     const gutter = Math.max(12, 20 * size);
-    const limits = {
-      minX: -Math.max(0, Math.min(40 * size, heroBounds.left - surface.left - gutter)),
-      maxX: Math.max(0, Math.min(72 * size, surface.right - heroBounds.left - width - gutter)),
-      minY: -Math.max(0, Math.min(60 * size, heroBounds.top - topEdge - scrollY - 24)),
-      maxY: Math.max(0, Math.min(14 * size, bottom.top + scrollY - heroBounds.top - height - Math.max(14, 18 * size))),
-    };
+    const area = {left: surface.left + gutter, right: surface.right - gutter,
+      top: surface.top + scrollY + gutter, bottom: surface.bottom + scrollY - gutter};
+    const fit = (low, high) => low <= high ? [low, high] : [(low + high) / 2, (low + high) / 2];
+    const [minX, maxX] = fit(area.left - heroBounds.left, area.right - heroBounds.left - width);
+    const [minY, maxY] = fit(area.top - heroBounds.top, area.bottom - heroBounds.top - height);
+    const limits = {minX, maxX, minY, maxY};
     heroDrift.setBounds(limits, size);
-    heroLetters?.measure({
-      bounds: heroBounds,
-      area: {
-        left: surface.left + gutter,
-        right: surface.right - gutter,
-        top: topEdge + scrollY + 24,
-        bottom: bottom.top + scrollY - Math.max(14, 18 * size),
-      },
-      size,
-    });
+    heroLetters?.measure({bounds: heroBounds, area, size});
     heroLetters?.setMotion(canDrift());
     heroHeading.dataset.waveBounds = JSON.stringify(limits);
     paintHero();
@@ -395,7 +383,7 @@ export function mountTextWaves() {
     document.fonts?.ready.then(refreshHeroBounds);
     addEventListener('resize', refreshHeroBounds, {passive: true, signal: controller.signal});
     // The letter controller owns pointer input; the same events bubble to
-    // the Hero's cloth field so a dragged glyph also disturbs the water.
+    // the Hero's cloth field, keeping the shared water response.
     heroHeading.addEventListener('focus', () => pulseHero('keyboard', .75, 1), {signal: controller.signal});
     addEventListener('scroll', () => {
       const delta = scrollY - previousScroll;

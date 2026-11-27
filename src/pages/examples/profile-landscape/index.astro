@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProfileLandscape from '../../../components/home/ProfileLandscape.astro';
+---
+<BaseLayout title="Kenji — Live in Hangzhou" description="杭州の点描に触れると、光と波が広がる。見出し、自己紹介、風景をひとつにしたインタラクティブなプロフィール。" bodyClass="profile-example" styles={['/styles.css', '/display-fonts.css']} scripts={['/profile-example.js']} feed={false}>
+  <main>
+    <ProfileLandscape initialScene="city" />
+  </main>
+  <footer class="example-footer">
+    <a href="/">Kenjiのサイトへ</a>
+    <a href="/downloads/kenji-water-landscape-handoff-20261126.zip" download>ソースと反映ガイドをダウンロード <span aria-hidden="true">↓</span></a>
+  </footer>
+  <style>
+    :global(html:has(.profile-example)), :global(body.profile-example) { margin: 0; background: #edf4f8; }
+    :global(.profile-example) { min-width: 0; }
+    .example-footer { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; padding: 32px 5%; color: #2f5d75; font: 14px/1.8 'Syne', sans-serif; }
+    .example-footer a { color: inherit; text-underline-offset: .35em; }
+    .example-footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
+  </style>
+</BaseLayout>

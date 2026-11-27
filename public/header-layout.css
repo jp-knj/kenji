@@ -1,7 +1,12 @@
-/* The navigation rule spans the same width on Home and reading pages. */
-:root{--header-max-width:1200px;--header-gutter:clamp(24px,5.2vw,88px)}
-.portfolio-home .site-header{left:var(--header-gutter);right:var(--header-gutter)}
-.portfolio-home .nav-shell{max-width:var(--header-max-width)}
-.portfolio-home .nav-links--single{display:flex;position:static;margin-left:auto;padding:0;background:transparent;border:0;box-shadow:none}
-.reading-header.reading-shell{width:min(var(--header-max-width),calc(100% - var(--header-gutter)*2))}
-@media(max-width:680px){:root{--header-gutter:24px}}
+:root {
+  --header-max-width:1200px;
+  --header-gutter:clamp(24px,5.2vw,88px);
+}
+.reading-header.reading-shell {
+  width:min(var(--header-max-width),calc(100% - var(--header-gutter)*2));
+}
+@media(max-width:680px) {
+  :root {
+    --header-gutter:24px;
+  }
+}

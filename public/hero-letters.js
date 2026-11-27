@@ -7,7 +7,6 @@ export function mountHeroLetters(heading, {
   const idle = {
     measure() {}, step() {}, paint() {}, setMotion() {}, destroy() {},
     scatter: () => false, scrollImpulse: () => false,
-    get isDragging() { return false; },
   };
   if (!heading?.replaceChildren) return idle;
   const characters = Array.from(heading.textContent.trim());
@@ -42,7 +41,7 @@ export function mountHeroLetters(heading, {
 
   let metrics = null, fontSize = 1, size = 1, time = 0, scatterCount = 0;
   let pose = {x: 0, y: 0, tilt: 0};
-  let motion = true, destroyed = false, drag = null;
+  let motion = true, destroyed = false;
   let lastNotice = -Infinity, lastHoverX = 0, lastHoverY = 0;
 
   function canInteract() {
@@ -78,25 +77,19 @@ export function mountHeroLetters(heading, {
     const baseY = letter.top + letter.height / 2 - bounds.height / 2;
     const worldLowX = area.left + halfWidth, worldHighX = area.right - halfWidth;
     const worldLowY = area.top + halfHeight, worldHighY = area.bottom - halfHeight;
-    // Alternating the small local box and the screen box also handles a parent
-    // rotation. The final screen projection takes priority on narrow layouts.
-    for (let pass = 0; pass < 3; pass++) {
-      letter.x = clamp(letter.x, -fontSize * .28, fontSize * .28);
-      letter.y = clamp(letter.y, -fontSize * .49, fontSize * .075);
-      const worldX = centerX + c * (baseX + letter.x) - s * (baseY + letter.y);
-      const worldY = centerY + s * (baseX + letter.x) + c * (baseY + letter.y);
-      const safeX = worldLowX <= worldHighX ? clamp(worldX, worldLowX, worldHighX) : (area.left + area.right) / 2;
-      const safeY = worldLowY <= worldHighY ? clamp(worldY, worldLowY, worldHighY) : (area.top + area.bottom) / 2;
-      letter.x += c * (safeX - worldX) + s * (safeY - worldY);
-      letter.y += -s * (safeX - worldX) + c * (safeY - worldY);
-    }
+    // Only the Hero boundary limits the letters, including parent rotation.
+    const worldX = centerX + c * (baseX + letter.x) - s * (baseY + letter.y);
+    const worldY = centerY + s * (baseX + letter.x) + c * (baseY + letter.y);
+    const safeX = worldLowX <= worldHighX ? clamp(worldX, worldLowX, worldHighX) : (area.left + area.right) / 2;
+    const safeY = worldLowY <= worldHighY ? clamp(worldY, worldLowY, worldHighY) : (area.top + area.bottom) / 2;
+    letter.x += c * (safeX - worldX) + s * (safeY - worldY);
+    letter.y += -s * (safeX - worldX) + c * (safeY - worldY);
     if ((previousX - letter.x) * letter.vx > 0) letter.vx = 0;
     if ((previousY - letter.y) * letter.vy > 0) letter.vy = 0;
   }
 
   function setState() {
-    heading.dataset.letterState = drag ? 'dragging'
-      : !motion ? 'paused' : letters.some(letter => letter.awake) ? 'scattered' : 'intact';
+    heading.dataset.letterState = !motion ? 'paused' : letters.some(letter => letter.awake) ? 'scattered' : 'intact';
   }
 
   function notify(source, strength, direction, force = false) {
@@ -110,7 +103,7 @@ export function mountHeroLetters(heading, {
   }
 
   function scatter(source = 'keyboard', direction = 0) {
-    if (!canInteract() || drag) return false;
+    if (!canInteract()) return false;
     scatterCount++;
     const middle = (letters.length - 1) / 2;
     for (const letter of letters) {
@@ -126,78 +119,7 @@ export function mountHeroLetters(heading, {
     return true;
   }
 
-  function releaseDrag(cancelled = false) {
-    if (!drag) return;
-    const ended = drag;
-    drag = null;
-    ended.letter.element.classList.remove('is-dragging');
-    try {
-      if (ended.letter.element.hasPointerCapture?.(ended.pointerId)) ended.letter.element.releasePointerCapture(ended.pointerId);
-    } catch { /* Capture may already have been lost or the pointer cancelled. */ }
-    if (cancelled) ended.letter.vx = ended.letter.vy = ended.letter.spin = 0;
-    else if (ended.moved) {
-      // A long stationary hold should not throw the letter using an old sample.
-      if (performance.now() - ended.lastTime > 100) ended.letter.vx = ended.letter.vy = 0;
-      heading.dataset.letterInteraction = 'drag';
-    }
-    setState();
-    if (!cancelled && !ended.moved) scatter(ended.source);
-    else if (canInteract()) requestFrame();
-  }
-
-  function moveDrag(event) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    if (!canInteract()) { releaseDrag(true); return; }
-    drag.clientX = event.clientX; drag.clientY = event.clientY;
-    const point = localPoint(event.clientX, event.clientY);
-    const letter = drag.letter;
-    const nextX = point.x - letter.left - letter.width / 2 - drag.grabX;
-    const nextY = point.y - letter.top - letter.height / 2 - drag.grabY;
-    if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) {
-      return;
-    }
-    if (!drag.moved) {
-      drag.moved = true;
-      letter.awake = true;
-      heading.dataset.letterInteraction = 'drag';
-      notify(drag.source, 1, nextX < letter.x ? -1 : 1);
-    }
-    const now = performance.now();
-    const dt = clamp((now - drag.lastTime) / 1000, 1 / 120, .08);
-    const oldX = letter.x, oldY = letter.y;
-    letter.x = nextX; letter.y = nextY;
-    constrain(letter);
-    letter.vx = clamp((letter.x - oldX) / dt * .3, -fontSize * .28, fontSize * .28);
-    letter.vy = clamp((letter.y - oldY) / dt * .3, -fontSize * .28, fontSize * .28);
-    letter.rotation = clamp(letter.rotation + (letter.x - oldX) / fontSize * 10, -12, 12);
-    drag.lastTime = now;
-    requestFrame();
-  }
-
-  function pointerDown(event) {
-    if (drag || !canInteract() || event.isPrimary === false || event.button > 0) return;
-    const letter = byElement.get(event.target.closest?.('.hero-letter'));
-    if (!letter) return;
-    const point = localPoint(event.clientX, event.clientY);
-    drag = {
-      letter, pointerId: event.pointerId, moved: false,
-      source: event.pointerType === 'touch' ? 'touch' : 'pointer',
-      startX: event.clientX, startY: event.clientY,
-      clientX: event.clientX, clientY: event.clientY,
-      grabX: point.x - letter.left - letter.width / 2 - letter.x,
-      grabY: point.y - letter.top - letter.height / 2 - letter.y,
-      lastTime: performance.now(),
-    };
-    letter.vx = letter.vy = letter.spin = 0;
-    letter.element.classList.add('is-dragging');
-    try { letter.element.setPointerCapture(event.pointerId); } catch { /* Window listeners retain the release path. */ }
-    setState();
-    event.preventDefault();
-    requestFrame();
-  }
-
   function pointerMove(event) {
-    if (drag) { moveDrag(event); return; }
     if (event.pointerType === 'touch' || event.buttons || !canInteract()) return;
     if (event.target.closest?.('a,button,input,select,textarea,summary')) return;
     if (Math.hypot(event.clientX - lastHoverX, event.clientY - lastHoverY) < 5) return;
@@ -226,29 +148,11 @@ export function mountHeroLetters(heading, {
     notify('pointer', .55, direction);
   }
 
-  listen(heading, 'pointerdown', pointerDown);
+  listen(heading, 'click', event => {
+    if (event.button > 0 || !byElement.has(event.target.closest?.('.hero-letter'))) return;
+    scatter(event.pointerType === 'touch' ? 'touch' : 'pointer');
+  });
   listen(surface, 'pointermove', pointerMove, {passive: true});
-  listen(heading, 'pointerup', event => {
-    if (drag && event.pointerId === drag.pointerId) releaseDrag(false);
-  });
-  listen(heading, 'pointercancel', event => {
-    if (drag && event.pointerId === drag.pointerId) releaseDrag(true);
-  });
-  listen(heading, 'lostpointercapture', event => {
-    if (drag && event.pointerId === drag.pointerId) releaseDrag(true);
-  });
-  // Also cover browsers which rejected capture, without trapping page gestures.
-  listen(window, 'pointermove', event => {
-    if (drag && !surface.contains(event.target)) moveDrag(event);
-  }, {passive: true});
-  listen(window, 'pointerup', event => {
-    if (drag && event.pointerId === drag.pointerId) releaseDrag(false);
-  });
-  listen(window, 'pointercancel', event => {
-    if (drag && event.pointerId === drag.pointerId) releaseDrag(true);
-  });
-  listen(window, 'blur', () => releaseDrag(true));
-  listen(document, 'visibilitychange', () => { if (document.hidden) releaseDrag(true); });
   listen(heading, 'dragstart', event => event.preventDefault());
   listen(heading, 'keydown', event => {
     if (event.target !== heading || event.repeat || !canInteract()) return;
@@ -276,26 +180,16 @@ export function mountHeroLetters(heading, {
         letter.height = letter.element.offsetHeight;
         letter.x *= ratio; letter.y *= ratio; letter.vx *= ratio; letter.vy *= ratio;
       }
-      if (drag) releaseDrag(true);
       requestFrame();
     },
     step(elapsed, nextPose) {
       if (destroyed) return;
       rememberPose(nextPose);
-      if (!canInteract()) { if (drag) releaseDrag(true); return; }
+      if (!canInteract()) return;
       const dt = clamp(finite(elapsed), 0, .05);
       time += dt;
       const damping = Math.exp(-2.6 * dt), angularDamping = Math.exp(-3 * dt);
       for (const letter of letters) {
-        if (drag?.letter === letter) {
-          if (drag.moved) {
-            const point = localPoint(drag.clientX, drag.clientY);
-            letter.x = point.x - letter.left - letter.width / 2 - drag.grabX;
-            letter.y = point.y - letter.top - letter.height / 2 - drag.grabY;
-          }
-          constrain(letter);
-          continue;
-        }
         if (letter.awake) {
           const phase = letter.index * 1.37;
           const driftX = .65 * size * Math.sin(time * .29 + phase);
@@ -323,17 +217,15 @@ export function mountHeroLetters(heading, {
       }
       setState();
     },
-    get isDragging() { return Boolean(drag); },
     setMotion(enabled) {
       if (destroyed) return;
       motion = Boolean(enabled);
-      if (!motion) releaseDrag(true);
       setState();
       if (canInteract()) requestFrame();
     },
     scatter,
     scrollImpulse(strength = .5, direction = 1) {
-      if (!canInteract() || drag) return false;
+      if (!canInteract()) return false;
       const force = clamp(finite(strength, .5), 0, 1);
       const sign = direction < 0 ? -1 : 1;
       for (const letter of letters) {
@@ -350,7 +242,6 @@ export function mountHeroLetters(heading, {
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      releaseDrag(true);
       controller.abort();
       heading.replaceChildren(...originalChildren);
       if (originalState === null) delete heading.dataset.letterState;

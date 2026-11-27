@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
 
-async function fixture({withHero = false, manual = false} = {}) {
+async function fixture({withHero = false, manual = false, localProfile = false} = {}) {
   class Element extends EventTarget {
     constructor(tag) {
       super(); this.tag = tag; this.dataset = {}; this.style = {transform: '', filter: ''};
@@ -21,10 +21,11 @@ async function fixture({withHero = false, manual = false} = {}) {
   }
   const headings = [new Element('h1'), new Element('h2'), new Element('h1')];
   if (manual) headings[1].dataset.waveManual = '';
+  if (localProfile) headings[1].dataset.profileHeading = '';
   headings[2].dataset.vtKey = '/journal/clouds-and-dots/';
   const hero = new Element('section');
   hero.getBoundingClientRect = () => ({left: 0, right: 1000, top: 0, bottom: 800, width: 1000, height: 800});
-  hero.querySelector = () => ({getBoundingClientRect: () => ({top: 650})});
+  hero.querySelector = () => null; // The Hero now contains the name without a link row.
   const root = {dataset: {vtState: 'entering'}};
   const document = Object.assign(new EventTarget(), {
     hidden: false, documentElement: root, body: new Element('body'),
@@ -33,7 +34,7 @@ async function fixture({withHero = false, manual = false} = {}) {
     createElementNS: (_, tag) => new Element(tag),
   });
   const window = new EventTarget(), reduced = Object.assign(new EventTarget(), {matches: false});
-  const observers = [], frames = new Map(), letterMotion = [];
+  const observers = [], frames = new Map(), letterMotion = [], letterMeasurements = [];
   let sequence = 0;
   class Observer {
     targets = new Set();
@@ -42,7 +43,7 @@ async function fixture({withHero = false, manual = false} = {}) {
     unobserve(element) { this.targets.delete(element); }
     disconnect() { this.targets.clear(); }
   }
-  const drift = {state: {x: 7, y: 9, time: 4, tilt: 0}, setBounds() {}, step(dt) { this.state.x += dt; this.state.time += dt; }};
+  const drift = {state: {x: 7, y: 9, time: 4, tilt: 0}, setBounds(bounds) {this.bounds = bounds;}, step(dt) { this.state.x += dt; this.state.time += dt; }};
   const context = createContext({
     document, innerWidth: 1000, innerHeight: 800, scrollY: 0, AbortController,
     getComputedStyle: () => ({fontSize: '48px'}), performance: {now: () => 1000},
@@ -53,21 +54,21 @@ async function fixture({withHero = false, manual = false} = {}) {
   const module = new SourceTextModule(readFileSync(new URL('../../public/text-waves.js', import.meta.url), 'utf8'), {context});
   const imports = {
     './hero-type-drift.js': {createHeroTypeDrift: () => drift},
-    './hero-letters.js': {mountHeroLetters: () => ({isDragging: false, measure() {}, paint() {}, step() {}, destroy() {}, setMotion: enabled => letterMotion.push(enabled)})},
+    './hero-letters.js': {mountHeroLetters: () => ({measure: value => letterMeasurements.push(value), paint() {}, step() {}, destroy() {}, setMotion: enabled => letterMotion.push(enabled)})},
   };
   await module.link(specifier => new SyntheticModule(Object.keys(imports[specifier]), function () {
     for (const [name, value] of Object.entries(imports[specifier])) this.setExport(name, value);
   }, {context}));
   await module.evaluate();
   const instance = module.namespace.mountTextWaves();
-  const headingObserver = observers.find(observer => headings.filter(heading => heading.dataset.waveManual === undefined).every(heading => observer.targets.has(heading)));
+  const headingObserver = observers.find(observer => headings.filter(heading => heading.dataset.waveManual === undefined && heading.dataset.profileHeading === undefined).every(heading => observer.targets.has(heading)));
   function enter() { headingObserver.callback([...headingObserver.targets].map(target => ({target, isIntersecting: true, intersectionRatio: 1}))); }
   function state(value) {
     root.dataset.vtState = value;
     const event = new Event('siteviewtransitionstatechange'); Object.assign(event, {detail: {state: value}}); window.dispatchEvent(event);
   }
   function step(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback(now)); }
-  return {headings, instance, enter, state, step, drift, letterMotion, window};
+  return {headings, instance, enter, state, step, drift, letterMotion, letterMeasurements, window};
 }
 
 test('Home, Journal and article headings wait for the same page reveal before their entrance', async t => {
@@ -90,6 +91,13 @@ test('Hero lettering holds its current position during navigation and resumes af
   assert.deepEqual(f.drift.state, current); assert.equal(f.letterMotion.at(-1), false);
 });
 
+test('Hero movement uses the full Hero surface rather than the original name area', async t => {
+  const f = await fixture({withHero: true}); t.after(() => f.instance.destroy());
+  const {area} = f.letterMeasurements.at(-1);
+  assert.deepEqual({...area}, {left: 12, right: 988, top: 12, bottom: 788});
+  assert.ok(f.drift.bounds.maxX > 600 && f.drift.bounds.minY < -100 && f.drift.bounds.maxY > 500);
+});
+
 test('manual headings only play on request and never replay on viewport or BFCache restore', async () => {
   const f = await fixture({manual: true}), heading = f.headings[1];
   f.enter(); f.state('complete'); assert.equal(heading.dataset.waveState, undefined);
@@ -100,4 +108,14 @@ test('manual headings only play on request and never replay on viewport or BFCac
   f.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
   assert.notEqual(heading.dataset.waveState, 'rippling');
   f.instance.destroy(); f.instance.play(heading); assert.equal(heading.style.filter, '');
+});
+
+test('static ProfileLandscape headings stay outside shared effects across page reveals', async t => {
+  const f = await fixture({localProfile: true}); t.after(() => f.instance.destroy());
+  const heading = f.headings[1];
+  f.enter(); f.state('complete'); f.step(1100);
+  assert.equal(heading.dataset.waveState, undefined);
+  assert.equal(heading.style.filter, ''); assert.equal(heading.style.transform, '');
+  f.state('leaving'); f.state('complete');
+  assert.equal(heading.dataset.waveState, undefined);
 });
