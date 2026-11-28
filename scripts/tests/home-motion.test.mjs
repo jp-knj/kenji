@@ -52,7 +52,8 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       const collection = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       collections.push(collection); return collection;
     }},
-    './cloth-field.js': {mountClothField: () => {
+    './cloth-field.js': {mountClothField: (_canvas, options) => {
+      assert.equal(options.fineWater, true, 'The homepage enables fine water only for Hero');
       if (noHeroCanvas) throw new Error('Canvas 2D unavailable');
       let explicitMotion = false;
       cloth = {

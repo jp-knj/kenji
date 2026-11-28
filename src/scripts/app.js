@@ -59,7 +59,7 @@ try {
     sourceElement: heroCanvas,
   });
   cloth = mountClothField(heroCanvas, {
-    interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero',
+    interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero', fineWater: true,
     getAppearance: frame => imageSurface.getDotAppearance(frame),
     onFrame: frame => imageSurface.render(frame),
   });
