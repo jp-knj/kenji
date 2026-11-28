@@ -5,7 +5,6 @@ import ClosingStipple from './ClosingStipple.astro';
 <section class="closing" id="contact" aria-labelledby="closing-heading">
   <div class="closing-inner">
     <div class="closing-note">
-      <p class="section-kicker">[ 04 / ELSEWHERE ]</p>
       <p class="closing-copy">つくったものから、次の会話へ。<br />どこかで、つながれたら。</p>
       <div class="closing-profiles"><ProfileLinks /></div>
     </div>
@@ -27,7 +26,6 @@ import ClosingStipple from './ClosingStipple.astro';
   min-height:clamp(350px, 29vw, 420px);
   padding:var(--section-space) var(--gutter) 62px;
 }
-.section-kicker { margin:0 0 22px; font:10px/1.6 var(--label); letter-spacing:.08em; }
 .closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
   margin:0 -.02em 0 0;
@@ -45,7 +43,6 @@ import ClosingStipple from './ClosingStipple.astro';
 @media(max-width:767px) {
   .closing-inner { grid-template-columns:1fr; min-height:0; gap:36px; padding-block:var(--section-space) 48px; }
   .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
-  .section-kicker { margin-bottom:16px; }
   .closing-profiles { margin-top:30px; }
 }
 </style>
