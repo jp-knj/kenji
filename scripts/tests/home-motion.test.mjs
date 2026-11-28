@@ -28,11 +28,15 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     })[selector] ?? new Element(),
     querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-landscape]' ? [new Element(), new Element(), new Element()] : [],
   });
-  const collections = [], profiles = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
+  const collections = [], profiles = [], closings = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
   let textMounts = 0;
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
+    './closing-stipple.js': {mountClosingStipples: () => {
+      const closing = {motion: null, setMotion(enabled) { this.motion = enabled; }};
+      closings.push(closing); return [closing];
+    }},
     './site-navigation.js': {mountSiteNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
@@ -81,6 +85,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   function assertMotion(expected) {
     assert.deepEqual(collections.map(collection => collection.motion), [expected, expected]);
     assert.deepEqual(profiles.map(item => item.motion), [expected, expected, expected]);
+    assert.deepEqual(closings.map(item => item.motion), [expected]);
     assert.equal(profile.motion, expected); assert.equal(text.at(-1) ?? false, expected);
     assert.equal(hero.dataset.motion, expected ? 'on' : 'off');
     assert.equal(button.getAttribute('aria-pressed'), String(expected));

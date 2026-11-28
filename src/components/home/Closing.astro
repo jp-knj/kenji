@@ -1,69 +1,51 @@
-    <section class="closing" aria-labelledby="closing-heading"><div class="closing-inner"><h2 id="closing-heading">Keep<br>in touch.</h2></div></section>
-
+---
+import ProfileLinks from './ProfileLinks.astro';
+import ClosingStipple from './ClosingStipple.astro';
+---
+<section class="closing" id="contact" aria-labelledby="closing-heading">
+  <div class="closing-inner">
+    <div class="closing-note">
+      <p class="section-kicker">[ 04 / ELSEWHERE ]</p>
+      <p class="closing-copy">つくったものから、次の会話へ。<br />どこかで、つながれたら。</p>
+      <div class="closing-profiles"><ProfileLinks /></div>
+    </div>
+    <h2 id="closing-heading">Keep in touch</h2>
+  </div>
+  <ClosingStipple />
+</section>
 <style>
-.closing {
-  position:relative;
-  isolation:isolate;
-  background:var(--mist);
-  color:var(--blue);
-  overflow:hidden;
-  min-height:610px;
-}
+.closing { position:relative; isolation:isolate; background:var(--paper); color:var(--blue); }
 .closing-inner {
   position:relative;
-  z-index:2;
-  padding:120px var(--gutter) 100px;
-}
-.closing h2 {
-  font-size:clamp(64px,7.2vw,112px);
-  line-height:1.05;
-  max-width:1000px;
-}
-@media(max-width:1000px) {
-  .closing {
-    min-height:550px;
-  }
-  .closing h2 {
-    font-size:clamp(60px,7.2vw,88px);
-  }
-}
-@media(max-width:680px) {
-  .closing {
-    min-height:500px;
-  }
-  .closing-inner {
-    padding:69px 24px;
-  }
-  .closing h2 {
-    font-size:clamp(36px,10.7vw,56px);
-    line-height:1.08;
-    letter-spacing:-.045em;
-  }
-}
-:global(.portfolio-home) .closing {
-  min-height:0;
-  background:var(--blue);
-  color:var(--paper);
-}
-:global(.portfolio-home) .closing-inner {
+  z-index:1;
   max-width:calc(var(--content-max-width) + var(--gutter)*2);
-  margin:auto;
-  padding-block:var(--section-space) 24px;
+  margin-inline:auto;
+  display:grid;
+  grid-template-columns:minmax(0, .84fr) minmax(0, 2fr);
+  align-items:start;
+  gap:6%;
+  min-height:clamp(350px, 29vw, 420px);
+  padding:var(--section-space) var(--gutter) 62px;
 }
-:global(.portfolio-home) .closing h2 {
-  font-size:clamp(56px,5.4vw,78px);
-  color:inherit;
+.section-kicker { margin:0 0 22px; font:10px/1.6 var(--label); letter-spacing:.08em; }
+.closing-copy { margin:0; font:13px/2 var(--sans); }
+.closing h2 {
+  margin:0 -.02em 0 0;
+  padding-top:1px;
+  font:700 clamp(40px, 5.4vw, 78px)/.98 var(--display);
+  letter-spacing:-.065em;
+  text-transform:uppercase;
+  white-space:nowrap;
 }
-:global(.portfolio-home) .closing a:focus-visible {
-  outline:2px solid var(--paper);
-  outline-offset:5px;
+.closing-profiles { margin-top:48px; }
+@media(max-width:1000px) {
+  .closing-inner { grid-template-columns:minmax(0, .85fr) minmax(0, 1.5fr); gap:5%; min-height:360px; }
+  .closing h2 { font-size:5.1vw; }
 }
-@media(max-width:680px) {
-  :global(.portfolio-home) .closing-inner {
-    padding-block:var(--section-space) 24px;
-  }
-  :global(.portfolio-home) .closing h2 {
-    font-size:56px;
-  }
+@media(max-width:767px) {
+  .closing-inner { grid-template-columns:1fr; min-height:0; gap:36px; padding-block:var(--section-space) 48px; }
+  .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
+  .section-kicker { margin-bottom:16px; }
+  .closing-profiles { margin-top:30px; }
 }
 </style>

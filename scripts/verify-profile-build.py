@@ -57,6 +57,8 @@ class Page(HTMLParser):
         for name in ('src', 'href'):
             if name in attrs and attrs[name]:
                 self.refs.append(attrs[name])
+        if attrs.get('srcset'):
+            self.refs.extend(candidate.strip().split()[0] for candidate in attrs['srcset'].split(','))
 
     def handle_data(self, value):
         if self.in_heading:
@@ -73,7 +75,7 @@ expected_routes = {'index.html', 'journal/index.html', 'journal/clouds-and-dots/
                    'journal/beyond-a-title/index.html', 'works/water-field/index.html',
                    'works/astro-rust/index.html'}
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
-assert home.sections == ['top', 'works', 'about', 'journal'], home.sections
+assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
 page = home
 assert len(page.panels) == 3
 assert len(page.buttons) == 3
@@ -101,7 +103,11 @@ assert (hero['width'], hero['height'], hero['fetchpriority']) == ('1672', '941',
 preloads = [link for link in home.links if link.get('as') == 'image']
 assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
 assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
-assert not list(DIST.rglob('water-clouds-hero*.png')), 'The original PNG must not ship'
+assert not list(DIST.rglob('water-sky-dappled*.png')), 'The original PNG must not ship'
+assert 'water-sky-dappled' in hero['src']
+assert {'/assets/closing-stipple/desktop.svg', '/assets/closing-stipple/mobile.svg'} <= set(home.refs)
+stipple = next(image for image in home.images if 'closing-stipple' in image.get('src', ''))
+assert stipple['loading'] == 'lazy' and stipple['alt'] == ''
 assert 'Playground' not in html and 'Always curious.' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert 'ソースと反映ガイドをダウンロード' not in html

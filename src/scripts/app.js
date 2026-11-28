@@ -3,6 +3,7 @@ import { mountSiteNavigation } from './site-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
+import { mountClosingStipples } from './closing-stipple.js';
 import { mountTextWaves } from './text-waves.js';
 import { readInteractionChoice, rememberInteractionChoice, mountInteractionNotice } from './interaction-notice.js';
 
@@ -12,6 +13,7 @@ root.classList.add('js');
 let interactionChoice = readInteractionChoice();
 let globalMotion = interactionChoice === 'on' && !reducedMotion.matches;
 let explicitHeroMotion = false, textWaves = null;
+const closingStipples = mountClosingStipples();
 const floatingCollections = [...document.querySelectorAll('[data-floating-collection]')]
   .flatMap(collection => {
     try {
@@ -85,6 +87,7 @@ function syncHeroMotion() {
   textWaves?.setHeroMotion(motion);
   for (const collection of floatingCollections) collection.setMotion(motion, true);
   for (const profile of profileLandscapes) profile.setMotion(motion);
+  for (const closing of closingStipples) closing.setMotion(motion);
 }
 function chooseInteractions(enabled, explicit = false) {
   interactionChoice = enabled ? 'on' : 'off';
