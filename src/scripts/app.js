@@ -3,6 +3,7 @@ import { mountSiteNavigation } from './site-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
 import { createImageSurface } from './image-surface.js';
+import { createHeroStippleSurface } from './hero-stipple.js';
 import { mountClosingStipples } from './closing-stipple.js';
 import { mountTextWaves } from './text-waves.js';
 import { readInteractionChoice, rememberInteractionChoice, mountInteractionNotice } from './interaction-notice.js';
@@ -53,21 +54,23 @@ const heroCanvas = document.querySelector('#hero-cloth');
 const heroMotion = document.querySelector('#hero-motion');
 const heroHeading = document.querySelector('#hero-heading');
 const heroImage = document.querySelector('#hero-background-image');
-let imageSurface, cloth;
+let imageSurface, cloth, heroStipple;
 try {
+  heroStipple = createHeroStippleSurface(heroCanvas);
   imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
     sourceElement: heroCanvas,
   });
   cloth = mountClothField(heroCanvas, {
     interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero', fineWater: true,
-    getAppearance: frame => imageSurface.getDotAppearance(frame),
-    onFrame: frame => imageSurface.render(frame),
+    drawPoints: false,
+    onFrame: frame => { imageSurface.render(frame); heroStipple.render(frame); },
   });
   cloth.setMotion(globalMotion, true);
   heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.invalidate(); }, {once: true});
   if (heroImage.complete && heroImage.naturalWidth) cloth.invalidate();
 } catch (error) {
   imageSurface?.destroy();
+  heroStipple?.destroy();
   console.warn('Hero is using its still image.', error);
 }
 function syncHeroMotion() {

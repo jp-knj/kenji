@@ -33,6 +33,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
   let cloth;
   const dependencies = {
+    './hero-stipple.js': {createHeroStippleSurface: () => ({render() {}, destroy() {}})},
     './closing-stipple.js': {mountClosingStipples: () => {
       const closing = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       closings.push(closing); return [closing];
@@ -54,6 +55,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     }},
     './cloth-field.js': {mountClothField: (_canvas, options) => {
       assert.equal(options.fineWater, true, 'The homepage enables fine water only for Hero');
+      assert.equal(options.drawPoints, false, 'The transition owns Hero ink; the mesh supplies its clock');
       if (noHeroCanvas) throw new Error('Canvas 2D unavailable');
       let explicitMotion = false;
       cloth = {

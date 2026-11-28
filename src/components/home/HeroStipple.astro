@@ -1,0 +1,16 @@
+<picture class="hero-stipple-fallback" aria-hidden="true">
+  <source media="(max-width:680px)" srcset="/assets/hero-stipple/mobile.svg" width="390" height="208" />
+  <img src="/assets/hero-stipple/desktop.svg" alt="" width="1440" height="268" loading="lazy" decoding="async" />
+</picture>
+<style>
+.hero-stipple-fallback {
+  position:absolute;
+  inset:auto 0 0;
+  height:calc(var(--hero-landing-height) + 48px);
+  pointer-events:none;
+}
+.hero-stipple-fallback img {
+  width:100%; height:100%; max-width:none;
+  object-fit:fill;
+}
+</style>

@@ -4,17 +4,21 @@ import {readFileSync} from 'node:fs';
 import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
 import {setMaxListeners} from 'node:events';
 import * as waterMotion from '../../src/scripts/water-point-motion.js';
+import {createHeroStippleSurface} from '../../src/scripts/hero-stipple.js';
 
-async function fixture({width = 1440, height = 800, fineWater = true, reducedMotion = false, photograph = true} = {}) {
+async function fixture({width = 1440, height = 800, fineWater = true, reducedMotion = false, photograph = true, drawPoints = true, transition = false} = {}) {
   const queue = new Map(), box = {left: 0, top: 0, width, height};
   let id = 0, now = 0, resize, intersection, frameData, appearance;
   const context2d = {
     dots: [], setTransform() {}, beginPath() {}, moveTo() {}, fill() {},
     clearRect() { this.dots = []; },
     arc(x, y, radius) { this.dots.push({x, y, radius, alpha: this.globalAlpha, color: this.fillStyle}); },
+    rect(x, y, width, height) { this.dots.push({x: x + width / 2, y: y + height / 2, radius: width / 2, alpha: this.globalAlpha, color: this.fillStyle}); },
+    fillRect() {},
   };
   class Canvas extends EventTarget {
     dataset = {};
+    parentElement = {dataset: {}};
     getContext() { return context2d; }
     getBoundingClientRect() { return box; }
   }
@@ -37,8 +41,9 @@ async function fixture({width = 1440, height = 800, fineWater = true, reducedMot
     for (const [name, value] of Object.entries(waterMotion)) this.setExport(name, value);
   }, {context}));
   await module.evaluate();
+  const stipple = transition ? createHeroStippleSurface(canvas) : null;
   const instance = module.namespace.mountClothField(canvas, {
-    coverage: 'hero', fineWater,
+    coverage: 'hero', fineWater, drawPoints,
     getAppearance(frame) {
       if (!photograph) return null;
       const count = frame.cols * frame.rows;
@@ -48,7 +53,7 @@ async function fixture({width = 1440, height = 800, fineWater = true, reducedMot
       };
       return appearance;
     },
-    onFrame(frame) { frameData = frame; },
+    onFrame(frame) { frameData = frame; stipple?.render(frame); },
   });
   return {
     instance, canvas, context2d, queue, box, document, reduced,
@@ -64,6 +69,20 @@ async function fixture({width = 1440, height = 800, fineWater = true, reducedMot
 }
 
 const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+test('the Hero transition replaces whole-surface ink and shares the existing pause and frame clock', async () => {
+  const f = await fixture({height: 1020, drawPoints: false, transition: true});
+  assert.equal(f.canvas.parentElement.dataset.stippleReady, 'true');
+  assert.ok(f.context2d.dots.length > 100);
+  assert.ok(f.context2d.dots.every(p => p.y > 751));
+  for (let i = 0; i < 20; i++) f.step();
+  assert.equal(f.queue.size, 1);
+  assert.equal(Number(f.canvas.dataset.stippleTime), Number(f.frame.time.toFixed(3)));
+  f.instance.setMotion(false); const dots = f.context2d.dots;
+  f.step(60_000); assert.equal(f.queue.size, 0);
+  f.instance.invalidate(); f.step(); assert.deepEqual(f.context2d.dots, dots);
+  f.instance.destroy();
+});
 
 test('fine Hero grain is smaller and paler while the photograph retains its rectangular UV grid', async () => {
   const fine = await fixture(), legacy = await fixture({fineWater: false});

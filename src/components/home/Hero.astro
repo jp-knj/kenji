@@ -1,18 +1,30 @@
 ---
+import HeroStipple from './HeroStipple.astro';
 interface Props { image: string }
 const { image } = Astro.props;
 ---
+<div class="hero-stage">
     <section class="hero cloth-hero" id="top" aria-labelledby="hero-heading" data-motion="off">
       <div class="hero-background" aria-hidden="true"><img id="hero-background-image" src={image} alt="" width="1672" height="941" fetchpriority="high" decoding="async"><canvas id="hero-image-surface"></canvas></div>
-      <div class="hero-art" id="hero-surface"><canvas id="hero-cloth" aria-hidden="true"></canvas></div>
+      <div class="hero-art" id="hero-surface"><HeroStipple /><canvas id="hero-cloth" aria-hidden="true"></canvas></div>
       <div class="hero-content">
         <h1 id="hero-heading" tabindex="-1" aria-label="Kenji.">Kenji<span class="title-period">.</span></h1>
         <p id="hero-letter-help" class="visually-hidden">クリックで文字がほどけます。文字はHero全体をゆっくり漂います。キーボードではEnterまたはSpaceでほどき、矢印キーで揺らせます。</p>
       </div>
       <button class="hero-motion" id="hero-motion" type="button" aria-pressed="false" aria-label="揺らぎを再開する" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="hero-pause-icon" d="M5 3v10M11 3v10"/><path class="hero-play-icon" d="m5 3 8 5-8 5Z"/></svg></button>
     </section>
+    <div class="hero-landing" aria-hidden="true"></div>
+</div>
 
 <style>
+.hero-stage {
+  --hero-landing-height:220px;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:var(--blue);
+}
+.hero-landing { height:var(--hero-landing-height); pointer-events:none; }
 .hero {
   position:relative;
   min-height:720px;
@@ -139,10 +151,11 @@ const { image } = Astro.props;
   background:var(--paper);
   color:var(--blue);
   isolation:isolate;
+  overflow:visible;
 }
 .hero-background {
   position:absolute;
-  inset:0;
+  inset:0 0 calc(-1 * var(--hero-landing-height));
   z-index:0;
   overflow:hidden;
   background:#dcebf2;
@@ -179,10 +192,10 @@ const { image } = Astro.props;
   position:absolute;
   inset:0;
   pointer-events:none;
-  background:linear-gradient(180deg,#f3f7f80a 0%,#f3f7f81f 42%,#f3f7f8b3 78%,#f3f7f8 100%);
+  background:linear-gradient(180deg,#f3f7f81a 0%,#f3f7f808 60%,#f3f7f818 100%);
 }
 .cloth-hero .hero-art {
-  inset:0;
+  inset:0 0 calc(-1 * var(--hero-landing-height));
   z-index:1;
   overflow:hidden;
   touch-action:pan-y;
@@ -195,9 +208,12 @@ const { image } = Astro.props;
   height:100%;
   max-width:none;
   opacity:1;
-  mask-image:linear-gradient(180deg,#000c 0%,#000 14%,#000 63%,#000a 84%,#0008 100%);
+  mask-image:none;
   touch-action:pan-y;
+  visibility:hidden;
 }
+.cloth-hero .hero-art[data-stipple-ready='true'] canvas { visibility:visible; }
+.hero-art[data-stipple-ready='true'] :global(.hero-stipple-fallback) { visibility:hidden; }
 .cloth-hero .hero-content {
   padding-top:120px;
   padding-bottom:108px;
@@ -264,6 +280,7 @@ const { image } = Astro.props;
   }
 }
 @media(max-width:680px) {
+  .hero-stage { --hero-landing-height:160px; }
   .cloth-hero {
     height:100svh;
     min-height:730px;

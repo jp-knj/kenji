@@ -108,6 +108,9 @@ assert 'water-sky-dappled' in hero['src']
 assert {'/assets/closing-stipple/desktop.svg', '/assets/closing-stipple/mobile.svg'} <= set(home.refs)
 stipple = next(image for image in home.images if 'closing-stipple' in image.get('src', ''))
 assert stipple['loading'] == 'lazy' and stipple['alt'] == ''
+assert {'/assets/hero-stipple/desktop.svg', '/assets/hero-stipple/mobile.svg'} <= set(home.refs)
+hero_stipple = next(image for image in home.images if '/hero-stipple/' in image.get('src', ''))
+assert hero_stipple['alt'] == '' and hero_stipple['loading'] == 'lazy'
 assert 'Playground' not in html and 'Always curious.' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert 'ソースと反映ガイドをダウンロード' not in html

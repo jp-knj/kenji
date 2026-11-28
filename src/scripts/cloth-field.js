@@ -26,6 +26,7 @@ export function mountClothField(canvas, {
   density = 76,
   coverage = 'cloth',
   fineWater = false,
+  drawPoints = true,
   getAppearance,
   onFrame,
 } = {}) {
@@ -260,13 +261,31 @@ export function mountClothField(canvas, {
   }
 
   function draw() {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    if (drawPoints) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
     projectGrid(time, true, projectedX, projectedY, true);
 
     const frameData = {width, height, dpr, cols, rows, projectedX, projectedY,
       imageProjectedX, imageProjectedY, referenceX, referenceY, time, motion, frames: frames + 1,
       coverage: heroCoverage ? 'hero' : 'cloth'};
+    if (drawPoints) drawInk(frameData);
+    frames++;
+    if (typeof onFrame === 'function') {
+      try {
+        // Arrays are borrowed read-only buffers, reused until the next resize.
+        onFrame(frameData);
+        delete canvas.dataset.clothFrameError;
+      } catch (error) {
+        canvas.dataset.clothFrameError = 'true';
+        if (!callbackErrorReported) console.error('Cloth image compositor failed.', error);
+        callbackErrorReported = true;
+      }
+    }
+  }
+
+  function drawInk(frameData) {
     let appearance = null;
     if (typeof getAppearance === 'function') {
       try {
@@ -318,19 +337,6 @@ export function mountClothField(canvas, {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    frames++;
-    if (typeof onFrame === 'function') {
-      try {
-        // Arrays are borrowed read-only buffers, reused until the next resize.
-        // A compositor consumes this frame synchronously, without its own RAF.
-        onFrame(frameData);
-        delete canvas.dataset.clothFrameError;
-      } catch (error) {
-        canvas.dataset.clothFrameError = 'true';
-        if (!callbackErrorReported) console.error('Cloth image compositor failed.', error);
-        callbackErrorReported = true;
-      }
-    }
   }
 
   function frame(now) {
