@@ -2,11 +2,11 @@
 export const STIPPLE_SURFACE = '#2f5d75';
 const STIPPLE_COLOR_STEPS = 16;
 export const STIPPLE_FALLBACK_PALETTE = [
-  {color: '#38586b', alpha: .86},
-  {color: '#698b9f', alpha: .82},
-  {color: '#a5c0ce', alpha: .78},
-  {color: '#dbe9ef', alpha: .74},
-  {color: '#f9fbfc', alpha: .72},
+  {color: '#7294a8', alpha: .68},
+  {color: '#95afbd', alpha: .62},
+  {color: '#bad0db', alpha: .58},
+  {color: '#dce9ef', alpha: .54},
+  {color: '#f9fbfc', alpha: .50},
 ];
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -27,20 +27,20 @@ function stippleProfile(y, height, transitionHeight, phase = 0) {
   const solidY = Math.max(0, height - 32);
   const startY = Math.max(0, height - transitionHeight);
   const progress = y >= solidY ? 1 : clamp((y - startY + phase) / Math.max(1, solidY - startY));
-  const sparseDensity = .12 + .10 * smoothstep(0, Math.max(1, startY), y);
+  const sparseDensity = .075 + .07 * smoothstep(0, Math.max(1, startY), y);
   return {
-    progress,
     baseDensity: mix(sparseDensity, 1, smoothstep(.02, .80, progress)),
-    detailDensity: smoothstep(.12, .76, progress),
-    growth: Math.pow(smoothstep(.06, .97, progress), 1.4),
-    paperMix: smoothstep(.05, .78, progress),
-    motionGain: 1 - smoothstep(.65, 1, progress),
-    jitterGain: 1 - smoothstep(.60, .96, progress),
+    detailDensity: smoothstep(.22, .90, progress),
+    growth: Math.pow(smoothstep(.12, .98, progress), 2.4),
+    paperMix: smoothstep(.25, .97, progress),
+    motionGain: 1 - smoothstep(.55, .97, progress),
+    jitterGain: 1 - smoothstep(.66, .96, progress),
   };
 }
 
 function referenceGrid(width, height) {
-  const padding = 64, spacing = 16;
+  // Halve the grain at ordinary widths; cap point count on ultrawide screens.
+  const padding = 24, spacing = Math.max(8, Math.sqrt(width * height / 8500));
   const cols = Math.ceil((width + padding * 2) / spacing) + 1;
   const rows = Math.ceil((height + padding * 2) / spacing) + 1;
   const referenceX = new Float32Array(cols * rows);
@@ -61,6 +61,7 @@ export function createStippleGeometry({width, height}, {mobile = width <= 767} =
   const spacingY = Math.abs(referenceY[cols] - referenceY[0]);
   const fineSpacing = Math.max(spacingX, spacingY) * .5;
   const joinRadius = fineSpacing * .84;
+  const solidY = Math.max(0, height - 32);
   const points = [];
 
   for (let fineRow = 0; fineRow <= (rows - 1) * 2; fineRow++) {
@@ -69,6 +70,8 @@ export function createStippleGeometry({width, height}, {mobile = width <= 767} =
     const referenceTop = referenceY[row * cols];
     const referenceBottom = referenceY[rowNext * cols];
     const referenceYAt = mix(referenceTop, referenceBottom, ty);
+    // The solid footer covers these rows, so they need no geometry or paint.
+    if (referenceYAt > solidY + joinRadius) break;
     for (let fineCol = 0; fineCol <= (cols - 1) * 2; fineCol++) {
       const base = fineRow % 2 === 0 && fineCol % 2 === 0;
       const col = Math.floor(fineCol / 2), tx = (fineCol % 2) * .5;
@@ -83,7 +86,7 @@ export function createStippleGeometry({width, height}, {mobile = width <= 767} =
       const profile = stippleProfile(referenceYAt, height, transitionHeight, phase);
       const density = base ? profile.baseDensity : profile.detailDensity;
       if (noise(fineCol, fineRow, 0x4b1d735b) > density) continue;
-      const jitter = (base ? Math.min(spacingX, spacingY) : fineSpacing) * .13 * profile.jitterGain;
+      const jitter = (base ? Math.min(spacingX, spacingY) : fineSpacing) * .36 * profile.jitterGain;
       const x = referenceXAt + (noise(fineCol, fineRow, 0x6f25ae71) - .5) * jitter * 2;
       const y = referenceYAt + (noise(fineCol, fineRow, 0x256ea183) - .5) * jitter * 2;
       const shadeField = .48 + .24 * Math.sin(referenceXAt * .008 + referenceYAt * .007)
@@ -93,13 +96,13 @@ export function createStippleGeometry({width, height}, {mobile = width <= 767} =
           * STIPPLE_FALLBACK_PALETTE.length));
       points.push({
         x, y,
-        smallRadius: .88 + .23 * noise(fineCol, fineRow, 0x1e3ca47f),
+        smallRadius: .42 + .34 * noise(fineCol, fineRow, 0x1e3ca47f),
         joinRadius, growth: profile.growth, motionGain: profile.motionGain,
         band: Math.round(profile.paperMix * STIPPLE_COLOR_STEPS), fallbackShade,
       });
     }
   }
-  return {points, transitionHeight, solidY: Math.max(0, height - 32), joinRadius};
+  return {points, transitionHeight, solidY, joinRadius};
 }
 
 function colorChannels(color) {
