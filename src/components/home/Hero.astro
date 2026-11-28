@@ -22,7 +22,7 @@ const { image } = Astro.props;
   position:relative;
   isolation:isolate;
   overflow:hidden;
-  background:var(--blue);
+  background:var(--paper);
 }
 .hero-landing { height:var(--hero-landing-height); pointer-events:none; }
 .hero {
@@ -159,6 +159,7 @@ const { image } = Astro.props;
   z-index:0;
   overflow:hidden;
   background:#dcebf2;
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 84px),transparent calc(100% - 24px));
   pointer-events:none;
   isolation:isolate;
 }

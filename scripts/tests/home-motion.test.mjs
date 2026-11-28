@@ -30,10 +30,16 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   });
   const collections = [], profiles = [], closings = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
   let textMounts = 0;
-  const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
+  const appearance = {palette: []}, frame = {time: 0};
+  let renderedFrame;
+  const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {},
+    render(value) { renderedFrame = value; },
+    getDotAppearance(value) { assert.equal(value, renderedFrame); return appearance; }};
   let cloth;
   const dependencies = {
-    './hero-stipple.js': {createHeroStippleSurface: () => ({render() {}, destroy() {}})},
+    './hero-stipple.js': {createHeroStippleSurface: () => ({
+      render(value, sampled) { assert.equal(value, renderedFrame); assert.equal(sampled, appearance); }, destroy() {},
+    })},
     './closing-stipple.js': {mountClosingStipples: () => {
       const closing = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       closings.push(closing); return [closing];
@@ -57,6 +63,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       assert.equal(options.fineWater, true, 'The homepage enables fine water only for Hero');
       assert.equal(options.drawPoints, false, 'The transition owns Hero ink; the mesh supplies its clock');
       if (noHeroCanvas) throw new Error('Canvas 2D unavailable');
+      options.onFrame(frame);
       let explicitMotion = false;
       cloth = {
         motion: !reduced.matches,

@@ -63,7 +63,10 @@ try {
   cloth = mountClothField(heroCanvas, {
     interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero', fineWater: true,
     drawPoints: false,
-    onFrame: frame => { imageSurface.render(frame); heroStipple.render(frame); },
+    onFrame: frame => {
+      imageSurface.render(frame);
+      heroStipple.render(frame, imageSurface.getDotAppearance(frame));
+    },
   });
   cloth.setMotion(globalMotion, true);
   heroImage.addEventListener('load', () => { imageSurface.resize(); cloth.invalidate(); }, {once: true});
