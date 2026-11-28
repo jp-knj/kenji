@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {setMaxListeners} from 'node:events';
 import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
 import * as drawing from '../../src/data/closing-stipple.js';
-import * as motion from '../../src/scripts/closing-stipple-motion.js';
+import * as motion from '../../src/scripts/water-point-motion.js';
 
 async function fixture({noCanvas = false, failDraw = false} = {}) {
   const frames = new Map();
@@ -184,7 +184,7 @@ test('responsive point fields grow from sparse dots to an opaque, stationary joi
 });
 
 test('slow water samples stay bounded, continuous and fixed at the joining edge', () => {
-  const water = motion.createClosingWaterMotion();
+  const water = motion.createWaterPointMotion();
   const sample = water.sample(0, 0, 0, 1);
   for (const [x, y] of [[0, 0], [190, 120], [1000, 210], [3840, 320]]) {
     assert.deepEqual(water.sample(x, y, 0, 1), {x: 0, y: 0, radius: 1});

@@ -1,7 +1,7 @@
 import {
   createStippleGeometry, createStipplePaints, STIPPLE_FALLBACK_PALETTE,
 } from '../data/closing-stipple.js';
-import {createClosingWaterMotion} from './closing-stipple-motion.js';
+import {createWaterPointMotion} from './water-point-motion.js';
 
 const TAU = Math.PI * 2;
 const FRAME_INTERVAL = 1000 / 30 - .4;
@@ -15,7 +15,7 @@ function mountClosingStipple(element) {
   if (!context) return null;
   const interactionElement = element.closest('#contact') || element;
   const mobileQuery = matchMedia('(max-width: 767px)');
-  const water = createClosingWaterMotion();
+  const water = createWaterPointMotion();
   const abort = new AbortController();
   const listen = (target, type, callback, options = {}) =>
     target.addEventListener(type, callback, {...options, signal: abort.signal});
