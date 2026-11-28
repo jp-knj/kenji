@@ -1,19 +1,21 @@
 import {
   createStippleGeometry, createStipplePaints, STIPPLE_FALLBACK_PALETTE,
 } from '../data/closing-stipple.js';
+import {createClosingWaterMotion} from './closing-stipple-motion.js';
 
 const TAU = Math.PI * 2;
-const clamp = value => Math.max(0, Math.min(1, value));
+const FRAME_INTERVAL = 1000 / 30 - .4;
 const mix = (a, b, t) => a + (b - a) * t;
 const controls = 'a, button, input, select, textarea, [role="button"], [contenteditable="true"]';
 
-/** The closing is a still drawing that responds only when a visitor moves. */
+/** Fine points follow slow water swells only while this section is visible. */
 function mountClosingStipple(element) {
   const canvas = element.querySelector(':scope > canvas');
   const context = canvas?.getContext('2d', {alpha: true});
   if (!context) return null;
   const interactionElement = element.closest('#contact') || element;
   const mobileQuery = matchMedia('(max-width: 767px)');
+  const water = createClosingWaterMotion();
   const abort = new AbortController();
   const listen = (target, type, callback, options = {}) =>
     target.addEventListener(type, callback, {...options, signal: abort.signal});
@@ -21,22 +23,27 @@ function mountClosingStipple(element) {
   let geometry = null, paints = [], groups = [], radii = new Float32Array(0);
   let frame = 0, paintCount = 0, visible = false, pageActive = true, destroyed = false;
   let enabled = false;
+  let time = 0, lastPaint = null;
   let pointer = null, resizeObserver, intersection;
 
   const canDraw = () => !destroyed && pageActive && visible && !document.hidden
     && geometry && width > 0 && height > 0;
-  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; lastPaint = null; };
   const request = () => { if (!frame && canDraw()) frame = requestAnimationFrame(draw); };
 
   function measure() {
     if (destroyed) return;
     if (!visible || document.hidden || !pageActive) {
+      stop();
       delete element.dataset.stippleReady;
       geometry = null;
       return;
     }
     const box = element.getBoundingClientRect();
-    if (box.width <= 0 || box.height <= 0) return;
+    if (box.width <= 0 || box.height <= 0) {
+      stop(); geometry = null; delete element.dataset.stippleReady;
+      return;
+    }
     const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5,
       Math.sqrt(1_500_000 / (box.width * box.height)));
     const nextTarget = getComputedStyle(element).getPropertyValue('--stipple-surface').trim() || '#2f5d75';
@@ -48,6 +55,7 @@ function mountClosingStipple(element) {
       // Resizing clears the bitmap. Keep the complete SVG visible until the
       // new drawing has actually painted, including after an offscreen resize.
       delete element.dataset.stippleReady;
+      lastPaint = null;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       geometry = createStippleGeometry({width, height}, {mobile});
@@ -69,13 +77,18 @@ function mountClosingStipple(element) {
     request();
   }
 
-  function draw() {
+  function draw(now) {
     frame = 0;
     if (!canDraw()) return;
+    if (enabled && lastPaint !== null && now - lastPaint < FRAME_INTERVAL) {
+      request();
+      return;
+    }
+    // Pauses, hidden tabs and offscreen visits freeze the simulation clock.
+    if (enabled && lastPaint !== null) time += Math.min(.1, Math.max(0, (now - lastPaint) / 1000));
+    lastPaint = enabled ? now : null;
     try {
-      const box = element.getBoundingClientRect();
-      const progress = clamp((innerHeight - box.top) / Math.max(1, innerHeight + height));
-      const phase = progress * TAU;
+      const box = enabled && pointer ? element.getBoundingClientRect() : null;
       const activePointer = enabled && pointer
         ? {x: pointer.clientX - box.left, y: pointer.clientY - box.top} : null;
       const reach = Math.min(160, width * .45);
@@ -90,25 +103,23 @@ function mountClosingStipple(element) {
         for (const index of groups[group]) {
           const point = geometry.points[index];
           let x = point.x, y = point.y;
-          if (enabled && point.motionGain > 0) {
-            // Position, not elapsed time, determines the drawing. Scrolling
-            // backwards restores the same gentle displacement (under 3px).
-            let dx = Math.sin(phase + point.x * .009 + point.y * .006) * 1.5;
-            let dy = Math.cos(phase * .85 + point.x * .004 - point.y * .012) * 1.6;
+          let radius = radii[index];
+          if (point.motionGain > 0) {
+            const swell = water.sample(x, y, time, point.motionGain);
+            x += swell.x;
+            y += swell.y;
+            radius *= swell.radius;
             if (activePointer) {
               const rx = point.x - activePointer.x, ry = point.y - activePointer.y;
               const distance = Math.hypot(rx, ry);
               if (distance > .01 && distance < reach) {
                 const influence = Math.pow(1 - distance / reach, 2);
-                const ripple = Math.sin(distance * .065) * influence * 4;
-                dx += rx / distance * ripple;
-                dy += ry / distance * ripple;
+                const ripple = Math.sin(distance * .045) * influence * 1.5 * point.motionGain;
+                x += rx / distance * ripple;
+                y += ry / distance * ripple;
               }
             }
-            x += dx * point.motionGain;
-            y += dy * point.motionGain;
           }
-          const radius = radii[index];
           if (x + radius < 0 || x - radius > width || y + radius < 0 || y - radius > height) continue;
           context.moveTo(x + radius, y);
           context.arc(x, y, radius, 0, TAU);
@@ -123,8 +134,9 @@ function mountClosingStipple(element) {
       element.dataset.stippleReady = 'true';
       element.dataset.stippleFrames = String(++paintCount);
       element.dataset.stippleVisiblePoints = String(shown);
-      element.dataset.stippleScrollProgress = progress.toFixed(3);
+      element.dataset.stippleTime = time.toFixed(3);
       element.dataset.stipplePointer = activePointer ? 'active' : 'off';
+      if (enabled) request();
     } catch (error) {
       destroy();
       console.warn('The closing is using its still stipple drawing.', error);
@@ -132,6 +144,7 @@ function mountClosingStipple(element) {
   }
 
   function setMotion(motion) {
+    if (enabled !== Boolean(motion)) stop();
     enabled = Boolean(motion);
     if (!enabled) pointer = null;
     element.dataset.stippleMotion = enabled ? 'on' : 'off';
@@ -164,7 +177,6 @@ function mountClosingStipple(element) {
     delete element.dataset.stippleMounted;
   }
 
-  listen(window, 'scroll', () => { if (enabled) request(); }, {passive: true});
   listen(window, 'resize', measure, {passive: true});
   listen(interactionElement, 'pointermove', movePointer, {passive: true});
   listen(interactionElement, 'pointerleave', clearPointer);
