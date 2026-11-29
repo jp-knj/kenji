@@ -43,7 +43,7 @@ const photos = await Promise.all(profilePhotos.map(async photo => {
     <div class="gallery-introduction">
       <div class="gallery-topics" data-gallery-topics role="group" aria-label="自己紹介のテーマ" hidden>
         {profileScenes.map((scene, index) => <button type="button" data-profile-scene={scene.id} aria-controls={`profile-${scene.id}`} aria-pressed={index === 0}>
-          <span>{String(index + 1).padStart(2, '0')}</span>{scene.label}
+          {scene.label}
         </button>)}
       </div>
       <div class="gallery-panels">
@@ -117,9 +117,8 @@ const photos = await Promise.all(profilePhotos.map(async photo => {
 .gallery-play-icon,.gallery-pause[aria-pressed='true'] .gallery-pause-icon { display:none; }
 .gallery-pause[aria-pressed='true'] .gallery-play-icon { display:block; }
 .gallery-topics { display:flex; flex-wrap:wrap; gap:clamp(20px,3vw,40px); margin:0 0 28px; }
-.gallery-topics button { display:flex; align-items:center; gap:12px; min-height:44px; padding:8px 0; background:transparent; border-bottom:1px solid transparent; font-size:13px; color:var(--muted); }
+.gallery-topics button { display:flex; align-items:center; min-height:44px; padding:8px 0; background:transparent; border-bottom:1px solid transparent; font-size:13px; color:var(--muted); }
 .gallery-topics button[aria-pressed='true'] { color:var(--ink); border-color:currentColor; }
-.gallery-topics button span { font:10px/1 var(--label); }
 .gallery-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; padding-block:24px; }
 [data-gallery-enhanced] .gallery-panels { display:grid; }
 [data-gallery-enhanced] .gallery-panel { grid-area:1/1; padding-block:0; }
@@ -149,7 +148,7 @@ const photos = await Promise.all(profilePhotos.map(async photo => {
   .gallery-arrows { gap:0; }
   .gallery-arrows .gallery-pause { padding-inline:8px; }
   .gallery-topics { gap:28px; margin:0 0 24px; }
-  .gallery-topics button { gap:8px; font-size:12px; }
+  .gallery-topics button { font-size:12px; }
   .gallery-panel { gap:20px; }
   .gallery-panel-heading h3 { max-width:100%; font-size:30px; }
   .gallery-panel-heading p { display:none; }
