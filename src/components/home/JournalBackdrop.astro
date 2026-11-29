@@ -1,19 +1,17 @@
 ---
-import waterLight from '../../assets/journal-water-light.webp';
-import waterLightSmall from '../../assets/journal-water-light-small.webp';
+import { getImage } from 'astro:assets';
+import heroWater from '../../assets/water-sky-dappled.png';
 
-// These WebP variants are already compressed; the shared image service uses
-// lossless encoding to preserve the Hero's exact pixels.
+// Reuse the Hero's optimized water image so both sections share the same light.
+const waterImage = await getImage({ src: heroWater, format: 'webp' });
 ---
 
 <div class="journal-backdrop" aria-hidden="true">
   <img
     data-journal-backdrop-image
-    src={waterLightSmall.src}
-    srcset={`${waterLightSmall.src} ${waterLightSmall.width}w, ${waterLight.src} ${waterLight.width}w`}
-    sizes="100vw"
-    width={waterLight.width}
-    height={waterLight.height}
+    src={waterImage.src}
+    width={heroWater.width}
+    height={heroWater.height}
     alt=""
     loading="lazy"
     decoding="async"
@@ -30,27 +28,31 @@ import waterLightSmall from '../../assets/journal-water-light-small.webp';
   mask-image: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
 }
 .journal-backdrop img {
+  position: absolute;
+  inset: -8%;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 116%;
+  height: 116%;
+  max-width: none;
   object-fit: cover;
-  object-position: center;
-  opacity: .7;
+  object-position: 50% 58%;
+  filter: saturate(.82) contrast(.94);
+  opacity: .78;
   transform: scale(1.06);
 }
 .journal-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #f1f5f90d, #f1f5f970 48%, #f1f5f970 88%, #f1f5f90d);
+  background: linear-gradient(90deg, #f3f7f81f, #f3f7f870 46%, #f3f7f88f 88%, #f3f7f852);
 }
 @media (max-width: 767px) {
   .journal-backdrop img {
-    object-position: 18% center;
-    opacity: .55;
+    object-position: 50% 58%;
+    opacity: .64;
   }
   .journal-backdrop::after {
-    background: #f1f5f940;
+    background: linear-gradient(180deg, #f3f7f838, #f3f7f885 32%, #f3f7f89e);
   }
 }
 @media (prefers-reduced-motion: reduce) {
