@@ -14,7 +14,7 @@ function event(type, values = {}) {
   return Object.assign(new Event(type, { cancelable: true }), values);
 }
 
-async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', width = 1440, contentWidth = width, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
+async function fixture({ webgl = true, canvas2d = true, motion = true, reduced = false, canHover = true, scene = 'letters', width = 1440, contentWidth = width, frameWidth = null, bleed = false, sharedModel = false, objectRegion = null, textRects = [], copyHeights = [260, 240, 280] } = {}) {
   let focus = null, focusVisible = false, stamp = 0, id = 0, failDraw = false;
   const raf = new Map(), timers = new Map(), renderers = [], observers = [], resizeObservers = [], media = new EventTarget();
   const hover = Object.assign(new EventTarget(), {matches: canHover});
@@ -36,6 +36,13 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   }
   let canvas = new Element();
   const root = new Element(), stage = new Element(), tabs = new Element(), status = new Element();
+  const pageFrame = frameWidth === null ? null : new Element();
+  if (pageFrame) {
+    pageFrame.width = frameWidth;
+    pageFrame.getBoundingClientRect = () => ({width: pageFrame.width});
+    stage.getBoundingClientRect = () => ({left: (width - pageFrame.width) / 2, top: 0,
+      width: parseFloat(root.style['--kp-field-width']) || pageFrame.width, height: width <= 600 ? 1180 : 1080});
+  }
   const panels = ['letters', 'city', 'language'].map((key, index) => {
     const panel = new Element(), heading = new Element(), copy = new Element(), thought = new Element();
     thought.textContent = `${key} lead`;
@@ -57,7 +64,8 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   const modelNode = {textContent: model};
   const shell = new Element();
   shell.getBoundingClientRect = () => ({width: contentWidth});
-  root.closest = () => sharedModel ? {querySelector: () => modelNode} : null;
+  root.closest = selector => selector === '[data-page-frame]' ? pageFrame
+    : sharedModel ? {querySelector: () => modelNode} : null;
   root.querySelector = selector => ({ '.kp-canvas': canvas, '.kp-stage': stage, '.kp-tabs': tabs, '.kp-shell': shell, '[data-profile-status]': status, '[data-profile-model]': sharedModel ? null : modelNode })[selector];
   root.querySelectorAll = selector => ({'[data-profile-scene]': buttons, '[data-profile-panel]': panels, '.kp-tab-label': [label]})[selector] || [];
   const win = new EventTarget();
@@ -76,7 +84,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
   });
   Object.defineProperty(document, 'activeElement', {get: () => focus});
   function renderer(engine) {
-    const r = { engine, frames: [], destroyed: false, resize() {},
+    const r = { engine, frames: [], destroyed: false, resize(width, height) { r.width = width; r.height = height; },
       render(frame) {
         if (failDraw && engine === 'webgl') throw new Error('Simulated GPU draw failure');
         r.frames.push({ ...frame, points: new Float32Array(frame.points) });
@@ -133,7 +141,7 @@ async function fixture({ webgl = true, canvas2d = true, motion = true, reduced =
     }
   }
   return {
-    api, root, stage, buttons, panels, status, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
+    api, root, stage, pageFrame, buttons, panels, status, media, hover, document, win, raf, timers, renderers, observers, resizeObservers,
     mountAgain: () => mount(root), advance,
     set failDraw(value) { failDraw = value; },
     get focused() { return focus; }, get canvas() { return canvas; },
@@ -430,6 +438,24 @@ test('the full-width field follows scrollbar restoration without a window resize
   assert.equal(f.root.style['--kp-field-width'], '1423px');
   assert.equal(f.api.getState().scene, 'city'); assert.equal(f.focused, f.buttons[1]);
   f.api.destroy(); assert.equal(observer.disconnected, true);
+});
+
+test('framed water follows the page width rather than filling the outer margins', async () => {
+  for (const [width, frameWidth, contentWidth] of [[2560, 1560, 1448], [1440, 1392, 1291.2], [390, 366, 326]]) {
+    const f = await fixture({bleed: true, width, frameWidth, contentWidth, sharedModel: true});
+    assert.equal(f.root.style['--kp-field-width'], `${frameWidth}px`);
+    assert.equal(f.renderers.at(-1).width, frameWidth, 'The renderer uses the page frame instead of the viewport');
+    const observer = f.resizeObservers.find(observer => observer.targets.includes(f.pageFrame));
+    assert.ok(observer, 'The enclosing frame owns width updates');
+    f.buttons[1].focus();
+    f.pageFrame.width -= 17;
+    observer.callback([{target: f.pageFrame}]);
+    assert.equal(f.root.style['--kp-field-width'], `${frameWidth - 17}px`);
+    assert.equal(f.renderers.at(-1).width, frameWidth - 17);
+    assert.equal(f.api.getState().scene, 'city');
+    assert.equal(f.focused, f.buttons[1]);
+    f.api.destroy(); assert.equal(observer.disconnected, true);
+  }
 });
 
 test('the selector list shares a large background field spanning the list and copy', async () => {

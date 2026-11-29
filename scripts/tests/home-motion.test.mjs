@@ -26,7 +26,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       '.hero': hero, '#hero-cloth': heroCanvas, '#hero-motion': button, '#hero-background-image': image,
       '#hero-heading': heading,
     })[selector] ?? new Element(),
-    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-landscape]' ? [new Element(), new Element(), new Element()] : [],
+    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-gallery]' ? [new Element(), new Element(), new Element()] : [],
   });
   const collections = [], profiles = [], closings = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
   let textMounts = 0;
@@ -50,7 +50,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
       mountInteractionNotice: options => { notice = options; },
     },
-    './profile-landscape-controller.js': {mountProfileLandscape: (_root, options) => {
+    './profile-gallery.js': {mountProfileGallery: (_root, options) => {
       const item = profiles.length ? {motion: null, options} : profile;
       item.options = options; profiles.push(item);
       return {setMotion(enabled) { item.motion = enabled; }};

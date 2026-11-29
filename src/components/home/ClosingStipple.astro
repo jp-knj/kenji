@@ -1,22 +1,23 @@
-<div class="closing-stipple" data-closing-stipple aria-hidden="true">
+---
+import { STIPPLE_SURFACE } from '../../data/closing-stipple.js';
+---
+<div class="closing-stipple" style={`--stipple-surface:${STIPPLE_SURFACE}`} data-closing-stipple aria-hidden="true">
   <picture class="closing-stipple__still">
-    <source media="(max-width:767px)" srcset="/assets/closing-stipple/mobile.svg" width="390" height="240" />
-    <img src="/assets/closing-stipple/desktop.svg" alt="" width="1440" height="320" loading="lazy" decoding="async" />
+    <source media="(max-width:680px)" srcset="/assets/closing-stipple/mobile.svg" width="390" height="208" />
+    <img src="/assets/closing-stipple/desktop.svg" alt="" width="1440" height="268" loading="lazy" decoding="async" />
   </picture>
   <canvas class="closing-stipple__canvas"></canvas>
 </div>
 
 <style>
 .closing-stipple {
-  --stipple-surface:var(--blue);
   position:relative;
-  height:clamp(240px,24vw,320px);
-  margin-top:-56px;
+  height:268px;
   overflow:hidden;
   pointer-events:none;
   contain:layout paint;
   /* Keep the footer seam solid even before the lazy fallback has loaded. */
-  background:linear-gradient(to bottom,transparent calc(100% - 24px),var(--blue) calc(100% - 24px));
+  background:linear-gradient(to bottom,transparent calc(100% - 24px),var(--stipple-surface) calc(100% - 24px));
 }
 .closing-stipple__still,.closing-stipple__still img,.closing-stipple__canvas {
   position:absolute;
@@ -26,11 +27,11 @@
   height:100%;
   max-width:none;
 }
-.closing-stipple__still img { object-fit:cover; object-position:50% 100%; }
+.closing-stipple__still img { object-fit:fill; }
 .closing-stipple__canvas { visibility:hidden; }
 .closing-stipple[data-stipple-ready='true'] .closing-stipple__canvas { visibility:visible; }
 .closing-stipple[data-stipple-ready='true'] .closing-stipple__still { visibility:hidden; }
-@media(max-width:767px) {
-  .closing-stipple { height:240px; margin-top:-16px; }
+@media(max-width:680px) {
+  .closing-stipple { height:208px; }
 }
 </style>

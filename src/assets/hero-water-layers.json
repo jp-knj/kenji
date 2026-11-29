@@ -1,0 +1,18 @@
+{
+  "tool": "image_gen",
+  "source": "water-sky-dappled.png",
+  "assets": [
+    {
+      "file": "water-sky-clear.png",
+      "prompt": "Use case: precise-object-edit. Asset type: background layer for an animated website hero. Image 1 is the edit target, water-sky-dappled.png. Remove only all willow branches and leaves in the upper-right corner, reconstructing the blue reflected sky and white cloud reflections behind them. Preserve the original image's entire framing, muted blue palette, soft reflected cloud forms, water ripples, exposure and texture everywhere else. There must be no vegetation anywhere in the result. Keep the full 16:9 canvas, preferably 1672 by 941 or the nearest 16:9 size. Do not add a horizon, objects, text or a border. This is a clean background plate, not a new composition."
+    },
+    {
+      "file": "water-branches.png",
+      "prompt": "Use case: background-extraction. Asset type: stationary transparent foreground overlay for the same website hero. Image 1 is the edit target. Isolate ONLY the original willow branches and narrow leaves in the upper-right corner, preserving their exact shapes, muted gray-green color, translucency, watery distortions, scale, and position. Remove all blue water, sky and cloud reflections to true transparent alpha, including every gap between the leaves. Keep the entire original 16:9 canvas, preferably 1672 by 941 or the nearest 16:9 size, with most of the canvas fully transparent. Do not center, enlarge, move, redraw or crop the branches. No new branches, no shadow, no sky tint, no white background and no checkerboard pixels."
+    },
+    {
+      "file": "water-branches-left.png",
+      "prompt": "Use case: precise-object-edit. Asset type: transparent botanical reflection overlay for an animated portfolio Hero. Image 1 is the transparent existing willow branch overlay and style reference; image 2 shows the water background for lighting and context only. Create a new companion overlay with TWO DIFFERENT sparse reflected leafy branches entering from the LEFT: one slender spray at left-middle (around 34–56% of the canvas height, extending at most 23% of the canvas width), and a second looser curved branch entering from the lower-left (around 67–93% height, extending at most 29% of width). These must be new natural branch shapes, not flipped copies of the upper-right willow. Keep the same quiet desaturated sage-gray foliage, delicate thin stems, soft watery horizontal distortions and translucent sunlight as the reference; some small gaps between leaves suggest dappled light. Photographic reflection, not vector art. Remove the original upper-right foliage from this output. The top quarter, the entire middle and right side, and all gaps between leaves must be truly transparent. No water, blue sky, clouds, white backdrop, checkerboard pixels, solid black shapes, light rays, or text. Preserve the wide 1672 by 941 / 16:9 canvas, leave abundant negative space, keep branches sparse and low-contrast so a blue Kenji wordmark remains readable. Output a genuine RGBA transparent image, only the two new branches."
+    }
+  ]
+}

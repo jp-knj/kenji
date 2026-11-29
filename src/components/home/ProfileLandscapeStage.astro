@@ -1,11 +1,12 @@
 ---
 import { profileScenes } from '../../data/profile';
+import landscapeFallback from '../../assets/profile/hangzhou-static.svg';
 type Scene = (typeof profileScenes)[number];
 interface Props { scenes: readonly Scene[]; initialScene: Scene['id']; }
 const { scenes, initialScene } = Astro.props;
 ---
 <div class="kp-stage">
-  <img class="kp-static-landscape" src="/assets/profile/hangzhou-static.svg" width="1440" height="1080" alt="水面に映る塔と柳、淡い山並みを、上下の向きを保った点描で描く杭州の風景。" loading="lazy" decoding="async" />
+  <img class="kp-static-landscape" src={landscapeFallback.src} width="1440" height="1080" alt="水面に映る塔と柳、淡い山並みを、上下の向きを保った点描で描く杭州の風景。" loading="lazy" decoding="async" />
   <canvas class="kp-canvas" aria-hidden="true"></canvas>
   <div class="kp-content">
     <div class="kp-shell page-width">
@@ -215,8 +216,8 @@ const { scenes, initialScene } = Astro.props;
   border: 0;
 }
 :global(.profile-landscape.kp-enhanced) .kp-stage {
-  width: var(--kp-field-width, 100vw);
-  margin-inline-start: calc((100% - var(--kp-field-width, 100vw)) / 2);
+  width: var(--kp-field-width, calc(100% + var(--gutter) * 2));
+  margin-inline-start: calc((100% - var(--kp-field-width, calc(100% + var(--gutter) * 2))) / 2);
   height: calc(max(var(--kp-composition-top, 424px) + var(--kp-copy-space, 320px), var(--kp-space-top) + var(--kp-object-space)) + 96px);
   overflow: clip;
 }

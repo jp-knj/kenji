@@ -1,5 +1,8 @@
-<footer class="site-footer">
-  <div class="footer-bottom">
+---
+import { STIPPLE_SURFACE } from '../../data/closing-stipple.js';
+---
+<footer class="site-footer" style={`--footer-surface:${STIPPLE_SURFACE}`}>
+  <div class="footer-bottom page-width">
     <span>© 2026 Kenji</span>
     <nav aria-label="フッターナビゲーション">
       <a href="/feed.xml" data-astro-prefetch="false">RSS</a>
@@ -10,8 +13,11 @@
 
 <style>
 .site-footer {
-  padding:20px max(var(--gutter),calc((100% - var(--content-max-width))/2)) 28px;
-  background:var(--blue);
+  width:var(--frame-width,100%);
+  max-width:var(--frame-max,none);
+  margin-inline:auto;
+  padding-block:20px 28px;
+  background:var(--footer-surface);
   color:var(--paper);
 }
 .footer-bottom {
@@ -21,6 +27,9 @@
   align-items:center;
   gap:16px 24px;
   font:12px/1.6 var(--label);
+}
+:global(.portfolio-home) .site-footer {
+  border-inline:1px solid var(--line);
 }
 .footer-bottom nav {
   display:flex;

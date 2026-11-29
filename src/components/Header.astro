@@ -39,6 +39,12 @@ const home = Astro.url.pathname === '/';
   position:sticky;
   top:22px;
 }
+:global(.portfolio-home) .site-header--fixed {
+  left:0;
+  right:0;
+  width:calc(min(var(--frame-width),var(--frame-max)) - var(--gutter)*2);
+  margin-inline:auto;
+}
 .nav-shell {
   display:flex;
   align-items:center;

@@ -1,4 +1,4 @@
-import { mountProfileLandscape } from './profile-landscape-controller.js';
+import { mountProfileGallery } from './profile-gallery.js';
 import { mountSiteNavigation } from './site-navigation.js';
 import { mountFloatingCollection } from './floating-collection.js';
 import { mountClothField } from './cloth-field.js';
@@ -24,9 +24,9 @@ const floatingCollections = [...document.querySelectorAll('[data-floating-collec
     }
     catch (error) { console.warn('Floating collection is using its HTML list.', error); return []; }
   });
-const profileLandscapes = [...document.querySelectorAll('[data-profile-landscape]')].flatMap(section => {
+const profileGalleries = [...document.querySelectorAll('[data-profile-gallery]')].flatMap(section => {
   try {
-    const instance = mountProfileLandscape(section, {motion: globalMotion});
+    const instance = mountProfileGallery(section, {motion: globalMotion});
     return instance ? [instance] : [];
   } catch (error) {
     console.warn('Profile is using its HTML content.', error); return [];
@@ -50,6 +50,7 @@ document.querySelectorAll('#works,#journal,#about').forEach(section=>sectionObse
 // Interactive waves are shared, with a softer response in the photograph.
 // Real headings and links stay in the document above the moving surface.
 const hero = document.querySelector('.hero');
+const heroStage = document.querySelector('.hero-stage') || hero;
 const heroCanvas = document.querySelector('#hero-cloth');
 const heroMotion = document.querySelector('#hero-motion');
 const heroHeading = document.querySelector('#hero-heading');
@@ -59,9 +60,11 @@ try {
   heroStipple = createHeroStippleSurface(heroCanvas);
   imageSurface = createImageSurface(document.querySelector('#hero-image-surface'), heroImage, {
     sourceElement: heroCanvas,
+    skyImage: document.querySelector('#hero-sky-source'),
+    foregroundImage: document.querySelector('#hero-branch-source'),
   });
   cloth = mountClothField(heroCanvas, {
-    interactionElement: hero, color: '#6288a3', density: 76, coverage: 'hero', fineWater: true,
+    interactionElement: heroStage, color: '#6288a3', density: 76, coverage: 'hero', fineWater: true,
     drawPoints: false,
     onFrame: frame => {
       imageSurface.render(frame);
@@ -92,7 +95,7 @@ function syncHeroMotion() {
   if (motion && !textWaves) textWaves = mountTextWaves();
   textWaves?.setHeroMotion(motion);
   for (const collection of floatingCollections) collection.setMotion(motion, true);
-  for (const profile of profileLandscapes) profile.setMotion(motion);
+  for (const profile of profileGalleries) profile.setMotion(motion);
   for (const closing of closingStipples) closing.setMotion(motion);
 }
 function chooseInteractions(enabled, explicit = false) {

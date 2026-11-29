@@ -1,4 +1,5 @@
-/** Closing point field adapted from Kenji — Water & Form, version 9. */
+import {createWaterStippleGeometry, stippleRadius, STIPPLE_BREAKPOINT} from './water-stipple.js';
+// Hero and Footer share the same color/opacity ramp, ending in paper and brand blue respectively.
 export const STIPPLE_SURFACE = '#2f5d75';
 const STIPPLE_COLOR_STEPS = 16;
 export const STIPPLE_FALLBACK_PALETTE = [
@@ -16,93 +17,9 @@ const smoothstep = (low, high, value) => {
   return t * t * (3 - 2 * t);
 };
 
-function noise(x, y, seed) {
-  let value = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ seed;
-  value = Math.imul(value ^ (value >>> 13), 1274126177);
-  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
-}
-
-/** A spatial progression, independent of animation time or scroll direction. */
-function stippleProfile(y, height, transitionHeight, phase = 0) {
-  const solidY = Math.max(0, height - 32);
-  const startY = Math.max(0, height - transitionHeight);
-  const progress = y >= solidY ? 1 : clamp((y - startY + phase) / Math.max(1, solidY - startY));
-  const sparseDensity = .075 + .07 * smoothstep(0, Math.max(1, startY), y);
-  return {
-    baseDensity: mix(sparseDensity, 1, smoothstep(.02, .80, progress)),
-    detailDensity: smoothstep(.22, .90, progress),
-    growth: Math.pow(smoothstep(.12, .98, progress), 2.4),
-    paperMix: smoothstep(.25, .97, progress),
-    motionGain: 1 - smoothstep(.55, .97, progress),
-    jitterGain: 1 - smoothstep(.66, .96, progress),
-  };
-}
-
-function referenceGrid(width, height) {
-  // Halve the grain at ordinary widths; cap point count on ultrawide screens.
-  const padding = 24, spacing = Math.max(8, Math.sqrt(width * height / 8500));
-  const cols = Math.ceil((width + padding * 2) / spacing) + 1;
-  const rows = Math.ceil((height + padding * 2) / spacing) + 1;
-  const referenceX = new Float32Array(cols * rows);
-  const referenceY = new Float32Array(cols * rows);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    const i = row * cols + col;
-    referenceX[i] = -padding + col / (cols - 1) * (width + padding * 2);
-    referenceY[i] = -padding + row / (rows - 1) * (height + padding * 2);
-  }
-  return {cols, rows, referenceX, referenceY};
-}
-
-/** Only the joining area gains half-step points, gradually forming a surface. */
-export function createStippleGeometry({width, height}, {mobile = width <= 767} = {}) {
-  const {cols, rows, referenceX, referenceY} = referenceGrid(width, height);
-  const transitionHeight = Math.min(height, mobile ? 280 : 360);
-  const spacingX = Math.abs(referenceX[1] - referenceX[0]);
-  const spacingY = Math.abs(referenceY[cols] - referenceY[0]);
-  const fineSpacing = Math.max(spacingX, spacingY) * .5;
-  const joinRadius = fineSpacing * .84;
-  const solidY = Math.max(0, height - 32);
-  const points = [];
-
-  for (let fineRow = 0; fineRow <= (rows - 1) * 2; fineRow++) {
-    const row = Math.floor(fineRow / 2), ty = (fineRow % 2) * .5;
-    const rowNext = Math.min(rows - 1, row + 1);
-    const referenceTop = referenceY[row * cols];
-    const referenceBottom = referenceY[rowNext * cols];
-    const referenceYAt = mix(referenceTop, referenceBottom, ty);
-    // The solid footer covers these rows, so they need no geometry or paint.
-    if (referenceYAt > solidY + joinRadius) break;
-    for (let fineCol = 0; fineCol <= (cols - 1) * 2; fineCol++) {
-      const base = fineRow % 2 === 0 && fineCol % 2 === 0;
-      const col = Math.floor(fineCol / 2), tx = (fineCol % 2) * .5;
-      const colNext = Math.min(cols - 1, col + 1);
-      const a = row * cols + col, b = row * cols + colNext;
-      const referenceXAt = mix(referenceX[a], referenceX[b], tx);
-      // Fixed, gently crossing contours keep a whole mesh row from changing
-      // color or joining at once. Small per-point variation softens the grain.
-      const phase = Math.sin(referenceXAt * .008 + .8) * 10
-        + Math.sin(referenceXAt * .003 - referenceYAt * .006) * 7
-        + (noise(fineCol, fineRow, 0x5b17ca39) - .5) * 18;
-      const profile = stippleProfile(referenceYAt, height, transitionHeight, phase);
-      const density = base ? profile.baseDensity : profile.detailDensity;
-      if (noise(fineCol, fineRow, 0x4b1d735b) > density) continue;
-      const jitter = (base ? Math.min(spacingX, spacingY) : fineSpacing) * .36 * profile.jitterGain;
-      const x = referenceXAt + (noise(fineCol, fineRow, 0x6f25ae71) - .5) * jitter * 2;
-      const y = referenceYAt + (noise(fineCol, fineRow, 0x256ea183) - .5) * jitter * 2;
-      const shadeField = .48 + .24 * Math.sin(referenceXAt * .008 + referenceYAt * .007)
-        + .18 * Math.sin(referenceXAt * .003 - referenceYAt * .014);
-      const fallbackShade = Math.min(STIPPLE_FALLBACK_PALETTE.length - 1,
-        Math.floor(clamp(shadeField + (noise(fineCol, fineRow, 0x36a193d7) - .5) * .35)
-          * STIPPLE_FALLBACK_PALETTE.length));
-      points.push({
-        x, y,
-        smallRadius: .42 + .34 * noise(fineCol, fineRow, 0x1e3ca47f),
-        joinRadius, growth: profile.growth, motionGain: profile.motionGain,
-        band: Math.round(profile.paperMix * STIPPLE_COLOR_STEPS), fallbackShade,
-      });
-    }
-  }
-  return {points, transitionHeight, solidY, joinRadius};
+/** Shared with Hero; only the final surface color differs. */
+export function createStippleGeometry({width, height}, options) {
+  return createWaterStippleGeometry(width, height, options);
 }
 
 function colorChannels(color) {
@@ -128,13 +45,13 @@ export function createStipplePaints(palette, paperColor = STIPPLE_SURFACE) {
 }
 
 /** Compact circle paths keep the no-JavaScript fallback out of the tab order. */
-export function createStaticStippleDrawing(width, height, {mobile = false, paperColor = STIPPLE_SURFACE} = {}) {
+export function createStaticStippleDrawing(width, height, {mobile = width <= STIPPLE_BREAKPOINT, paperColor = STIPPLE_SURFACE} = {}) {
   const geometry = createStippleGeometry({width, height}, {mobile});
   const paints = createStipplePaints(STIPPLE_FALLBACK_PALETTE, paperColor);
   const paths = paints.map(() => []);
   const round = number => Math.round(number * 100) / 100;
   for (const point of geometry.points) {
-    const radius = mix(point.smallRadius * (.84 + point.fallbackShade * .13), point.joinRadius, point.growth);
+    const radius = stippleRadius(point);
     if (point.x + radius < 0 || point.x - radius > width || point.y + radius < 0 || point.y - radius > height) continue;
     const group = point.band * STIPPLE_FALLBACK_PALETTE.length + point.fallbackShade;
     const r = round(radius), diameter = round(radius * 2);

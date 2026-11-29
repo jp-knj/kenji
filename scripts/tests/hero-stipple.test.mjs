@@ -2,7 +2,54 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHeroStippleGeometry, createStaticHeroStippleDrawing, HERO_STIPPLE_COLOR} from '../../src/data/hero-stipple.js';
 import {createHeroStippleSurface} from '../../src/scripts/hero-stipple.js';
-import {createWaterPointMotion} from '../../src/scripts/water-point-motion.js';
+import {createWaterPointMotion, createPointFloatMotion} from '../../src/scripts/water-point-motion.js';
+import {createStippleGeometry, createStaticStippleDrawing} from '../../src/data/closing-stipple.js';
+import {STIPPLE_HEIGHT} from '../../src/data/water-stipple.js';
+
+test('Hero and Footer have identical point counts, grain and fallback paths across responsive widths', () => {
+  for (const width of [320, 390, 680, 681, 767, 768, 1440, 1920, 3840]) {
+    const height = width <= 680 ? STIPPLE_HEIGHT.mobile : STIPPLE_HEIGHT.desktop;
+    const footer = createStippleGeometry({width, height});
+    for (const heroHeight of [height + 520, height + 920]) {
+      const hero = createHeroStippleGeometry(width, heroHeight);
+      assert.equal(hero.points.length, footer.points.length, `Same count at ${width}px`);
+      assert.ok(hero.points.length < 9000);
+      for (let i = 0; i < hero.points.length; i++) {
+        const {y, halfSize, group, ...heroPoint} = hero.points[i];
+        const {y: footerY, ...footerPoint} = footer.points[i];
+        assert.deepEqual(heroPoint, footerPoint);
+        assert.ok(Math.abs(y - hero.startY - footerY) < 1e-9);
+      }
+    }
+    const hero = createStaticHeroStippleDrawing(width, height);
+    const closing = createStaticStippleDrawing(width, height);
+    assert.deepEqual(hero.paths.map(p => p.d), closing.paths.map(p => p.d));
+    assert.deepEqual(hero.paths.map(p => p.alpha), closing.paths.map(p => p.alpha));
+  }
+});
+
+test('nearby floating points have independent, continuous paths while joining points stay anchored', () => {
+  const floating = createPointFloatMotion();
+  const geometry = createStippleGeometry({width: 1440, height: STIPPLE_HEIGHT.desktop});
+  const active = geometry.points.filter(p => p.motionGain > .9).slice(0, 80);
+  const poses = new Set();
+  for (const point of active) {
+    assert.deepEqual(floating.sample(point, 0), {x: 0, y: 0, radius: 1});
+    for (let time = 0; time < 120; time += 1.7) {
+      const a = {...floating.sample(point, time)};
+      const b = floating.sample(point, time + 1 / 30);
+      assert.ok(Math.abs(a.x) <= 4.4 && Math.abs(a.y) <= 6);
+      assert.ok(a.radius >= .95 && a.radius <= 1.05);
+      assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .08);
+    }
+    const pose = floating.sample(point, 6);
+    poses.add(`${pose.x.toFixed(2)},${pose.y.toFixed(2)}`);
+  }
+  assert.ok(poses.size > 70, 'The field does not translate as a single sheet');
+  for (const point of geometry.points.filter(p => !p.motionGain)) {
+    assert.deepEqual(floating.sample(point, 9), {x: 0, y: 0, radius: 1});
+  }
+});
 
 test('Hero keeps water around the heading and starts its point transition near the end on every screen', () => {
   for (const [width, height, landing] of [[320, 680, 160], [390, 940, 160], [681, 820, 220], [1440, 1140, 220], [3840, 1140, 220]]) {

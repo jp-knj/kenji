@@ -50,7 +50,7 @@ class Page(HTMLParser):
             self.panels.append(attrs)
         if tag == 'button' and 'data-profile-scene' in attrs:
             self.buttons.append(attrs)
-        if tag == 'h2':
+        if tag in ('h2', 'h3'):
             self.in_heading = True
             self.heading = ''
             self.heading_label = attrs.get('aria-label')
@@ -65,7 +65,7 @@ class Page(HTMLParser):
             self.heading += value
 
     def handle_endtag(self, tag):
-        if tag == 'h2' and self.in_heading:
+        if tag in ('h2', 'h3') and self.in_heading:
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
 
@@ -89,13 +89,23 @@ for button in page.buttons:
 html = page.path.read_text()
 for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', 'Astro Japan', 'Talks', '新しいタブで開く'):
     assert text in html, text
-assert html.count('data-profile-landscape') == 1
-assert html.count('data-profile-model') == 1
+assert html.count('data-profile-gallery') == 1
+assert html.count('data-gallery-canvas') == 1
+gallery_images = [image for image in page.images if 'data-gallery-photo' in image]
+assert len(gallery_images) == html.count('data-gallery-image ')
+assert gallery_images
+assert all(image['loading'] == 'lazy' and image['alt'] for image in gallery_images)
+assert all(0 < int(image[axis]) <= 2048 for image in gallery_images for axis in ('width', 'height'))
+assert all(0 <= float(image[axis]) <= 1 for image in gallery_images for axis in ('data-object-x', 'data-object-y'))
+for image in gallery_images:
+    position = re.fullmatch(r'object-position:([\d.e+-]+)% ([\d.e+-]+)%', image['style'])
+    assert position, 'Every photo must declare its shared HTML/GPU crop position'
+    assert all(abs(float(position[i + 1]) - float(image[f'data-object-{axis}']) * 100) < 1e-8
+               for i, axis in enumerate(('x', 'y')))
 assert 'data-reflection-study' not in html
 assert 'data-reflection-motion' not in html
-assert 'data-profile-model' in html
+assert 'data-profile-model' not in html
 assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
-assert 'data-initial-scene="letters"' in home.path.read_text()
 html = home.path.read_text()
 hero = next(image for image in home.images if image.get('id') == 'hero-background-image')
 assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
@@ -121,14 +131,13 @@ assert (ROOT / 'README.md').read_text().strip() == '# Kenji'
 page = home
 css = '\n'.join((DIST / ref.lstrip('/')).read_text() for ref in page.refs if ref.endswith('.css'))
 css += '\n' + '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', page.path.read_text(), re.S))
-classes = ['profile-section', 'profile-landscape', 'kp-stage', 'kp-tabs', 'kp-copy']
+classes = ['profile-section', 'gallery-stage', 'gallery-images', 'gallery-topics', 'gallery-copy']
 classes += ['site-header', 'cloth-hero', 'selected-works', 'journal-section', 'floating-collection', 'closing', 'site-footer', 'social-links', 'interaction-notice']
 for name in classes:
     scopes = page.class_scopes.get(name, set())
     assert scopes, f'{name} must retain its Astro component scope'
     assert any(f'.{name}[{scope}]' in css for scope in scopes), f'Missing scoped CSS for {name}'
-dynamic = [('kp-stage', 'kp-html-canvas')]
-dynamic += [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
+dynamic = [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
 for ancestor, child in dynamic:
     selector = re.escape(ancestor if ancestor.startswith('#') else '.' + ancestor)
     assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
@@ -138,9 +147,7 @@ model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
 assert len(model['points']) == 7850
 visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
 assert len(visible) == 5840
-shipped_model = json.loads(re.search(r'<script[^>]*data-profile-model[^>]*>(.*?)</script>', html, re.S)[1])
-assert shipped_model == {'points': visible}, 'Only rendered points belong in the HTML'
-assert (ROOT / 'public/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
+assert (ROOT / 'src/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.

@@ -1,0 +1,77 @@
+---
+import { getImage } from 'astro:assets';
+import leafSource from '../../assets/journal-willow-leaf.png';
+import { LEAF_LAYOUT } from '../../data/journal-leaves.js';
+const leaf = await getImage({ src: leafSource, width: 288, format: 'webp', quality: 90 });
+---
+<div class="journal-leaves" data-journal-leaves role="group" aria-label="水面の落ち葉">
+  {Array.from({length: 4}, () => <span class="leaf-ripple" data-leaf-ripple aria-hidden="true"></span>)}
+  {LEAF_LAYOUT.map(({u, v, angle, scale}, index) => (
+    <button class="journal-leaf" data-journal-leaf type="button" disabled
+      aria-label={`落ち葉 ${index + 1} を揺らす`} aria-describedby="journal-leaf-help"
+      style={`--leaf-u:${u};--leaf-v:${v};--leaf-angle:${angle}deg;--leaf-scale:${scale}`}>
+      <span class="leaf-pose" data-leaf-pose>
+        <img class="leaf-reflection" src={leaf.src} width={leafSource.width} height={leafSource.height} alt="" loading="lazy" decoding="async" draggable="false" />
+        <img class="leaf-image" src={leaf.src} width={leafSource.width} height={leafSource.height} alt="" loading="lazy" decoding="async" draggable="false" />
+      </span>
+    </button>
+  ))}
+  <p id="journal-leaf-help" class="visually-hidden">クリック・タップで葉が動きます。矢印キーで移動する向きを選べます。</p>
+</div>
+<style>
+.journal-leaves {
+  position:relative;
+  width:100%;
+  height:clamp(180px,19vw,260px);
+  margin-top:clamp(40px,6vw,88px);
+  pointer-events:none;
+}
+.journal-leaf {
+  position:absolute;
+  left:calc(var(--leaf-u) * (100% - 100px) + 50px);
+  top:calc(var(--leaf-v) * (100% - 100px) + 50px);
+  width:clamp(64px,7vw,104px);
+  height:48px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  transform:translate(-50%,-50%);
+  touch-action:pan-y;
+  pointer-events:auto;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.journal-leaf:disabled { pointer-events:none; cursor:default; }
+.journal-leaf:focus-visible { outline:2px solid var(--blue); outline-offset:5px; }
+.leaf-ripple {
+  position:absolute;
+  width:44px;
+  height:16px;
+  border:1px solid #5b819766;
+  border-radius:50%;
+  opacity:0;
+  pointer-events:none;
+}
+.leaf-ripple::after {
+  content:'';
+  position:absolute;
+  inset:3px 6px;
+  border:1px solid #ffffffa3;
+  border-radius:50%;
+}
+.leaf-pose {
+  display:block;
+  position:relative;
+  width:100%;
+  height:100%;
+  transform:rotate(var(--leaf-angle)) scale(var(--leaf-scale));
+}
+.leaf-pose img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; user-select:none; pointer-events:none; }
+.leaf-image { opacity:.86; filter:saturate(.82); }
+.leaf-reflection { transform:translateY(9px) scaleY(-.6); opacity:.2; filter:blur(.7px) saturate(.65); }
+@media(max-width:767px) {
+  .journal-leaves { flex-basis:100%; height:136px; margin-top:8px; }
+  .journal-leaf { width:72px; }
+}
+</style>

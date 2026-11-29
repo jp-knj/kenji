@@ -1,0 +1,164 @@
+---
+import {profileScenes} from '../../data/profile';
+import {profilePhotos} from '../../data/profile-gallery';
+import {getImage} from 'astro:assets';
+import {photoObjectPosition} from '../../scripts/photo-particle-field.js';
+
+const photos = await Promise.all(profilePhotos.map(async photo => {
+  const {image} = photo;
+  const scale = Math.min(1, 2048 / Math.max(image.width, image.height));
+  const served = scale < 1 ? await getImage({src: image, width: Math.max(1, Math.round(image.width * scale)),
+    height: Math.max(1, Math.round(image.height * scale)), format: 'webp', quality: 90}) : null;
+  return {...photo, src: served?.src ?? image.src,
+    width: Number(served?.attributes.width ?? image.width), height: Number(served?.attributes.height ?? image.height),
+    objectX: photoObjectPosition(photo.objectX), objectY: photoObjectPosition(photo.objectY)};
+}));
+---
+<section class="profile-section page-width" id="about" data-profile-gallery aria-labelledby="about-heading">
+  <span id="study" class="gallery-anchor" aria-hidden="true"></span>
+  <header class="profile-section-heading">
+    <h2 id="about-heading">A little<br />about me.</h2>
+  </header>
+  <div class="gallery-composition">
+    <div class="gallery-stage" data-gallery-stage role="group" aria-roledescription="カルーセル" aria-label="風景と制作のイメージ" aria-describedby="gallery-help" tabindex="0">
+      <ol class="gallery-images" data-gallery-images>
+        {photos.map(({src, width, height, scene, alt, objectX, objectY}) => <li class="gallery-image" data-gallery-image data-scene={scene}>
+          <img data-gallery-photo src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async"
+            data-object-x={objectX} data-object-y={objectY} style={`object-position:${objectX * 100}% ${objectY * 100}%`} />
+        </li>)}
+      </ol>
+      <canvas class="gallery-canvas" data-gallery-canvas aria-hidden="true"></canvas>
+    </div>
+    <p id="gallery-help" class="visually-hidden">左右の矢印キーで写真を切り替えられます。</p>
+    <div class="gallery-transport" data-gallery-controls hidden>
+      <div class="gallery-arrows">
+        <button type="button" class="gallery-pause" data-gallery-pause aria-pressed="false" hidden>
+          <span data-gallery-pause-label>一時停止</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="gallery-pause-icon" d="M9 5v14M15 5v14"/><path class="gallery-play-icon" d="m8 5 11 7-11 7Z"/></svg>
+        </button>
+        <button type="button" data-gallery-prev aria-label="前の写真"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
+        <button type="button" data-gallery-next aria-label="次の写真"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7M3 12h14"/></svg></button>
+      </div>
+    </div>
+    <div class="gallery-introduction">
+      <div class="gallery-topics" data-gallery-topics role="group" aria-label="自己紹介のテーマ" hidden>
+        {profileScenes.map((scene, index) => <button type="button" data-profile-scene={scene.id} aria-controls={`profile-${scene.id}`} aria-pressed={index === 0}>
+          <span>{String(index + 1).padStart(2, '0')}</span>{scene.label}
+        </button>)}
+      </div>
+      <div class="gallery-panels">
+        {profileScenes.map(scene => <article class="gallery-panel" id={`profile-${scene.id}`} data-profile-panel={scene.id} aria-labelledby={`profile-heading-${scene.id}`}>
+          <div class="gallery-panel-heading">
+            <h3 id={`profile-heading-${scene.id}`}>{scene.title.join(' ')}</h3>
+            <p>{scene.detail}</p>
+          </div>
+          <div class="gallery-copy">
+            <p class="gallery-thought">{scene.thought}</p>
+            <p class="gallery-description">{scene.body}</p>
+            {scene.id === 'letters' && <nav class="gallery-links" aria-label="コミュニティと登壇">
+              <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan<span class="visually-hidden">（新しいタブで開く）</span></a>
+              <a href="https://speakerdeck.com/knj" target="_blank" rel="noopener noreferrer">Talks<span class="visually-hidden">（新しいタブで開く）</span></a>
+            </nav>}
+          </div>
+        </article>)}
+      </div>
+    </div>
+  </div>
+  <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-gallery-status></p>
+</section>
+
+<style>
+.profile-section { --gallery-angle:-6deg; position:relative; isolation:isolate; padding-block:var(--section-space); color:var(--ink); }
+.gallery-anchor { position:absolute; top:0; }
+.profile-section-heading { position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); align-items:start; gap:32px; padding-bottom:8px; }
+.profile-section-heading h2 { grid-column:2; font:500 clamp(54px,7vw,100px)/.98 var(--display); letter-spacing:-.065em; }
+.gallery-composition { position:relative; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); column-gap:clamp(32px,5vw,72px); }
+.gallery-stage {
+  --card-height:clamp(280px,30vw,392px);
+  --card-width:calc(var(--card-height)*.8);
+  --card-gap:clamp(28px,5vw,72px);
+  position:relative;
+  grid-area:1/1/auto/-1;
+  width:calc(100% + var(--gutter)*2);
+  margin-top:-12px;
+  margin-inline:calc(var(--gutter)*-1);
+  height:clamp(440px,45vw,600px);
+  overflow:clip;
+  user-select:none;
+}
+.gallery-stage:focus-visible { outline:2px solid var(--blue); outline-offset:-5px; }
+.gallery-images {
+  display:flex; align-items:center; gap:var(--card-gap); list-style:none;
+  margin:0; padding:0 calc((100% - var(--card-width))/2);
+  width:100%; height:100%; overflow:auto hidden;
+  scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:#9bb5c3 transparent;
+}
+.gallery-image { flex:0 0 var(--card-width); min-width:0; height:var(--card-height); scroll-snap-align:center; }
+.gallery-image img { width:100%; height:100%; object-fit:cover; transform:rotate(var(--gallery-angle)); border-radius:4px; }
+.gallery-canvas { position:absolute; inset:0; width:100%; height:100%; transform:rotate(var(--gallery-angle)); transform-origin:50% 50%; visibility:hidden; pointer-events:none; }
+[data-gallery-mode='canvas'] .gallery-canvas { visibility:visible; }
+[data-gallery-mode='canvas'] .gallery-images { visibility:hidden; overflow:hidden; }
+[data-gallery-mode='canvas'] .gallery-stage { cursor:grab; touch-action:pan-y; }
+[data-gallery-dragging='true'] .gallery-stage { cursor:grabbing; }
+.gallery-introduction { position:relative; z-index:2; isolation:isolate; grid-area:2/1; margin-top:clamp(-230px,-18vw,-174px); padding:16px 12px 0 0; }
+.gallery-introduction::before {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  inset:-32px -60px -24px calc(var(--gutter)*-1);
+  background:linear-gradient(#f3f7f800,#f3f7f8f2 52px,var(--paper) 180px);
+  mask-image:linear-gradient(90deg,#000 82%,#0000);
+}
+.gallery-transport { position:relative; z-index:3; grid-area:2/2; align-self:start; display:flex; align-items:center; gap:16px; min-height:64px; margin-top:-48px; border-bottom:1px solid var(--line); }
+.gallery-arrows { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.gallery-arrows button { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px; background:transparent; }
+.gallery-arrows button:hover { background:var(--mist); }
+.gallery-arrows svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1; }
+.gallery-arrows .gallery-pause { gap:8px; padding-inline:10px; font-size:11px; color:var(--muted); white-space:nowrap; }
+.gallery-pause svg { width:16px; height:16px; stroke-width:1.5; }
+.gallery-play-icon,.gallery-pause[aria-pressed='true'] .gallery-pause-icon { display:none; }
+.gallery-pause[aria-pressed='true'] .gallery-play-icon { display:block; }
+.gallery-topics { display:flex; flex-wrap:wrap; gap:clamp(20px,3vw,40px); margin:0 0 28px; }
+.gallery-topics button { display:flex; align-items:center; gap:12px; min-height:44px; padding:8px 0; background:transparent; border-bottom:1px solid transparent; font-size:13px; color:var(--muted); }
+.gallery-topics button[aria-pressed='true'] { color:var(--ink); border-color:currentColor; }
+.gallery-topics button span { font:10px/1 var(--label); }
+.gallery-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; padding-block:24px; }
+[data-gallery-enhanced] .gallery-panels { display:grid; }
+[data-gallery-enhanced] .gallery-panel { grid-area:1/1; padding-block:0; }
+[data-gallery-enhanced] .gallery-panel[hidden] { display:grid; visibility:hidden; pointer-events:none; }
+.gallery-panel-heading h3 { font:500 clamp(29px,3.2vw,44px)/1.13 var(--display); letter-spacing:-.045em; text-wrap:balance; }
+.gallery-panel-heading p { display:none; }
+.gallery-copy { max-width:45em; }
+.gallery-thought { max-width:25em; margin-bottom:20px; font-size:clamp(21px,1.85vw,26px); line-height:1.85; letter-spacing:.025em; text-wrap:pretty; }
+.gallery-description { font-size:15px; line-height:2.15; letter-spacing:.035em; }
+.gallery-links { display:flex; flex-wrap:wrap; gap:28px; margin-top:28px; font-size:12px; }
+.gallery-links a { border-bottom:1px solid var(--line); padding-bottom:6px; }
+.gallery-transport[hidden],.gallery-topics[hidden],.gallery-arrows .gallery-pause[hidden] { display:none; }
+@media(max-width:1100px) {
+  .gallery-transport { gap:10px; }
+  .gallery-pause [data-gallery-pause-label] { display:none; }
+  .gallery-arrows { gap:0; }
+}
+@media(max-width:700px) {
+  .profile-section { --gallery-angle:-4deg; }
+  .profile-section-heading { grid-template-columns:1fr; gap:24px; padding-bottom:8px; }
+  .profile-section-heading h2 { grid-column:1; font-size:clamp(48px,13vw,72px); }
+  .gallery-composition { grid-template-columns:minmax(0,1fr); }
+  .gallery-stage { --card-height:304px; --card-gap:28px; height:420px; margin-top:0; }
+  .gallery-introduction { margin-top:-136px; padding:20px 0 0; }
+  .gallery-introduction::before { inset:-28px calc(var(--gutter)*-1) -20px; background:linear-gradient(#f3f7f800,#f3f7f8f5 58px,var(--paper) 160px); mask-image:none; }
+  .gallery-transport { grid-area:1/1; gap:12px; min-height:44px; margin-top:0; border-bottom:0; }
+  .gallery-arrows { gap:0; }
+  .gallery-arrows .gallery-pause { padding-inline:8px; }
+  .gallery-topics { gap:28px; margin:0 0 24px; }
+  .gallery-topics button { gap:8px; font-size:12px; }
+  .gallery-panel { gap:20px; }
+  .gallery-panel-heading h3 { max-width:100%; font-size:30px; }
+  .gallery-panel-heading p { display:none; }
+  .gallery-thought { margin-bottom:20px; font-size:21px; line-height:1.9; }
+  .gallery-description { font-size:14px; line-height:2.05; }
+}
+@media(max-width:360px) {
+  .gallery-stage { --card-height:280px; height:390px; }
+  .gallery-introduction { margin-top:-124px; }
+  .gallery-topics { gap:22px; }
+}
+</style>

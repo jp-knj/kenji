@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { createStaticStippleDrawing, STIPPLE_SURFACE } from '../../../data/closing-stipple.js';
+import { STIPPLE_HEIGHT } from '../../../data/water-stipple.js';
 
 export function getStaticPaths() {
   return [
-    { params: { size: 'desktop' }, props: { width: 1440, height: 320, mobile: false } },
-    { params: { size: 'mobile' }, props: { width: 390, height: 240, mobile: true } },
+    { params: { size: 'desktop' }, props: { width: 1440, height: STIPPLE_HEIGHT.desktop, mobile: false } },
+    { params: { size: 'mobile' }, props: { width: 390, height: STIPPLE_HEIGHT.mobile, mobile: true } },
   ];
 }
 

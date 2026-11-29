@@ -20,11 +20,10 @@ import ClosingStipple from './ClosingStipple.astro';
   max-width:calc(var(--content-max-width) + var(--gutter)*2);
   margin-inline:auto;
   display:grid;
-  grid-template-columns:minmax(0, .84fr) minmax(0, 2fr);
-  align-items:start;
+  grid-template-columns:minmax(max-content, .84fr) minmax(0, 2fr);
+  align-items:end;
   gap:6%;
-  min-height:clamp(350px, 29vw, 420px);
-  padding:var(--section-space) var(--gutter) 62px;
+  padding:var(--section-space) var(--gutter) 48px;
 }
 .closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
@@ -37,11 +36,11 @@ import ClosingStipple from './ClosingStipple.astro';
 }
 .closing-profiles { margin-top:48px; }
 @media(max-width:1000px) {
-  .closing-inner { grid-template-columns:minmax(0, .85fr) minmax(0, 1.5fr); gap:5%; min-height:360px; }
+  .closing-inner { grid-template-columns:minmax(max-content, .85fr) minmax(0, 1.5fr); gap:5%; }
   .closing h2 { font-size:5.1vw; }
 }
 @media(max-width:767px) {
-  .closing-inner { grid-template-columns:1fr; min-height:0; gap:36px; padding-block:var(--section-space) 48px; }
+  .closing-inner { grid-template-columns:1fr; gap:36px; }
   .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
   .closing-profiles { margin-top:30px; }
 }

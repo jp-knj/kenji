@@ -15,6 +15,7 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   if (mountedProfiles.has(root)) return mountedProfiles.get(root);
   let canvas = root.querySelector('.kp-canvas');
   const stage = root.querySelector('.kp-stage');
+  const pageFrame = root.closest('[data-page-frame]');
   const buttons = [...root.querySelectorAll('[data-profile-scene]')];
   const panels = [...root.querySelectorAll('[data-profile-panel]')];
   const status = root.querySelector('[data-profile-status]');
@@ -124,8 +125,9 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   function rebuild(force = false) {
     if (disposed || !renderer) return;
     if (root.dataset.profileBleed === 'true') {
-      const viewport = document.documentElement.clientWidth || root.getBoundingClientRect().width;
-      root.style.setProperty?.('--kp-field-width', `${viewport}px`);
+      const fieldWidth = pageFrame?.getBoundingClientRect().width
+        || document.documentElement.clientWidth || root.getBoundingClientRect().width;
+      root.style.setProperty?.('--kp-field-width', `${fieldWidth}px`);
     }
     // Reserve the tallest real copy, not a fixed empty block. Measure hidden
     // panels in place and restore them synchronously; keep the active focus.
@@ -388,9 +390,8 @@ export function mountProfileLandscape(root, { motion: initialMotion = true } = {
   const resizeObserver = new ResizeObserver(() => rebuild());
   const devicePixelBox = typeof ResizeObserverEntry !== 'undefined' && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype;
   resizeObserver.observe(stage, devicePixelBox ? {box: 'device-pixel-content-box'} : {});
-  // Closing the motion dialog restores the viewport scrollbar without a
-  // window resize. The full-width stage must follow that width change too.
-  if (root.dataset.profileBleed === 'true') resizeObserver.observe(document.documentElement);
+  // Follow the page frame, including scrollbar changes after the motion dialog.
+  if (root.dataset.profileBleed === 'true') resizeObserver.observe(pageFrame || document.documentElement);
   const visibilityObserver = new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     if (visible) wake(); else { pointer = null; stop(); }

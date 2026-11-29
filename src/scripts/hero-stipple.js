@@ -1,5 +1,7 @@
 import {createHeroStippleGeometry, HERO_STIPPLE_COLOR} from '../data/hero-stipple.js';
 import {createStipplePaints, STIPPLE_FALLBACK_PALETTE} from '../data/closing-stipple.js';
+import {stippleRadius} from '../data/water-stipple.js';
+import {createPointFloatMotion} from './water-point-motion.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (value, high) => Math.max(0, Math.min(high, value));
@@ -15,6 +17,7 @@ export function createHeroStippleSurface(canvas) {
   let destroyed = false, geometry = null, previousX, previousY, width = 0, height = 0;
   let groups = [], samples = [], paints = [], sizes = [], previousAppearance;
   const parent = canvas.parentElement;
+  const floating = createPointFloatMotion();
 
   function prepare(frame, sampled) {
     const changed = !geometry || width !== frame.width || height !== frame.height
@@ -45,10 +48,12 @@ export function createHeroStippleSurface(canvas) {
       const sample = samples[index].nearest;
       const shade = appearance ? Math.min(palette.length - 1, appearance.colorIndex[sample]) : point.fallbackShade;
       groups[point.band * palette.length + shade].push(index);
-      const scale = appearance ? Math.max(.65, Math.min(1.6, appearance.radiusScale[sample])) : 1;
-      return mix(point.smallSize * scale, point.joinSize, point.growth);
+      const scale = appearance ? Math.max(.65, Math.min(1.6, appearance.radiusScale[sample])) : undefined;
+      return stippleRadius(point, scale);
     });
     canvas.dataset.stipplePalette = appearance ? 'image' : 'water-fallback';
+    canvas.dataset.stipplePoints = String(geometry.points.length);
+    canvas.dataset.stippleTransitionHeight = String(geometry.transitionHeight);
   }
 
   function destroy() {
@@ -72,9 +77,10 @@ export function createHeroStippleSurface(canvas) {
         context.beginPath();
         for (const index of groups[group]) {
           const point = geometry.points[index], sample = samples[index];
-          const x = point.x + (point.motionGain ? displacement(frame.projectedX, frame.referenceX, sample) * point.motionGain : 0);
-          const y = point.y + (point.motionGain ? displacement(frame.projectedY, frame.referenceY, sample) * point.motionGain : 0);
-          const r = sizes[index];
+          const drift = floating.sample(point, frame.time);
+          const x = point.x + drift.x + (point.motionGain ? displacement(frame.projectedX, frame.referenceX, sample) * point.motionGain : 0);
+          const y = point.y + drift.y + (point.motionGain ? displacement(frame.projectedY, frame.referenceY, sample) * point.motionGain : 0);
+          const r = sizes[index] * drift.radius;
           if (x + r < 0 || x - r > width || y + r < 0 || y - r > height) continue;
           context.moveTo(x + r, y); context.arc(x, y, r, 0, Math.PI * 2);
         }

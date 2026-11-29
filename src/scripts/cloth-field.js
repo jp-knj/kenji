@@ -2,14 +2,15 @@
  * A dotted textile with a slow travelling fold and finite radial impulses.
  * Canvas pixels are decorative; navigation and controls remain ordinary HTML.
  */
-import {createWaterPointMotion} from './water-point-motion.js';
+import {createWaterPointMotion, waterRippleAmplitude, waterRipplePacket,
+  WATER_RIPPLE_LIFETIME, WATER_RIPPLE_UNIT} from './water-point-motion.js';
 
 const TAU = Math.PI * 2;
 const MAX_RIPPLES = 5;
 const RIPPLE_LIFETIME = 3.6;
 const FRAME_INTERVAL = 1000 / 30 - .4;
 const HERO_OVERSCAN = 64;
-const HERO_MATERIAL_UNIT = 180;
+const HERO_MATERIAL_UNIT = WATER_RIPPLE_UNIT;
 const MAX_HERO_POINTS = 9000;
 const MAX_HERO_PIXELS = 3_000_000;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -42,7 +43,7 @@ export function mountClothField(canvas, {
   const ripples = [];
   const heroCoverage = coverage === 'hero';
   const water = heroCoverage && fineWater ? createWaterPointMotion() : null;
-  const rippleLifetime = heroCoverage ? 4.8 : RIPPLE_LIFETIME;
+  const rippleLifetime = heroCoverage ? WATER_RIPPLE_LIFETIME : RIPPLE_LIFETIME;
   let heads = new Int32Array(8);
   let width = 0, height = 0, dpr = 1, cols = 0, rows = 0, count = 0;
   let projectedX = new Float32Array(0), projectedY = new Float32Array(0);
@@ -229,10 +230,7 @@ export function mountClothField(canvas, {
           const dx = materialX - ripple.x, dy = materialY - ripple.y;
           const distance = Math.hypot(dx, dy);
           if (distance < .00001) continue;
-          const front = distance - ripple.age * 1.12;
-          const spread = .23 + ripple.age * .055;
-          const packet = Math.sin(front * 10.5)
-            * Math.exp(-front * front / (2 * spread * spread)) * ripple.amplitude;
+          const packet = waterRipplePacket(distance, ripple.age, ripple.amplitude);
           waveX += packet * dx / distance;
           waveY += packet * dy / distance;
         }
@@ -350,9 +348,8 @@ export function mountClothField(canvas, {
       const ripple = ripples[i];
       ripple.age = time - ripple.born;
       if (ripple.age > rippleLifetime) { ripples.splice(i, 1); continue; }
-      const tail = heroCoverage ? Math.min(1, (rippleLifetime - ripple.age) / .9) : 1;
-      ripple.amplitude = .25 * ripple.strength * Math.exp(-ripple.age * (heroCoverage ? .48 : .62))
-        * Math.min(1, ripple.age / .075) * tail;
+      ripple.amplitude = heroCoverage ? waterRippleAmplitude(ripple.age, ripple.strength)
+        : .25 * ripple.strength * Math.exp(-ripple.age * .62) * Math.min(1, ripple.age / .075);
     }
     draw();
     if (now - lastDiagnostics > 250) { diagnostics(); lastDiagnostics = now; }
