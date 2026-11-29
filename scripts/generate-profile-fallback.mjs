@@ -22,5 +22,5 @@ for (const [i, p] of points.entries()) {
   out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.95 * water.radius).toFixed(2)}" fill="#2f5d75" opacity="${(p[3] * water.alpha).toFixed(2)}"/>`);
 }
 out.push('</svg>');
-writeFileSync(new URL('../public/assets/profile/hangzhou-static.svg', import.meta.url), out.join(''));
+writeFileSync(new URL('../src/assets/profile/hangzhou-static.svg', import.meta.url), out.join(''));
 console.log(`Static landscape: ${points.length} points, upright water reflection.`);

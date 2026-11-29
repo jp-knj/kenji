@@ -26,20 +26,31 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       '.hero': hero, '#hero-cloth': heroCanvas, '#hero-motion': button, '#hero-background-image': image,
       '#hero-heading': heading,
     })[selector] ?? new Element(),
-    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-landscape]' ? [new Element(), new Element(), new Element()] : [],
+    querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-gallery]' ? [new Element(), new Element(), new Element()] : [],
   });
-  const collections = [], profiles = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
+  const collections = [], profiles = [], closings = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
   let textMounts = 0;
-  const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {}};
+  const appearance = {palette: []}, frame = {time: 0};
+  let renderedFrame;
+  const imageSurface = {destroyed: false, destroy() { this.destroyed = true; }, resize() {},
+    render(value) { renderedFrame = value; },
+    getDotAppearance(value) { assert.equal(value, renderedFrame); return appearance; }};
   let cloth;
   const dependencies = {
+    './hero-stipple.js': {createHeroStippleSurface: () => ({
+      render(value, sampled) { assert.equal(value, renderedFrame); assert.equal(sampled, appearance); }, destroy() {},
+    })},
+    './closing-stipple.js': {mountClosingStipples: () => {
+      const closing = {motion: null, setMotion(enabled) { this.motion = enabled; }};
+      closings.push(closing); return [closing];
+    }},
     './site-navigation.js': {mountSiteNavigation: () => null},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
       mountInteractionNotice: options => { notice = options; },
     },
-    './profile-landscape-controller.js': {mountProfileLandscape: (_root, options) => {
+    './profile-gallery.js': {mountProfileGallery: (_root, options) => {
       const item = profiles.length ? {motion: null, options} : profile;
       item.options = options; profiles.push(item);
       return {setMotion(enabled) { item.motion = enabled; }};
@@ -48,8 +59,11 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       const collection = {motion: null, setMotion(enabled) { this.motion = enabled; }};
       collections.push(collection); return collection;
     }},
-    './cloth-field.js': {mountClothField: () => {
+    './cloth-field.js': {mountClothField: (_canvas, options) => {
+      assert.equal(options.fineWater, true, 'The homepage enables fine water only for Hero');
+      assert.equal(options.drawPoints, false, 'The transition owns Hero ink; the mesh supplies its clock');
       if (noHeroCanvas) throw new Error('Canvas 2D unavailable');
+      options.onFrame(frame);
       let explicitMotion = false;
       cloth = {
         motion: !reduced.matches,
@@ -81,6 +95,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
   function assertMotion(expected) {
     assert.deepEqual(collections.map(collection => collection.motion), [expected, expected]);
     assert.deepEqual(profiles.map(item => item.motion), [expected, expected, expected]);
+    assert.deepEqual(closings.map(item => item.motion), [expected]);
     assert.equal(profile.motion, expected); assert.equal(text.at(-1) ?? false, expected);
     assert.equal(hero.dataset.motion, expected ? 'on' : 'off');
     assert.equal(button.getAttribute('aria-pressed'), String(expected));

@@ -2,14 +2,23 @@
  * A dotted textile with a slow travelling fold and finite radial impulses.
  * Canvas pixels are decorative; navigation and controls remain ordinary HTML.
  */
+import {createWaterPointMotion, waterRippleAmplitude, waterRipplePacket,
+  WATER_RIPPLE_LIFETIME, WATER_RIPPLE_UNIT} from './water-point-motion.js';
+
 const TAU = Math.PI * 2;
 const MAX_RIPPLES = 5;
 const RIPPLE_LIFETIME = 3.6;
 const FRAME_INTERVAL = 1000 / 30 - .4;
 const HERO_OVERSCAN = 64;
-const HERO_MATERIAL_UNIT = 180;
+const HERO_MATERIAL_UNIT = WATER_RIPPLE_UNIT;
 const MAX_HERO_POINTS = 9000;
+const MAX_HERO_PIXELS = 3_000_000;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const grain = (col, row, seed) => {
+  let value = Math.imul(col + 1, 374761393) ^ Math.imul(row + 1, 668265263) ^ seed;
+  value = Math.imul(value ^ (value >>> 13), 1274126177);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+};
 
 export function mountClothField(canvas, {
   interactionElement = canvas,
@@ -17,6 +26,8 @@ export function mountClothField(canvas, {
   color = '#1515b5',
   density = 76,
   coverage = 'cloth',
+  fineWater = false,
+  drawPoints = true,
   getAppearance,
   onFrame,
 } = {}) {
@@ -31,13 +42,15 @@ export function mountClothField(canvas, {
   });
   const ripples = [];
   const heroCoverage = coverage === 'hero';
-  const rippleLifetime = heroCoverage ? 4.8 : RIPPLE_LIFETIME;
+  const water = heroCoverage && fineWater ? createWaterPointMotion() : null;
+  const rippleLifetime = heroCoverage ? WATER_RIPPLE_LIFETIME : RIPPLE_LIFETIME;
   let heads = new Int32Array(8);
   let width = 0, height = 0, dpr = 1, cols = 0, rows = 0, count = 0;
   let projectedX = new Float32Array(0), projectedY = new Float32Array(0);
   let imageProjectedX, imageProjectedY;
   let referenceX = new Float32Array(0), referenceY = new Float32Array(0);
   let radii = new Float32Array(0), next = new Int32Array(0);
+  let grainX, grainY, grainScale;
   let depthBins = new Uint8Array(0), lastAppearance = undefined;
   let materialSpanX = 3.2, materialSpanY = 1.96, heroSpacing = 16;
   let time = 0, raf = 0, lastFrame = 0, frames = 0, lastDiagnostics = 0;
@@ -70,7 +83,7 @@ export function mountClothField(canvas, {
     if (heroCoverage) {
       const spanX = width + HERO_OVERSCAN * 2;
       const spanY = height + HERO_OVERSCAN * 2;
-      heroSpacing = 16 * 76 / base;
+      heroSpacing = (water ? 12 : 16) * 76 / base;
       cols = Math.ceil(spanX / heroSpacing) + 1;
       rows = Math.ceil(spanY / heroSpacing) + 1;
       while (cols * rows > MAX_HERO_POINTS) {
@@ -97,6 +110,17 @@ export function mountClothField(canvas, {
     radii = new Float32Array(count);
     next = new Int32Array(count);
     depthBins = new Uint8Array(count);
+    if (water) {
+      grainX = new Float32Array(count);
+      grainY = new Float32Array(count);
+      grainScale = new Float32Array(count);
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        const i = row * cols + col;
+        grainX[i] = (grain(col, row, 0x6f25ae71) - .5) * 4.4;
+        grainY[i] = (grain(col, row, 0x256ea183) - .5) * 4.4;
+        grainScale[i] = .72 + grain(col, row, 0x1e3ca47f) * .42;
+      }
+    }
     projectGrid(0, false, referenceX, referenceY, false);
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < count; i++) {
@@ -173,7 +197,9 @@ export function mountClothField(canvas, {
   function projectHeroGrid(sampleTime, includeRipples, outX, outY, updateDots) {
     const spanX = width + HERO_OVERSCAN * 2;
     const spanY = height + HERO_OVERSCAN * 2;
-    const baseDot = clamp(1.18 * Math.pow(heroSpacing / 16, .1), 1.05, 1.32);
+    const baseDot = water
+      ? clamp(.62 * Math.pow(heroSpacing / 12, .1), .56, .72)
+      : clamp(1.18 * Math.pow(heroSpacing / 16, .1), 1.05, 1.32);
     // Overlapping long cycles give each layer a floating path of its own.
     const dotDriftX = Math.sin(sampleTime * .18) * 10 + (Math.cos(sampleTime * .09) - 1) * 2;
     const dotDriftY = Math.sin(sampleTime * .15) * 7
@@ -191,27 +217,28 @@ export function mountClothField(canvas, {
         const crossX = materialX * .7 + materialY * .8;
         const crossY = materialY * .95 - materialX * .6;
         // Subtract the rest phase so t=0 is an exact rectangular reference grid.
-        const idleX = dotDriftX + (Math.sin(phaseX + sampleTime * .42) - Math.sin(phaseX)) * 6.4
-          + (Math.sin(crossX + sampleTime * .29) - Math.sin(crossX)) * 2.4;
-        const idleY = dotDriftY + (Math.sin(phaseY + sampleTime * .36) - Math.sin(phaseY)) * 7.2
-          + (Math.sin(crossY + sampleTime * .27) - Math.sin(crossY)) * 2.2;
+        const swell = water?.sample(-HERO_OVERSCAN + u * spanX, -HERO_OVERSCAN + v * spanY, sampleTime, 1);
+        const idleX = swell ? swell.x
+          : dotDriftX + (Math.sin(phaseX + sampleTime * .42) - Math.sin(phaseX)) * 6.4
+            + (Math.sin(crossX + sampleTime * .29) - Math.sin(crossX)) * 2.4;
+        const idleY = swell ? swell.y
+          : dotDriftY + (Math.sin(phaseY + sampleTime * .36) - Math.sin(phaseY)) * 7.2
+            + (Math.sin(crossY + sampleTime * .27) - Math.sin(crossY)) * 2.2;
         let waveX = 0, waveY = 0;
         for (let r = 0; includeRipples && r < ripples.length; r++) {
           const ripple = ripples[r];
           const dx = materialX - ripple.x, dy = materialY - ripple.y;
           const distance = Math.hypot(dx, dy);
           if (distance < .00001) continue;
-          const front = distance - ripple.age * 1.12;
-          const spread = .23 + ripple.age * .055;
-          const packet = Math.sin(front * 10.5)
-            * Math.exp(-front * front / (2 * spread * spread)) * ripple.amplitude;
+          const packet = waterRipplePacket(distance, ripple.age, ripple.amplitude);
           waveX += packet * dx / distance;
           waveY += packet * dy / distance;
         }
         const magnitude = Math.hypot(waveX, waveY);
-        // Radial displacement is capped at 17.92px. Combined with the idle
-        // field and layer drift it remains below the 64px overscan on either axis.
-        const displacement = magnitude > .00001 ? 64 * .28 * Math.tanh(magnitude / .28) / magnitude : 0;
+        // Fine water uses at most 6.16px of input displacement. Both modes
+        // remain within the 64px overscan, including the independent photo.
+        const displacement = magnitude > .00001
+          ? (water ? 22 : 64) * .28 * Math.tanh(magnitude / .28) / magnitude : 0;
         outX[index] = -HERO_OVERSCAN + u * spanX + idleX + waveX * displacement;
         outY[index] = -HERO_OVERSCAN + v * spanY + idleY + waveY * displacement;
         if (updateDots) {
@@ -224,7 +251,7 @@ export function mountClothField(canvas, {
           imageProjectedX[index] = -HERO_OVERSCAN + u * spanX + photoIdleX + waveX * displacement * .55;
           imageProjectedY[index] = -HERO_OVERSCAN + v * spanY + photoIdleY + waveY * displacement * .55;
           const light = Math.sin(materialX * .55 + materialY * .7 + sampleTime * .1);
-          radii[index] = baseDot * (.99 + light * .035);
+          radii[index] = baseDot * (swell ? swell.radius : .99 + light * .035);
           depthBins[index] = clamp(Math.round(4.5 + light * .5), 0, 7);
         }
       }
@@ -232,13 +259,31 @@ export function mountClothField(canvas, {
   }
 
   function draw() {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    if (drawPoints) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
     projectGrid(time, true, projectedX, projectedY, true);
 
     const frameData = {width, height, dpr, cols, rows, projectedX, projectedY,
       imageProjectedX, imageProjectedY, referenceX, referenceY, time, motion, frames: frames + 1,
       coverage: heroCoverage ? 'hero' : 'cloth'};
+    if (drawPoints) drawInk(frameData);
+    frames++;
+    if (typeof onFrame === 'function') {
+      try {
+        // Arrays are borrowed read-only buffers, reused until the next resize.
+        onFrame(frameData);
+        delete canvas.dataset.clothFrameError;
+      } catch (error) {
+        canvas.dataset.clothFrameError = 'true';
+        if (!callbackErrorReported) console.error('Cloth image compositor failed.', error);
+        callbackErrorReported = true;
+      }
+    }
+  }
+
+  function drawInk(frameData) {
     let appearance = null;
     if (typeof getAppearance === 'function') {
       try {
@@ -276,30 +321,20 @@ export function mountClothField(canvas, {
       const tone = palette[bin % paletteSize];
       ctx.fillStyle = tone.color;
       ctx.globalAlpha = (appearance ? .50 + depth * .40 : .24 + depth * .69)
-        * clamp(tone.alpha ?? 1, 0, 1);
+        * clamp(tone.alpha ?? 1, 0, 1) * (water ? .65 : 1);
       ctx.beginPath();
       for (let i = heads[bin]; i !== -1; i = next[i]) {
-        const x = projectedX[i], y = projectedY[i];
-        const radius = radii[i] * (appearance ? clamp(appearance.radiusScale[i], .4, 2) : 1);
+        // Jitter only the ink: the photo's UV grid stays rectangular and stable.
+        const x = projectedX[i] + (water ? grainX[i] : 0);
+        const y = projectedY[i] + (water ? grainY[i] : 0);
+        const radius = radii[i] * (appearance ? clamp(appearance.radiusScale[i], .4, 2) : 1)
+          * (water ? grainScale[i] : 1);
         ctx.moveTo(x + radius, y);
         ctx.arc(x, y, radius, 0, TAU);
       }
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    frames++;
-    if (typeof onFrame === 'function') {
-      try {
-        // Arrays are borrowed read-only buffers, reused until the next resize.
-        // A compositor consumes this frame synchronously, without its own RAF.
-        onFrame(frameData);
-        delete canvas.dataset.clothFrameError;
-      } catch (error) {
-        canvas.dataset.clothFrameError = 'true';
-        if (!callbackErrorReported) console.error('Cloth image compositor failed.', error);
-        callbackErrorReported = true;
-      }
-    }
   }
 
   function frame(now) {
@@ -313,9 +348,8 @@ export function mountClothField(canvas, {
       const ripple = ripples[i];
       ripple.age = time - ripple.born;
       if (ripple.age > rippleLifetime) { ripples.splice(i, 1); continue; }
-      const tail = heroCoverage ? Math.min(1, (rippleLifetime - ripple.age) / .9) : 1;
-      ripple.amplitude = .25 * ripple.strength * Math.exp(-ripple.age * (heroCoverage ? .48 : .62))
-        * Math.min(1, ripple.age / .075) * tail;
+      ripple.amplitude = heroCoverage ? waterRippleAmplitude(ripple.age, ripple.strength)
+        : .25 * ripple.strength * Math.exp(-ripple.age * .62) * Math.min(1, ripple.age / .075);
     }
     draw();
     if (now - lastDiagnostics > 250) { diagnostics(); lastDiagnostics = now; }
@@ -378,7 +412,8 @@ export function mountClothField(canvas, {
   function resize() {
     const box = canvas.getBoundingClientRect();
     if (box.width <= 0 || box.height <= 0) return;
-    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2,
+      water ? Math.sqrt(MAX_HERO_PIXELS / (box.width * box.height)) : Infinity);
     const changed = width !== box.width || height !== box.height || dpr !== nextDpr;
     width = box.width; height = box.height; dpr = nextDpr;
     if (changed) {

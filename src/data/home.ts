@@ -52,6 +52,10 @@ export const inTheMaking = [
     title: 'AstroとRustで考えるフロントエンドツールチェーンの今',
     href: 'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
     source: '登壇',
+    visual: {
+      kind: 'image',
+      image: { src: '/assets/home/toolchain-modules.svg', width: 600, height: 400 },
+    },
   },
   {
     kind: 'external',
@@ -59,6 +63,17 @@ export const inTheMaking = [
     title: 'View TransitionでわかるNext.jsとAstroの設計思想',
     href: 'https://zenn.dev/ignorant_kenji/articles/6f501784ee2812',
     source: 'Zenn',
+    visual: {
+      kind: 'image',
+      image: { src: '/assets/home/transition-windows.svg', width: 600, height: 400 },
+    },
   },
-  { kind: 'journal', id: 'clouds-and-dots' },
+  {
+    kind: 'journal',
+    id: 'clouds-and-dots',
+    visual: {
+      kind: 'image',
+      image: { src: '/assets/home/clouds-and-dots.svg', width: 600, height: 400 },
+    },
+  },
 ] as const satisfies readonly HomeItem[];

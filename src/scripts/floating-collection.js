@@ -7,6 +7,7 @@ import {mountClothField} from './cloth-field.js';
 import {createListReflectionSurface} from './list-reflection-surface.js';
 import {createJournalWaterAtmosphere} from './journal-water-atmosphere.js';
 import {createJournalBackdrop} from './journal-backdrop.js';
+import {createJournalLeaves} from './journal-leaves.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const instances = new WeakMap();
@@ -53,6 +54,18 @@ export function mountFloatingCollection(root) {
   let scrollPulses = 0, scrollTravel = 0, previousScroll = window.scrollY || 0, lastScrollWave = -Infinity;
   let reflection = null, atmosphere = null, lastAtmosphereInput = -Infinity;
   const backdrop = createJournalBackdrop(journalSection?.querySelector('[data-journal-backdrop-image]'));
+  const leaves = createJournalLeaves(journalSection?.querySelector('[data-journal-leaves]'), {
+    isActive: () => Boolean(field?.getState().visible),
+    requestFrame: invalidate,
+    onInteract: ({clientX, clientY, strength}) => {
+      if (!field || !width || !height) return;
+      const rect = water.getBoundingClientRect();
+      const x = clientX - rect.left, y = clientY - rect.top;
+      field.pulse(clamp(x / width, 0, 1), clamp(y / height, 0, 1), strength);
+      atmosphere?.pulse(x, y, strength);
+      reflection?.pulse(x, y, strength);
+    },
+  });
   if (listPresentation) {
     try { reflection = createListReflectionSurface(root, root.querySelector('[data-collection-reflection]'), cards); }
     catch { /* The same readable HTML list remains the baseline. */ }
@@ -190,6 +203,7 @@ export function mountFloatingCollection(root) {
       }
       reflection?.resize(width, height, dpr);
       atmosphere?.resize(dpr);
+      leaves?.resize();
       if (native && height > 0) {
         stage.style.height = `${height}px`;
         const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
@@ -221,6 +235,7 @@ export function mountFloatingCollection(root) {
     // by the list itself so an offscreen canvas never trips the paint watchdog.
     backdrop?.render(frame, reduced.matches);
     atmosphere?.render(frame);
+    leaves?.render(frame, reduced.matches);
     if (!canDraw()) return;
     for (const card of cards) {
       if (card.sample < 0) sampleFor(card, frame);
@@ -396,6 +411,7 @@ export function mountFloatingCollection(root) {
       reflection?.pulse(x, y, strength);
       atmosphere?.pulse(x, clamp(innerHeight * .5, area.top + 12, area.bottom - 12) - rect.top, strength);
       cards.forEach((card, index) => react(card, strength, 'scroll', direction, index * .055));
+      leaves?.scrollImpulse(strength, direction);
       scrollPulses++; lastScrollWave = clock; scrollTravel = 0; diagnostics(true);
     }
   }, {passive: true});
@@ -433,6 +449,7 @@ export function mountFloatingCollection(root) {
       backdrop?.render({time: lastTime ?? 0, motion: false}, true);
       if (!native) positionDOM();
     }
+    leaves?.setMotion(desiredMotion && !reduced.matches && Boolean(field));
     invalidate(); diagnostics(true);
   });
 
@@ -440,6 +457,7 @@ export function mountFloatingCollection(root) {
     setMotion(enabled, explicit = true) {
       desiredMotion = Boolean(enabled);
       activeMotion = Boolean(enabled) && Boolean(field);
+      leaves?.setMotion(activeMotion && !reduced.matches);
       field?.setMotion(enabled, explicit);
       invalidate(); diagnostics(true);
       return activeMotion;
@@ -447,12 +465,13 @@ export function mountFloatingCollection(root) {
     getState() {
       return {renderer: native ? 'html-in-canvas' : 'dom', motion: activeMotion, requestedMotion: desiredMotion,
         visible: visible && !document.hidden, paints, dpr, time: lastTime ?? 0,
-        cards: cards.length, held: cards.map(hold), positions: cards.map(({pose}) => ({...pose})), water: field?.getState(), surface: reflection?.getState(), atmosphere: atmosphere?.getState(), scrollPulses};
+        cards: cards.length, held: cards.map(hold), positions: cards.map(({pose}) => ({...pose})), water: field?.getState(), surface: reflection?.getState(), atmosphere: atmosphere?.getState(), leaves: leaves?.getState(), scrollPulses};
     },
     destroy() {
       if (destroyed) return;
       destroyed = true; cancelWatchdog(); controller.abort();
       resizeObserver.disconnect(); intersection.disconnect(); field?.destroy(); reflection?.destroy(); atmosphere?.destroy(); backdrop?.destroy();
+      leaves?.destroy();
       const focused = list.contains(document.activeElement) ? document.activeElement : null;
       for (const {element} of cards) { element.removeAttribute('drawable'); element.style.removeProperty('transform'); }
       if (list.parentElement !== stage) stage.append(list);

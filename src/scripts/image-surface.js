@@ -17,7 +17,9 @@ const smoothstep = (low, high, value) => {
   return t * t * (3 - 2 * t);
 };
 
-export function createImageSurface(canvas, image, {sourceElement = canvas} = {}) {
+export function createImageSurface(canvas, image, {
+  sourceElement = canvas, skyImage = image, foregroundImage = null,
+} = {}) {
   const ctx = canvas.getContext('2d', {alpha: false});
   const textureCanvas = document.createElement('canvas');
   const textureContext = textureCanvas.getContext('2d', {alpha: false});
@@ -29,6 +31,8 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
   const flowFrameContext = flowFrameCanvas.getContext('2d', {alpha: false});
   const sampleCanvas = document.createElement('canvas');
   const sampleContext = sampleCanvas.getContext('2d', {alpha: false, willReadFrequently: true});
+  const foregroundCanvas = document.createElement('canvas');
+  const foregroundContext = foregroundCanvas.getContext('2d');
   const gpuCanvas = document.createElement('canvas');
   const controller = new AbortController();
   let destroyed = false, ready = false, dirty = true, textureDirty = true;
@@ -204,7 +208,22 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
     textureContext.drawImage(image, sx, sy + sh - 1, 1, 1, 0, BORDER + height, BORDER, BORDER);
     textureContext.drawImage(image, sx + sw - 1, sy + sh - 1, 1, 1,
       BORDER + width, BORDER + height, BORDER, BORDER);
-    prepareFlowTile({iw, cover, sy, sh, px, maximum});
+    // The moving texture contains sky only. The original photograph remains
+    // the stable source for dot colors and the no-JavaScript fallback.
+    const skyCover = Math.max(width / skyImage.naturalWidth, height / skyImage.naturalHeight);
+    const skyHeight = height / skyCover;
+    prepareFlowTile({iw: skyImage.naturalWidth, cover: skyCover,
+      sy: (skyImage.naturalHeight - skyHeight) * py, sh: skyHeight, px, maximum});
+    if (foregroundImage) {
+      if (!foregroundContext) throw new Error('Fixed foreground canvas is not available.');
+      foregroundCanvas.width = canvas.width;
+      foregroundCanvas.height = canvas.height;
+      const cover = Math.max(width / foregroundImage.naturalWidth, height / foregroundImage.naturalHeight);
+      const sw = width / cover, sh = height / cover;
+      foregroundContext.drawImage(foregroundImage,
+        (foregroundImage.naturalWidth - sw) * px, (foregroundImage.naturalHeight - sh) * py, sw, sh,
+        0, 0, foregroundCanvas.width, foregroundCanvas.height);
+    }
     if (gpu) {
       const {gl, texture} = gpu;
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -237,11 +256,11 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
     flowTileContext.setTransform(flowTileCanvas.width / flowPeriod, 0, 0,
       flowTileCanvas.height / th, 0, 0);
     const drawStrip = (target, sourceX, sourceWidth, destinationWidth) => {
-      target.drawImage(image, sourceX, sy, sourceWidth, sh,
+      target.drawImage(skyImage, sourceX, sy, sourceWidth, sh,
         0, BORDER, destinationWidth, height);
-      target.drawImage(image, sourceX, sy, sourceWidth, 1,
+      target.drawImage(skyImage, sourceX, sy, sourceWidth, 1,
         0, 0, destinationWidth, BORDER);
-      target.drawImage(image, sourceX, sy + sh - 1, sourceWidth, 1,
+      target.drawImage(skyImage, sourceX, sy + sh - 1, sourceWidth, 1,
         0, BORDER + height, destinationWidth, BORDER);
     };
     drawStrip(flowTileContext, 0, flowPeriod / cover, flowPeriod);
@@ -342,7 +361,9 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
   // the first dot paint and a paused resize. Time never invalidates this work.
   function ensurePrepared(frame) {
     if (destroyed || !ctx || !textureContext || !frame?.referenceX || !frame.referenceY
-      || !image.complete || !image.naturalWidth) return false;
+      || !image.complete || !image.naturalWidth
+      || !skyImage.complete || !skyImage.naturalWidth
+      || (foregroundImage && (!foregroundImage.complete || !foregroundImage.naturalWidth))) return false;
     const rebuild = dirty || lastReference !== frame.referenceX || lastReferenceY !== frame.referenceY
       || lastCols !== frame.cols || lastRows !== frame.rows;
     if (rebuild) {
@@ -591,6 +612,12 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
         cloudMaxOffset = Math.max(cloudMaxOffset, Math.hypot(cloudOffset[0], cloudOffset[1]));
       }
       if (gpu) drawGPU(); else drawCPU();
+      // Composite the branches after every deformation with an identity
+      // transform: neither flow, waves nor cloud expansion can move them.
+      if (foregroundImage) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(foregroundCanvas, 0, 0);
+      }
       frameCount++; sourceTime = frame.time; sourceFrame = frame.frames;
       motionMode = independent ? 'independent-flow' : 'coupled-flow';
       const sample = Math.floor(frame.rows / 2) * frame.cols + Math.floor(frame.cols / 2);
@@ -617,6 +644,7 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
       canvas.dataset.surfaceCloudMaxOffset = cloudMaxOffset.toFixed(3);
       canvas.dataset.surfaceCloudLimit = cloudLimit.toFixed(3);
       canvas.dataset.surfaceCloudSample = `${cloudSampleX.toFixed(3)},${cloudSampleY.toFixed(3)}`;
+      canvas.dataset.surfaceForeground = foregroundImage ? 'fixed' : 'none';
       return true;
     } catch (failure) {
       error = failure.message;
@@ -629,13 +657,15 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
     }
   }
 
-  image.addEventListener('load', () => {
-    resize(); if (lastFrame) render(lastFrame);
-  }, {signal: controller.signal});
-  image.addEventListener('error', () => {
-    appearance = null; appearanceRevision = -1; minRadius = maxRadius = 0;
-    setAppearanceState('fallback'); setReady(false);
-  }, {signal: controller.signal});
+  for (const asset of new Set([image, skyImage, foregroundImage].filter(Boolean))) {
+    asset.addEventListener('load', () => {
+      resize(); if (lastFrame) render(lastFrame);
+    }, {signal: controller.signal});
+    asset.addEventListener('error', () => {
+      appearance = null; appearanceRevision = -1; minRadius = maxRadius = 0;
+      setAppearanceState('fallback'); setReady(false);
+    }, {signal: controller.signal});
+  }
   gpuCanvas.addEventListener('webglcontextlost', event => {
     event.preventDefault(); gpuLost = true; disposeGPU();
     backend = 'canvas2d'; resize(); if (lastFrame) render(lastFrame);
@@ -655,6 +685,7 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
     getState: () => ({ready, backend, width, height, frames: frameCount,
       sourceTime, sourceFrame, vertices: sourceIndices.length, error,
       motionMode, sampleOffset: {x: sampleOffsetX, y: sampleOffsetY},
+      foreground: foregroundImage ? 'fixed' : 'none',
       flow: {x: flowX, period: flowPeriod, speed: flowSpeed, direction: 'right-to-left'},
       clouds: {cycles: [CLOUD_EXPAND_PERIOD, CLOUD_GATHER_PERIOD],
         expansion: cloudExpansion, gathering: cloudGathering, maxOffset: cloudMaxOffset,
@@ -669,6 +700,7 @@ export function createImageSurface(canvas, image, {sourceElement = canvas} = {})
       flowTileCanvas.width = flowTileCanvas.height = 1;
       flowBlendCanvas.width = flowBlendCanvas.height = 1;
       flowFrameCanvas.width = flowFrameCanvas.height = 1;
+      foregroundCanvas.width = foregroundCanvas.height = 1;
       flowPattern = null;
     },
   };

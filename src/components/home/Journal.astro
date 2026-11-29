@@ -1,6 +1,7 @@
 ---
 import FloatingCollection from '../FloatingCollection.astro';
 import JournalBackdrop from './JournalBackdrop.astro';
+import JournalLeaves from './JournalLeaves.astro';
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 const cards = await resolveHomeItems(inTheMaking);
@@ -12,6 +13,7 @@ const cards = await resolveHomeItems(inTheMaking);
     <div class="journal-intro">
       <h2 id="journal-heading">In the<br />making.</h2>
       <a href="/journal/" class="inline-link">Journal <span aria-hidden="true">↗</span></a>
+      <JournalLeaves />
     </div>
     <FloatingCollection cards={cards} kind="writing" presentation="list" labelledBy="journal-heading" />
   </div>

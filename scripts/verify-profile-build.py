@@ -50,20 +50,22 @@ class Page(HTMLParser):
             self.panels.append(attrs)
         if tag == 'button' and 'data-profile-scene' in attrs:
             self.buttons.append(attrs)
-        if tag == 'h2':
+        if tag in ('h2', 'h3'):
             self.in_heading = True
             self.heading = ''
             self.heading_label = attrs.get('aria-label')
         for name in ('src', 'href'):
             if name in attrs and attrs[name]:
                 self.refs.append(attrs[name])
+        if attrs.get('srcset'):
+            self.refs.extend(candidate.strip().split()[0] for candidate in attrs['srcset'].split(','))
 
     def handle_data(self, value):
         if self.in_heading:
             self.heading += value
 
     def handle_endtag(self, tag):
-        if tag == 'h2' and self.in_heading:
+        if tag in ('h2', 'h3') and self.in_heading:
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
 
@@ -73,7 +75,7 @@ expected_routes = {'index.html', 'journal/index.html', 'journal/clouds-and-dots/
                    'journal/beyond-a-title/index.html', 'works/water-field/index.html',
                    'works/astro-rust/index.html'}
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
-assert home.sections == ['top', 'works', 'about', 'journal'], home.sections
+assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
 page = home
 assert len(page.panels) == 3
 assert len(page.buttons) == 3
@@ -87,13 +89,23 @@ for button in page.buttons:
 html = page.path.read_text()
 for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', 'Astro Japan', 'Talks', '新しいタブで開く'):
     assert text in html, text
-assert html.count('data-profile-landscape') == 1
-assert html.count('data-profile-model') == 1
+assert html.count('data-profile-gallery') == 1
+assert html.count('data-gallery-canvas') == 1
+gallery_images = [image for image in page.images if 'data-gallery-photo' in image]
+assert len(gallery_images) == html.count('data-gallery-image ')
+assert gallery_images
+assert all(image['loading'] == 'lazy' and image['alt'] for image in gallery_images)
+assert all(0 < int(image[axis]) <= 2048 for image in gallery_images for axis in ('width', 'height'))
+assert all(0 <= float(image[axis]) <= 1 for image in gallery_images for axis in ('data-object-x', 'data-object-y'))
+for image in gallery_images:
+    position = re.fullmatch(r'object-position:([\d.e+-]+)% ([\d.e+-]+)%', image['style'])
+    assert position, 'Every photo must declare its shared HTML/GPU crop position'
+    assert all(abs(float(position[i + 1]) - float(image[f'data-object-{axis}']) * 100) < 1e-8
+               for i, axis in enumerate(('x', 'y')))
 assert 'data-reflection-study' not in html
 assert 'data-reflection-motion' not in html
-assert 'data-profile-model' in html
+assert 'data-profile-model' not in html
 assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
-assert 'data-initial-scene="letters"' in home.path.read_text()
 html = home.path.read_text()
 hero = next(image for image in home.images if image.get('id') == 'hero-background-image')
 assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
@@ -101,7 +113,14 @@ assert (hero['width'], hero['height'], hero['fetchpriority']) == ('1672', '941',
 preloads = [link for link in home.links if link.get('as') == 'image']
 assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
 assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
-assert not list(DIST.rglob('water-clouds-hero*.png')), 'The original PNG must not ship'
+assert not list(DIST.rglob('water-sky-dappled*.png')), 'The original PNG must not ship'
+assert 'water-sky-dappled' in hero['src']
+assert {'/assets/closing-stipple/desktop.svg', '/assets/closing-stipple/mobile.svg'} <= set(home.refs)
+stipple = next(image for image in home.images if 'closing-stipple' in image.get('src', ''))
+assert stipple['loading'] == 'lazy' and stipple['alt'] == ''
+assert {'/assets/hero-stipple/desktop.svg', '/assets/hero-stipple/mobile.svg'} <= set(home.refs)
+hero_stipple = next(image for image in home.images if '/hero-stipple/' in image.get('src', ''))
+assert hero_stipple['alt'] == '' and hero_stipple['loading'] == 'lazy'
 assert 'Playground' not in html and 'Always curious.' not in html
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert 'ソースと反映ガイドをダウンロード' not in html
@@ -112,14 +131,13 @@ assert (ROOT / 'README.md').read_text().strip() == '# Kenji'
 page = home
 css = '\n'.join((DIST / ref.lstrip('/')).read_text() for ref in page.refs if ref.endswith('.css'))
 css += '\n' + '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', page.path.read_text(), re.S))
-classes = ['profile-section', 'profile-landscape', 'kp-stage', 'kp-tabs', 'kp-copy']
+classes = ['profile-section', 'gallery-stage', 'gallery-images', 'gallery-topics', 'gallery-copy']
 classes += ['site-header', 'cloth-hero', 'selected-works', 'journal-section', 'floating-collection', 'closing', 'site-footer', 'social-links', 'interaction-notice']
 for name in classes:
     scopes = page.class_scopes.get(name, set())
     assert scopes, f'{name} must retain its Astro component scope'
     assert any(f'.{name}[{scope}]' in css for scope in scopes), f'Missing scoped CSS for {name}'
-dynamic = [('kp-stage', 'kp-html-canvas')]
-dynamic += [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
+dynamic = [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
 for ancestor, child in dynamic:
     selector = re.escape(ancestor if ancestor.startswith('#') else '.' + ancestor)
     assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
@@ -129,9 +147,7 @@ model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
 assert len(model['points']) == 7850
 visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
 assert len(visible) == 5840
-shipped_model = json.loads(re.search(r'<script[^>]*data-profile-model[^>]*>(.*?)</script>', html, re.S)[1])
-assert shipped_model == {'points': visible}, 'Only rendered points belong in the HTML'
-assert (ROOT / 'public/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
+assert (ROOT / 'src/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.

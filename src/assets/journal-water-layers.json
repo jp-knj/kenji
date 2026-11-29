@@ -1,0 +1,12 @@
+{
+  "reference": "https://kenji-journal-water-preview.fueledcove1.chatgpt.site/",
+  "referenceVersion": 2,
+  "background": {
+    "file": "journal-water-willow.png",
+    "description": "Reference willow composition edited with image generation to remove the six detached leaves and their reflections."
+  },
+  "leaf": {
+    "file": "journal-willow-leaf.png",
+    "description": "Generated transparent willow leaf matched to the reference palette, reused as six independent HTML elements with reflections."
+  }
+}
