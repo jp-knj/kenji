@@ -188,10 +188,10 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   position:relative;
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:36px 28px;
+  gap:var(--space-9) var(--space-7);
   list-style:none;
   margin:0;
-  padding:12px;
+  padding:var(--space-3);
   min-width:0;
   box-sizing:border-box;
 }
@@ -245,17 +245,17 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   background-size:30px 30px;
 }
 .fc-card-copy {
-  padding:22px 24px 25px;
+  padding:var(--space-6);
   min-width:0;
 }
 .fc-meta {
   display:flex;
   flex-wrap:wrap;
-  gap:8px 14px;
+  gap:var(--space-2) var(--space-4);
   font:11px/1.6 var(--label,sans-serif);
   letter-spacing:.04em;
   color:var(--muted,#526f7f);
-  margin:0 0 12px;
+  margin:0 0 var(--space-3);
 }
 .fc-meta time {
   font:inherit;
@@ -263,7 +263,7 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 .fc-title-row {
   display:flex;
   align-items:flex-start;
-  gap:16px;
+  gap:var(--space-4);
   justify-content:space-between;
   min-width:0;
 }
@@ -282,7 +282,7 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 .fc-description {
   font:13px/1.95 var(--sans,sans-serif);
   color:var(--muted,#526f7f);
-  margin:13px 0 0;
+  margin:var(--space-3) 0 0;
   overflow-wrap:anywhere;
 }
 .fc-card-link:hover, .fc-card-link:focus-visible {
@@ -311,16 +311,16 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 }
 .floating-collection--writing .fc-list {
   grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:32px 24px;
+  gap:var(--space-8) var(--space-6);
 }
 .floating-collection--writing .fc-image {
   aspect-ratio:1.65;
 }
 .floating-collection--writing .fc-card-copy {
-  padding:19px 20px 23px;
+  padding:var(--space-5) var(--space-5) var(--space-6);
 }
 .floating-collection--writing .fc-title-row {
-  gap:11px;
+  gap:var(--space-3);
 }
 .floating-collection--writing .fc-title-row h3 {
   font:450 clamp(18px,1.35vw,20px)/1.75 var(--sans,sans-serif);
@@ -347,19 +347,19 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 .floating-collection[data-collection-renderer="html-in-canvas"] .fc-list {
   margin:0;
 }
-@media(max-width:1099px) {
+@media(max-width:1023px) {
   .floating-collection--writing .fc-list {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
-@media(max-width:679px) {
+@media(max-width:767px) {
   .fc-list, .floating-collection--writing .fc-list {
     grid-template-columns:minmax(0,1fr);
-    padding:10px;
-    gap:28px;
+    padding:var(--space-3);
+    gap:var(--space-7);
   }
   .fc-card-copy, .floating-collection--writing .fc-card-copy {
-    padding:18px 18px 22px;
+    padding:var(--space-5) var(--space-5) var(--space-6);
   }
   .fc-title-row h3 {
     font-size:25px;
@@ -371,7 +371,7 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   }
   .fc-meta {
     font-size:11px;
-    margin-bottom:10px;
+    margin-bottom:var(--space-3);
   }
   .fc-description {
     font-size:13px;
@@ -380,10 +380,10 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 }
 @media(max-width:359px) {
   .fc-card-copy, .floating-collection--writing .fc-card-copy {
-    padding:16px 14px 19px;
+    padding:var(--space-4) var(--space-4) var(--space-5);
   }
   .fc-title-row {
-    gap:9px;
+    gap:var(--space-2);
   }
   .fc-title-row h3 {
     font-size:23px;
@@ -413,8 +413,8 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 }
 [data-collection-presentation='list'] .fc-list {
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 6px;
+  gap: 0;
+  padding: 0;
 }
 [data-collection-presentation='list'] .fc-card {
   border-bottom: 1px solid #5f83c540;
@@ -429,14 +429,14 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   align-items: start;
   gap: clamp(18px, 2vw, 28px);
   height: auto;
-  padding: 22px 0 26px;
+  padding: var(--making-row-space) 0;
   border: 0;
   background: transparent;
 }
 [data-collection-presentation='list'] .fc-image {
   width: 100%;
   aspect-ratio: 1.5;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   border: 0;
   background: var(--mist, #d9e8f3);
 }
@@ -444,17 +444,17 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   padding: 0;
 }
 [data-collection-presentation='list'] .fc-card:first-child .fc-card-link {
-  padding-top: 5px;
+  padding-top: 0;
 }
 [data-collection-presentation='list'] .fc-meta {
-  gap: 8px 16px;
-  margin: 0 0 12px;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
   font-size: 12px;
   line-height: 1.6;
 }
 [data-collection-presentation='list'] .fc-title-row {
   align-items: baseline;
-  gap: 18px;
+  gap: var(--space-5);
 }
 [data-collection-presentation='list'] .fc-title-row h3 {
   font: 450 clamp(21px, 1.7vw, 26px)/1.65 var(--sans);
@@ -466,8 +466,8 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
   opacity: .8;
 }
 [data-collection-presentation='list'] .fc-description {
-  margin-top: 11px;
-  padding-right: 42px;
+  margin-top: var(--space-3);
+  padding-right: var(--space-11);
   font-size: 14px;
   line-height: 1.95;
 }
@@ -481,11 +481,10 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 @media (max-width: 767px) {
   [data-collection-presentation='list'] .fc-card-link {
     grid-template-columns: 68px minmax(0, 1fr);
-    gap: 16px;
-    padding: 20px 0 22px;
+    gap: var(--space-4);
   }
   [data-collection-presentation='list'] .fc-title-row {
-    gap: 10px;
+    gap: var(--space-3);
   }
   [data-collection-presentation='list'] .fc-title-row h3 {
     font-size: clamp(18px, 4.8vw, 21px);
@@ -500,10 +499,10 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 }
 @media (max-width: 359px) {
   [data-collection-presentation='list'] .fc-card-link {
-    gap: 12px;
+    gap: var(--space-3);
   }
   [data-collection-presentation='list'] .fc-meta {
-    gap: 4px 10px;
+    gap: var(--space-1) var(--space-3);
   }
   [data-collection-presentation='list'] .fc-arrow {
     font-size: 18px;
@@ -512,24 +511,6 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
 @media (prefers-reduced-motion: reduce) {
   [data-collection-presentation='list'] .fc-card {
     transform: none !important;
-  }
-}
-:global(.portfolio-home) [data-collection-presentation='list'] .fc-list {
-  gap: 0;
-  padding: 0;
-}
-:global(.portfolio-home) [data-collection-presentation='list'] .fc-card-copy {
-  padding: 0;
-}
-:global(.portfolio-home) [data-collection-presentation='list'] .fc-card-link {
-  padding-block: 48px;
-}
-:global(.portfolio-home) [data-collection-presentation='list'] .fc-card:first-child .fc-card-link {
-  padding-top: 0;
-}
-@media (max-width: 767px) {
-  :global(.portfolio-home) [data-collection-presentation='list'] .fc-card-link {
-    padding-block: 40px;
   }
 }
 .visual-name {

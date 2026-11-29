@@ -23,8 +23,44 @@
   --display:'Manrope','Noto Sans JP',sans-serif;
   --sans:'Manrope','Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;
   --label:var(--sans);
-  --content-max-width:1200px;
-  --gutter:clamp(24px,5.2vw,88px);
+  /* UI spacing uses a 4px scale. Artwork geometry stays in its component. */
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:20px;
+  --space-6:24px;
+  --space-7:28px;
+  --space-8:32px;
+  --space-9:36px;
+  --space-10:40px;
+  --space-11:44px;
+  --space-12:48px;
+  --space-13:52px;
+  --space-14:56px;
+  --space-15:60px;
+  --space-16:64px;
+  --space-18:72px;
+  --space-20:80px;
+  --space-23:92px;
+  --space-24:96px;
+  --space-30:120px;
+  --frame-outset:var(--space-6);
+  --frame-width:calc(100% - var(--frame-outset)*2);
+  --frame-max:1560px;
+  --frame-border:1px;
+  --content-max-width:1448px;
+  --reading-max-width:1200px;
+  --prose-max-width:680px;
+  --gutter:clamp(32px,3.5vw,56px);
+  /* Adjacent sections each contribute half the total separation. */
+  --section-gap:clamp(128px,14vw,216px);
+  --section-space:calc(var(--section-gap)/2);
+  --section-content-gap:clamp(24px,2.5vw,36px);
+  --making-row-space:var(--space-12);
+  --archive-row-space:var(--space-10);
+  --prose-heading-before:var(--space-14);
+  --prose-heading-after:var(--space-6);
 }
 * {
   box-sizing:border-box;
@@ -34,8 +70,9 @@ html,body {
   overscroll-behavior-y:none;
 }
 html {
+  background:var(--paper);
   scroll-behavior:smooth;
-  scroll-padding-top:110px;
+  scroll-padding-top:112px;
 }
 body {
   margin:0;
@@ -98,6 +135,14 @@ p {
 section {
   scroll-margin-top:100px;
 }
+.site-frame {
+  /* No overflow or transform: fixed/sticky navigation uses the viewport. */
+  display:flow-root;
+  width:var(--frame-width);
+  max-width:var(--frame-max);
+  margin-inline:auto;
+  border-inline:var(--frame-border) solid var(--line);
+}
 .page-width {
   width:calc(100% - var(--gutter)*2);
   max-width:var(--content-max-width);
@@ -106,9 +151,9 @@ section {
 .skip-link {
   position:fixed;
   z-index:100;
-  top:12px;
-  left:12px;
-  padding:12px;
+  top:var(--space-3);
+  left:var(--space-3);
+  padding:var(--space-3);
   background:white;
   transform:translateY(-200%);
 }
@@ -143,13 +188,34 @@ section {
 h1.water-text.is-rippling,h2.water-text.is-rippling {
   will-change:transform,filter;
 }
-@media (max-width: 680px) {
+/* Layout/navigation switch at 768px and 1024px. Canvas crop thresholds are separate. */
+@media (min-width: 1680px) {
   :root {
-    --gutter:24px;
+    --frame-outset:var(--space-12);
+    --gutter:var(--space-14);
+  }
+}
+@media (max-width: 1023px) {
+  :root {
+    --frame-outset:var(--space-4);
+    --gutter:var(--space-6);
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --frame-outset:var(--space-3);
+    --gutter:var(--space-5);
+    --making-row-space:var(--space-10);
+    --archive-row-space:var(--space-8);
+    --prose-heading-before:var(--space-10);
+    --prose-heading-after:var(--space-5);
   }
   html {
-    scroll-padding-top:90px;
+    scroll-padding-top:92px;
   }
+}
+@media (max-width: 380px) {
+  :root { --gutter:var(--space-4); }
 }
 @media (prefers-reduced-motion: reduce) {
   html {

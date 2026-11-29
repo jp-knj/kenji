@@ -14,7 +14,7 @@ const cards = await resolveHomeItems(thingsMade);
   display:flex;
   align-items:flex-end;
   justify-content:space-between;
-  gap:30px;
+  gap:var(--space-8);
   margin:0 0 var(--section-content-gap);
 }
 .collection-heading h2 {
@@ -25,7 +25,7 @@ const cards = await resolveHomeItems(thingsMade);
 .selected-works {
   padding-block:var(--section-space);
 }
-@media(max-width:680px) {
+@media(max-width:767px) {
   .collection-heading {
     display:block;
     margin:0 0 var(--section-content-gap);

@@ -29,7 +29,7 @@ const leftBranchImage = await getImage({ src: leftBranchSource, format: 'webp', 
   <a class="skip-link" href="#main">本文へスキップ</a>
   <div class="reading-progress" aria-hidden="true"></div>
   <Header />
-  <main id="main" class="portfolio-frame" data-page-frame>
+  <main id="main" class="portfolio-content">
     <Hero image={heroImage.src} skyImage={skyImage.src} branchImage={branchImage.src} leftBranchImage={leftBranchImage.src} />
     <Works />
     <ProfileGallery />
@@ -43,35 +43,8 @@ const leftBranchImage = await getImage({ src: leftBranchSource, format: 'webp', 
 </BaseLayout>
 
 <style>
-:global(html:has(.portfolio-home)) {
-  background:var(--paper);
-}
-:global(.portfolio-home) {
-  --frame-width:calc(100% - 48px);
-  --frame-max:1560px;
-  --content-max-width:1448px;
-  --gutter:clamp(24px,3.5vw,56px);
-  --section-space:clamp(64px,7vw,108px);
-  --section-space-top:var(--section-space);
-  --section-content-gap:clamp(24px,2.5vw,36px);
-}
-.portfolio-frame {
-  width:var(--frame-width);
-  max-width:var(--frame-max);
-  margin-inline:auto;
-  border-inline:1px solid var(--line);
+.portfolio-content {
+  /* Clip the artwork here so the shared frame can contain a sticky header. */
   overflow:clip;
-}
-@media(min-width:1680px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 96px); }
-}
-@media(max-width:840px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 32px); --gutter:24px; }
-}
-@media(max-width:680px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 24px); --gutter:20px; }
-}
-@media(max-width:380px) {
-  :global(.portfolio-home) { --gutter:16px; }
 }
 </style>

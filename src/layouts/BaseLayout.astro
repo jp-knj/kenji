@@ -30,7 +30,9 @@ const { title, description, bodyClass, styles, heroImage, interactionNotice = fa
   <script is:inline src="/view-transitions.js"></script>
 </head>
 <body class={bodyClass}>
-  <slot />
+  <div class="site-frame" data-page-frame>
+    <slot />
+  </div>
   {interactionNotice && <InteractionNotice />}
 </body>
 </html>

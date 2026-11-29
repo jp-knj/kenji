@@ -26,11 +26,26 @@ class Page(HTMLParser):
         self.modules = []
         self.metas = []
         self.class_scopes = {}
+        self.stack = []
+        self.frames = []
+        self.landmarks = []
+        self.dialog_frames = []
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        ancestors = [parent for _, parent in self.stack if 'data-page-frame' in parent]
+        if 'data-page-frame' in attrs:
+            self.frames.append(attrs)
+        classes = attrs.get('class', '').split()
+        if ('data-site-header' in attrs or (tag == 'main' and attrs.get('id') == 'main')
+                or (tag == 'footer' and any(name in classes for name in ('site-footer', 'reading-footer')))):
+            self.landmarks.append((tag, ancestors))
+        if tag == 'dialog':
+            self.dialog_frames.append(ancestors)
+        if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
+            self.stack.append((tag, attrs))
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
@@ -69,6 +84,10 @@ class Page(HTMLParser):
             self.heading += value
 
     def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                del self.stack[index:]
+                break
         if tag in ('h2', 'h3') and self.in_heading:
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
@@ -83,6 +102,13 @@ redirects = {
 expected_routes = {'index.html', 'journal/index.html'} | article_routes | redirects.keys()
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
 content_pages = {path: page for path, page in pages.items() if str(path.relative_to(DIST)) not in redirects}
+for page in content_pages.values():
+    assert len(page.frames) == 1, f'{page.path}: expected one shared page frame'
+    assert 'site-frame' in page.frames[0].get('class', '').split()
+    assert [tag for tag, _ in page.landmarks] == ['header', 'main', 'footer']
+    assert all(len(ancestors) == 1 and ancestors[0] is page.frames[0]
+               for _, ancestors in page.landmarks), f'{page.path}: header, main and footer must share their frame'
+    assert all(not ancestors for ancestors in page.dialog_frames), 'Dialogs must stay outside the page frame'
 for route, destination in redirects.items():
     redirect = pages[DIST / route]
     assert any(meta.get('http-equiv') == 'refresh' and meta.get('content') == f'0;url={destination}'
@@ -236,4 +262,4 @@ unused = [str(path.relative_to(ROOT)) for path in assets
 assert not unused, f'Public assets unreachable from production pages: {unused}'
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
-print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors and loading passed')
+print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; shared frames, scoped CSS, profile copy, controls, anchors and loading passed')

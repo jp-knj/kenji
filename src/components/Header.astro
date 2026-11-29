@@ -22,34 +22,27 @@ const home = Astro.url.pathname === '/';
   z-index:30;
   width:calc(100% - var(--gutter)*2);
   max-width:var(--content-max-width);
-  margin:22px auto 0;
+  margin:var(--space-6) auto 0;
 }
 .site-header--fixed {
   position:fixed;
-  top:22px;
-  left:var(--gutter);
-  right:var(--gutter);
-  width:auto;
-  max-width:none;
-  margin:0;
+  top:var(--space-6);
+  left:0;
+  right:0;
+  width:calc(min(var(--frame-width),var(--frame-max)) - var(--frame-border)*2 - var(--gutter)*2);
+  margin:0 auto;
 }
 .site-header--sticky {
   position:sticky;
-  top:22px;
-}
-:global(.portfolio-home) .site-header--fixed {
-  left:0;
-  right:0;
-  width:calc(min(var(--frame-width),var(--frame-max)) - var(--gutter)*2);
-  margin-inline:auto;
+  top:var(--space-6);
 }
 .nav-shell {
   display:flex;
   align-items:center;
   max-width:var(--content-max-width);
   margin:auto;
-  gap:34px;
-  padding:13px 0 17px;
+  gap:var(--space-9);
+  padding:var(--space-3) 0 var(--space-4);
   border-bottom:1px solid #5b819738;
   white-space:nowrap;
   transition:background .3s,padding .3s;
@@ -57,7 +50,7 @@ const home = Astro.url.pathname === '/';
 .site-header.is-scrolled .nav-shell {
   background:#f2f7faf2;
   backdrop-filter:blur(14px);
-  padding-inline:20px;
+  padding-inline:var(--space-5);
   border:1px solid var(--line);
 }
 .brand {
@@ -73,11 +66,11 @@ const home = Astro.url.pathname === '/';
   display:flex;
   align-items:center;
   margin-left:auto;
-  gap:32px;
+  gap:var(--space-8);
 }
 .nav-links a {
   position:relative;
-  padding:10px 0;
+  padding:var(--space-3) 0;
   font:500 13px/1 var(--label);
   letter-spacing:.015em;
 }
@@ -99,17 +92,17 @@ const home = Astro.url.pathname === '/';
 .menu-toggle, .menu-toggle[hidden] {
   display:none;
 }
-@media(max-width:900px) {
-  .nav-shell { gap:24px; }
+@media(max-width:1023px) {
+  .nav-shell { gap:var(--space-6); }
 }
-@media(max-width:680px) {
-  .site-header { margin-top:12px; }
-  .site-header--fixed, .site-header--sticky { top:12px; }
-  .site-header--fixed { margin:0; }
+@media(max-width:767px) {
+  .site-header { margin-top:var(--space-3); }
+  .site-header--fixed, .site-header--sticky { top:var(--space-3); }
+  .site-header--fixed { margin-top:0; }
   .nav-shell {
     justify-content:space-between;
-    padding-block:13px;
-    gap:12px;
+    padding-block:var(--space-3);
+    gap:var(--space-3);
   }
   .brand { font-size:23px; }
   .nav-links {
@@ -119,8 +112,8 @@ const home = Astro.url.pathname === '/';
     left:0;
     right:0;
     margin-left:0;
-    gap:5px;
-    padding:20px 24px;
+    gap:var(--space-1);
+    padding:var(--space-5) var(--space-6);
     background:var(--paper);
     border:1px solid var(--line);
     border-radius:2px;
@@ -130,20 +123,21 @@ const home = Astro.url.pathname === '/';
     display:flex;
     align-items:center;
     min-height:44px;
-    padding:12px 8px;
+    padding:var(--space-3) var(--space-2);
     font-size:14px;
   }
-  .site-header.is-scrolled .nav-shell { padding-inline:13px; }
+  .site-header.is-scrolled .nav-shell { padding-inline:var(--space-3); }
   .menu-toggle:not([hidden]) {
     display:flex;
     flex-direction:column;
     align-items:center;
     justify-content:center;
+    /* Preserve the bar geometry used by the +/-3px open-state transforms. */
     gap:5px;
     background:transparent;
     width:44px;
     height:44px;
-    padding:5px;
+    padding:var(--space-1);
   }
   .menu-toggle span {
     display:block;
@@ -162,14 +156,14 @@ const home = Astro.url.pathname === '/';
   .site-header:not([data-menu-ready]) .nav-links {
     display:flex;
     position:static;
-    gap:12px;
+    gap:var(--space-3);
     padding:0;
     background:none;
     border:0;
     box-shadow:none;
   }
   .site-header:not([data-menu-ready]) .nav-links a {
-    padding:6px 0;
+    padding:var(--space-2) 0;
     font-size:12px;
   }
 }

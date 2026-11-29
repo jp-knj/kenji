@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountSiteNavigation} from '../../src/scripts/site-navigation.js';
 
-function fixture(placement = 'fixed') {
+function fixture(placement = 'fixed', width = 767) {
   class Element extends EventTarget {
     attrs = new Map(); dataset = {}; hidden = true; focused = false; classes = new Set();
     classList = {
@@ -19,7 +19,12 @@ function fixture(placement = 'fixed') {
   nav.querySelectorAll = () => [link];
   const mq = Object.assign(new EventTarget(), {matches: true});
   const frames = new Map(); let frameId = 0;
-  globalThis.matchMedia = () => mq;
+  let maxWidth;
+  globalThis.matchMedia = query => {
+    maxWidth = Number(query.match(/max-width:\s*(\d+)px/)[1]);
+    mq.matches = width <= maxWidth;
+    return mq;
+  };
   globalThis.window = Object.assign(new EventTarget(), {scrollY: 0});
   globalThis.requestAnimationFrame = fn => { frames.set(++frameId, fn); return frameId; };
   globalThis.cancelAnimationFrame = id => frames.delete(id);
@@ -27,8 +32,30 @@ function fixture(placement = 'fixed') {
   const click = el => el.dispatchEvent(new Event('click'));
   const scroll = y => { window.scrollY = y; window.dispatchEvent(new Event('scroll')); };
   const flush = () => { const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn()); };
-  return {header, menu, nav, link, mq, frames, api, click, scroll, flush};
+  const resize = nextWidth => {
+    const matches = nextWidth <= maxWidth;
+    if (matches !== mq.matches) {
+      mq.matches = matches;
+      mq.dispatchEvent(new Event('change'));
+    }
+  };
+  return {header, menu, nav, link, mq, frames, api, click, scroll, flush, resize};
 }
+
+test('an open mobile menu closes at 768px and stays closed when returning to 767px', () => {
+  for (const placement of ['fixed', 'sticky', 'static']) {
+    const f = fixture(placement, 767);
+    assert.equal(f.mq.matches, true);
+    f.click(f.menu);
+    assert.equal(f.nav.classes.has('is-open'), true);
+    f.resize(768);
+    assert.equal(f.nav.classes.has('is-open'), false);
+    assert.equal(f.menu.getAttribute('aria-expanded'), 'false');
+    f.resize(767);
+    assert.equal(f.nav.classes.has('is-open'), false);
+    f.api.destroy();
+  }
+});
 
 test('shared navigation closes on links, Escape, widening and history restoration', () => {
   const f = fixture();

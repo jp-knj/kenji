@@ -23,7 +23,7 @@ import ClosingStipple from './ClosingStipple.astro';
   grid-template-columns:minmax(max-content, .84fr) minmax(0, 2fr);
   align-items:end;
   gap:6%;
-  padding:var(--section-space) var(--gutter) 48px;
+  padding:var(--section-space) var(--gutter) var(--space-12);
 }
 .closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
@@ -34,14 +34,14 @@ import ClosingStipple from './ClosingStipple.astro';
   text-transform:uppercase;
   white-space:nowrap;
 }
-.closing-profiles { margin-top:48px; }
-@media(max-width:1000px) {
+.closing-profiles { margin-top:var(--space-12); }
+@media(max-width:1023px) {
   .closing-inner { grid-template-columns:minmax(max-content, .85fr) minmax(0, 1.5fr); gap:5%; }
   .closing h2 { font-size:5.1vw; }
 }
 @media(max-width:767px) {
-  .closing-inner { grid-template-columns:1fr; gap:36px; }
+  .closing-inner { grid-template-columns:1fr; gap:var(--space-9); }
   .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
-  .closing-profiles { margin-top:30px; }
+  .closing-profiles { margin-top:var(--space-8); }
 }
 </style>

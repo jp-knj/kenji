@@ -71,7 +71,7 @@ const leaf = await getImage({ src: leafSource, width: 288, format: 'webp', quali
 .leaf-image { opacity:.86; filter:saturate(.82); }
 .leaf-reflection { transform:translateY(9px) scaleY(-.6); opacity:.2; filter:blur(.7px) saturate(.65); }
 @media(max-width:767px) {
-  .journal-leaves { flex-basis:100%; height:136px; margin-top:8px; }
+  .journal-leaves { flex-basis:100%; height:136px; margin-top:var(--space-2); }
   .journal-leaf { width:72px; }
 }
 </style>

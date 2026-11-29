@@ -31,18 +31,23 @@ const { image, skyImage, branchImage, leftBranchImage } = Astro.props;
   background:var(--paper);
 }
 .hero-landing { height:var(--hero-landing-height); pointer-events:none; }
-.hero {
+.cloth-hero {
   position:relative;
-  min-height:720px;
-  height:96svh;
-  max-height:1150px;
-  color:white;
-  background:var(--blue);
-  overflow:hidden;
+  height:82svh;
+  min-height:600px;
+  max-height:920px;
+  background:var(--paper);
+  color:var(--blue);
+  isolation:isolate;
+  overflow:visible;
 }
 .hero-art {
   position:absolute;
-  inset:0;
+  inset:0 0 calc(-1 * var(--hero-landing-height));
+  z-index:1;
+  overflow:hidden;
+  touch-action:pan-y;
+  cursor:crosshair;
 }
 .hero-art img {
   object-position:50% 46%;
@@ -50,114 +55,55 @@ const { image, skyImage, branchImage, leftBranchImage } = Astro.props;
   transition:transform 1.2s cubic-bezier(.2,.65,.3,1);
   opacity:.61;
 }
-.hero-art:after {
-  background:#1111b545;
-}
+.hero-art:after { background:#1111b545; }
 .hero-art canvas {
   position:absolute;
   z-index:1;
   inset:0;
   width:100%;
   height:100%;
-  opacity:.78;
-  mask-image:radial-gradient(circle 190px at var(--spot-x,75%) var(--spot-y,30%),transparent 0%,#000 85%);
+  max-width:none;
+  opacity:1;
+  mask-image:none;
+  touch-action:pan-y;
+  visibility:hidden;
 }
+.hero-art[data-stipple-ready='true'] canvas { visibility:visible; }
+.hero-art[data-stipple-ready='true'] :global(.hero-stipple-fallback) { visibility:hidden; }
 .hero-content {
   position:relative;
   z-index:2;
   height:100%;
+  max-width:calc(var(--content-max-width) + var(--gutter)*2);
+  margin:auto;
   display:flex;
   flex-direction:column;
   justify-content:flex-end;
-  padding:160px var(--gutter) 106px;
+  padding:var(--space-30) var(--gutter) var(--space-24);
   pointer-events:none;
 }
-.hero-content a {
-  pointer-events:auto;
-}
-.hero h1 {
-  font-size:clamp(144px,20vw,280px);
-  font-weight:500;
+.cloth-hero #hero-heading {
+  position:relative;
+  width:fit-content;
+  max-width:100%;
+  align-self:flex-start;
+  font-family:var(--display);
+  font-size:var(--hero-size);
+  font-weight:var(--hero-weight);
   line-height:.98;
-  letter-spacing:-.06em;
+  letter-spacing:var(--hero-tracking);
   white-space:nowrap;
   text-shadow:none;
-}
-.hero h1 em {
-  font-weight:inherit;
+  user-select:none;
 }
 #hero-heading :global(.title-period) {
   font-size:1em;
   vertical-align:baseline;
   margin-left:0;
 }
-@media(min-width:1800px) {
-  .hero-content {
-    max-width:1800px;
-    margin-inline:auto;
-  }
-}
-@media(max-width:1000px) {
-  .hero {
-    min-height:650px;
-    height:90svh;
-  }
-  .hero-content {
-    padding-bottom:108px;
-  }
-  .hero h1 {
-    font-size:19.6vw;
-  }
-}
-@media(max-width:680px) {
-  .hero {
-    height:91svh;
-    min-height:650px;
-    max-height:1000px;
-  }
-  .hero-art img {
-    object-position:63% 50%;
-    opacity:.61;
-  }
-  .hero-art canvas {
-    opacity:.65;
-  }
-  .hero-content {
-    justify-content:flex-end;
-    padding:155px 24px 109px;
-  }
-  .hero h1 {
-    font-size:34vw;
-    line-height:.98;
-    white-space:normal;
-    letter-spacing:-.06em;
-    max-width:100%;
-  }
-  .hero h1 em {
-    display:block;
-    margin-left:18%;
-    line-height:inherit;
-  }
-  #hero-heading :global(.title-period) {
-    display:none;
-  }
-}
-@media(prefers-reduced-motion:reduce) {
-  .hero-art img {
-    transform:scale(1.045);
-  }
-  .hero-art canvas {
-    mask-image:none;
-  }
-}
-.cloth-hero {
-  height:100svh;
-  min-height:820px;
-  max-height:1180px;
-  background:var(--paper);
-  color:var(--blue);
-  isolation:isolate;
-  overflow:visible;
+.cloth-hero h1:focus-visible {
+  outline:1px solid #5b819780;
+  outline-offset:12px;
 }
 .hero-background {
   position:absolute;
@@ -212,55 +158,16 @@ const { image, skyImage, branchImage, leftBranchImage } = Astro.props;
   pointer-events:none;
   background:linear-gradient(180deg,#f3f7f81a 0%,#f3f7f808 60%,#f3f7f818 100%);
 }
-.cloth-hero .hero-art {
-  inset:0 0 calc(-1 * var(--hero-landing-height));
-  z-index:1;
-  overflow:hidden;
-  touch-action:pan-y;
-  cursor:crosshair;
-}
-.cloth-hero .hero-art canvas {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  max-width:none;
-  opacity:1;
-  mask-image:none;
-  touch-action:pan-y;
-  visibility:hidden;
-}
-.cloth-hero .hero-art[data-stipple-ready='true'] canvas { visibility:visible; }
-.hero-art[data-stipple-ready='true'] :global(.hero-stipple-fallback) { visibility:hidden; }
-.cloth-hero .hero-content {
-  padding-top:120px;
-  padding-bottom:108px;
-  pointer-events:none;
-}
-.cloth-hero h1 {
-  width:fit-content;
-  max-width:100%;
-  align-self:flex-start;
-  font-size:clamp(144px,20vw,280px);
-  font-weight:500;
-  line-height:.98;
-  letter-spacing:-.06em;
-  text-shadow:none;
-}
-.cloth-hero h1:focus-visible {
-  outline:1px solid #5b819780;
-  outline-offset:12px;
-}
 .hero-motion {
   position:absolute;
   z-index:2;
   right:max(var(--gutter),calc((100% - var(--content-max-width))/2));
-  bottom:24px;
+  bottom:var(--space-6);
   display:grid;
   place-items:center;
   width:44px;
   height:44px;
-  padding:12px;
+  padding:var(--space-3);
   border:1px solid #5b81974d;
   border-radius:50%;
   background:transparent;
@@ -286,87 +193,23 @@ const { image, skyImage, branchImage, leftBranchImage } = Astro.props;
 .cloth-hero[data-motion='off'] .hero-play-icon {
   display:initial;
 }
-@media(max-width:1000px) {
-  .cloth-hero {
-    min-height:770px;
-  }
-  .cloth-hero h1 {
-    font-size:clamp(128px,21vw,230px);
-  }
-  .cloth-hero .hero-content {
-    padding-bottom:111px;
-  }
-}
+/* The 680px artwork crop/height threshold matches the Hero renderer. */
 @media(max-width:680px) {
   .hero-stage { --hero-landing-height:160px; }
   .cloth-hero {
-    height:100svh;
-    min-height:730px;
-    max-height:1000px;
-  }
-  .hero-background img, .hero-background canvas {
-    opacity:.78;
-  }
-  .hero-background img {
-    object-position:78% 50%;
-  }
-  .hero-background .hero-left-branches {
-    width:200%;
-    object-position:0% 35%;
-  }
-  .cloth-hero .hero-content {
-    padding:140px 24px 105px;
-  }
-  .cloth-hero h1 {
-    font-size:clamp(112px,34vw,176px);
-    line-height:.98;
-    white-space:nowrap;
-    letter-spacing:-.06em;
-  }
-  .cloth-hero h1 em {
-    display:inline;
-    margin-left:0;
-    line-height:inherit;
-  }
-  .cloth-hero :global(.title-period) {
-    display:inline;
-  }
-}
-:global(.portfolio-home) .cloth-hero {
-  height:82svh;
-  min-height:600px;
-  max-height:920px;
-}
-:global(.portfolio-home) .hero-content {
-  max-width:calc(var(--content-max-width) + var(--gutter)*2);
-  margin:auto;
-  padding-bottom:96px;
-}
-:global(.portfolio-home) .cloth-hero h1 {
-  font-size:clamp(138px,19vw,270px);
-  letter-spacing:-.065em;
-}
-@media(max-width:680px) {
-  :global(.portfolio-home) .cloth-hero {
     height:80svh;
     min-height:520px;
     max-height:780px;
   }
-  :global(.portfolio-home) .hero-content {
-    padding:120px var(--gutter) 96px;
-  }
-  :global(.portfolio-home) .cloth-hero h1 {
-    font-size:clamp(96px,28vw,170px);
-    letter-spacing:-.07em;
-  }
+  .hero-art img { object-position:63% 50%; }
+  .hero-background img, .hero-background canvas { opacity:.78; }
+  .hero-background img { object-position:78% 50%; }
+  .hero-background .hero-left-branches { width:200%; object-position:0% 35%; }
+  .cloth-hero #hero-heading { font-size:var(--hero-size-mobile); }
+  #hero-heading :global(.title-period) { display:none; }
 }
-:global(.portfolio-home) .cloth-hero #hero-heading {
-  position:relative;
-  font-family:var(--display);
-  font-size:var(--hero-size);
-  font-weight:var(--hero-weight);
-  letter-spacing:var(--hero-tracking);
-  user-select:none;
+@media(prefers-reduced-motion:reduce) {
+  .hero-art img { transform:scale(1.045); }
 }
 /* Letter spans are created by hero-letters.js; their heading owns the scope. */
 .cloth-hero #hero-heading :global(.hero-letter) {
@@ -383,11 +226,6 @@ const { image, skyImage, branchImage, leftBranchImage } = Astro.props;
   cursor:default;
   will-change:auto;
   touch-action:pan-y;
-}
-@media(max-width:680px) {
-  :global(.portfolio-home) .cloth-hero #hero-heading {
-    font-size:var(--hero-size-mobile);
-  }
 }
 @media(prefers-reduced-motion:reduce) {
   .cloth-hero #hero-heading :global(.hero-letter) {

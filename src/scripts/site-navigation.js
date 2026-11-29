@@ -5,7 +5,7 @@ export function mountSiteNavigation(header) {
   if (!menu || !navigation) return null;
   const abort = new AbortController();
   const options = {signal: abort.signal};
-  const narrow = matchMedia('(max-width: 680px)');
+  const narrow = matchMedia('(max-width: 767px)');
   let scrollFrame = 0;
   function updateScroll() {
     scrollFrame = 0;

@@ -13,10 +13,7 @@ import { STIPPLE_SURFACE } from '../../data/closing-stipple.js';
 
 <style>
 .site-footer {
-  width:var(--frame-width,100%);
-  max-width:var(--frame-max,none);
-  margin-inline:auto;
-  padding-block:20px 28px;
+  padding-block:var(--space-5) var(--space-7);
   background:var(--footer-surface);
   color:var(--paper);
 }
@@ -25,16 +22,13 @@ import { STIPPLE_SURFACE } from '../../data/closing-stipple.js';
   justify-content:space-between;
   flex-wrap:wrap;
   align-items:center;
-  gap:16px 24px;
+  gap:var(--space-4) var(--space-6);
   font:12px/1.6 var(--label);
-}
-:global(.portfolio-home) .site-footer {
-  border-inline:1px solid var(--line);
 }
 .footer-bottom nav {
   display:flex;
   flex-wrap:wrap;
-  gap:12px 24px;
+  gap:var(--space-3) var(--space-6);
 }
 .footer-bottom a:hover {
   text-decoration:underline;
