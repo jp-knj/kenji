@@ -19,24 +19,19 @@ const schema = z.object({
   relatedLabel: z.string().optional(),
 });
 
-function collection(name: 'journal' | 'works') {
-  return defineCollection({
+export const collections = {
+  journal: defineCollection({
     loader: glob({
-      base: `./content/${name}`,
+      base: './content/journal',
       pattern: '*.md',
       generateId: ({ entry }) => {
         const slug = entry.replace(/\.md$/, '');
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-          throw new Error(`Invalid ${name} slug: ${entry}`);
+          throw new Error(`Invalid journal slug: ${entry}`);
         }
         return slug;
       },
     }),
     schema,
-  });
-}
-
-export const collections = {
-  journal: collection('journal'),
-  works: collection('works'),
+  }),
 };
