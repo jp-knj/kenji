@@ -6,6 +6,10 @@ export default defineConfig({
   site: 'https://form-shift-knj.fueledcove1.chatgpt.site',
   output: 'static',
   trailingSlash: 'always',
+  redirects: {
+    '/works/water-field/': '/journal/water-field/',
+    '/works/astro-rust/': '/journal/astro-rust/',
+  },
   // Preserve the whitespace of the existing typography and inline elements.
   compressHTML: false,
   // Warm internal destinations on hover/focus while keeping native navigation.

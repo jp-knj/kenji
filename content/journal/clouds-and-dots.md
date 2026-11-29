@@ -4,7 +4,7 @@ date: 2026-11-25
 category: 制作ノート
 description: 流れる雲と、別のリズムで漂うドット。このサイトの動きを少しずつ整えた記録。
 visual: none
-related: /works/water-field/
+related: /journal/water-field/
 relatedTitle: Water Field
 relatedLabel: この実験について
 ---
