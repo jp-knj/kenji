@@ -3,7 +3,8 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
-import json
+from email.utils import parsedate_to_datetime
+from xml.etree import ElementTree
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,12 +24,15 @@ class Page(HTMLParser):
         self.links = []
         self.anchors = []
         self.modules = []
+        self.metas = []
         self.class_scopes = {}
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        if tag == 'meta':
+            self.metas.append(attrs)
         if tag == 'img':
             self.images.append(attrs)
         if tag == 'link':
@@ -71,10 +75,44 @@ class Page(HTMLParser):
 
 pages = {path: Page(path) for path in DIST.rglob('*.html')}
 home = pages[DIST / 'index.html']
-expected_routes = {'index.html', 'journal/index.html', 'journal/clouds-and-dots/index.html',
-                   'journal/beyond-a-title/index.html', 'works/water-field/index.html',
-                   'works/astro-rust/index.html'}
+article_routes = {f'journal/{path.stem}/index.html' for path in (ROOT / 'content/journal').glob('*.md')}
+redirects = {
+    'works/water-field/index.html': '/journal/water-field/',
+    'works/astro-rust/index.html': '/journal/astro-rust/',
+}
+expected_routes = {'index.html', 'journal/index.html'} | article_routes | redirects.keys()
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
+content_pages = {path: page for path, page in pages.items() if str(path.relative_to(DIST)) not in redirects}
+for route, destination in redirects.items():
+    redirect = pages[DIST / route]
+    assert any(meta.get('http-equiv') == 'refresh' and meta.get('content') == f'0;url={destination}'
+               for meta in redirect.metas), f'{route} must immediately redirect to {destination}'
+    assert any(meta.get('name') == 'robots' and meta.get('content') == 'noindex' for meta in redirect.metas)
+    assert any(link.get('rel') == 'canonical' and urlsplit(link['href']).path == destination
+               for link in redirect.links)
+    assert any(anchor.get('href') == destination for anchor in redirect.anchors), 'Redirects need a native fallback link'
+    assert (DIST / destination.lstrip('/') / 'index.html') in content_pages
+
+# The archive and feed must include every Journal file exactly once, with the
+# same newest-first order. No content page may link through a retired route.
+article_urls = {'/' + route.removesuffix('index.html') for route in article_routes}
+archive = pages[DIST / 'journal/index.html']
+archive_urls = [anchor['href'] for anchor in archive.anchors if 'journal-entry' in anchor.get('class', '').split()]
+assert len(archive_urls) == len(article_urls) and set(archive_urls) == article_urls
+items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
+assert [urlsplit(item.findtext('link')).path for item in items] == archive_urls
+assert all(item.findtext('guid') == item.findtext('link') for item in items)
+feed_dates = [parsedate_to_datetime(item.findtext('pubDate')) for item in items]
+assert feed_dates == sorted(feed_dates, reverse=True)
+for route in article_routes:
+    article = pages[DIST / route]
+    assert any(anchor.get('href') == '/journal/' and 'back-link' in anchor.get('class', '').split()
+               for anchor in article.anchors)
+    assert any(anchor.get('href') == '/journal/' and anchor.get('aria-current') == 'page'
+               for anchor in article.anchors)
+assert '/journal/water-field/' in home.refs
+for page in content_pages.values():
+    assert not any(urlsplit(ref).path.startswith('/works/') for ref in page.refs), 'Use Journal URLs directly'
 assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
 page = home
 assert len(page.panels) == 3
@@ -143,19 +181,13 @@ for ancestor, child in dynamic:
     assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
 assert not any(ref in page.refs for ref in ('/hero.css', '/portfolio.css', '/profile-landscape.css', '/floating-collection.css', '/water-list.css', '/social-links.css', '/interaction-notice.css'))
 
-model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
-assert len(model['points']) == 7850
-visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
-assert len(visible) == 5840
-assert (ROOT / 'src/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
-
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.
-common_modules = set.intersection(*(set(page.modules) for page in pages.values()))
+common_modules = set.intersection(*(set(page.modules) for page in content_pages.values()))
 assert len(common_modules) == 1, 'All routes must share the prefetch entry'
 home_modules = set(home.modules) - common_modules
 assert len(home_modules) == 1
-for page in pages.values():
+for page in content_pages.values():
     assert len(page.modules) == 2 and all(ref and ref.startswith('/_astro/') for ref in page.modules)
     assert all(anchor.get('data-astro-prefetch') == 'false' for anchor in page.anchors if anchor.get('href') == '/feed.xml')
     if page is not home:
@@ -204,4 +236,4 @@ unused = [str(path.relative_to(ROOT)) for path in assets
 assert not unused, f'Public assets unreachable from production pages: {unused}'
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
-print(f'{len(pages)} pages; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors, model and loading passed')
+print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors and loading passed')

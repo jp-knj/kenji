@@ -1,7 +1,7 @@
 ---
 interface Props {
   placement?: 'fixed' | 'sticky' | 'static';
-  active?: 'journal' | 'works';
+  active?: 'journal';
 }
 const { placement = 'fixed', active } = Astro.props;
 const home = Astro.url.pathname === '/';

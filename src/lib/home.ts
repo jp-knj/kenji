@@ -18,11 +18,10 @@ export async function resolveHomeItems(items: readonly HomeItem[]): Promise<Home
     if (item.kind === 'external') {
       return { ...item, visual: item.visual ?? pointFieldVisual, external: true };
     }
-    const collection = item.kind === 'journal' ? 'journal' : 'works';
-    const entry = await getEntry(collection, item.id);
-    if (!entry) throw new Error(`Homepage references a missing ${collection} entry: ${item.id}`);
+    const entry = await getEntry('journal', item.id);
+    if (!entry) throw new Error(`Homepage references a missing journal entry: ${item.id}`);
     return {
-      id: `${collection}-${entry.id}`,
+      id: `journal-${entry.id}`,
       title: entry.data.title,
       href: entryPath(entry),
       source: item.kind === 'journal' ? 'Journal' : entry.data.category,
