@@ -13,7 +13,6 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --experimental-vm-modules --test scripts/tests/*.test.mjs",
-    "profile:fallback": "node scripts/generate-profile-fallback.mjs",
     "profile:verify": "python3 scripts/verify-profile-build.py"
   },
   "dependencies": {

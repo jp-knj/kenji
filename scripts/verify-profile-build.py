@@ -5,7 +5,6 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
-import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,12 +181,6 @@ for ancestor, child in dynamic:
     assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
 assert not any(ref in page.refs for ref in ('/hero.css', '/portfolio.css', '/profile-landscape.css', '/floating-collection.css', '/water-list.css', '/social-links.css', '/interaction-notice.css'))
 
-model = json.loads((ROOT / 'src/data/hangzhou-point-cloud.json').read_text())
-assert len(model['points']) == 7850
-visible = [p for p in model['points'] if p[4] not in (2, 3) and not (p[4] == 4 and p[1] < .13)]
-assert len(visible) == 5840
-assert (ROOT / 'src/assets/profile/hangzhou-static.svg').read_text().count('<circle ') == 6128
-
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.
 common_modules = set.intersection(*(set(page.modules) for page in content_pages.values()))
@@ -243,4 +236,4 @@ unused = [str(path.relative_to(ROOT)) for path in assets
 assert not unused, f'Public assets unreachable from production pages: {unused}'
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
-print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors, model and loading passed')
+print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors and loading passed')
