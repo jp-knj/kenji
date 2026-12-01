@@ -1,47 +1,57 @@
 ---
-import ProfileLinks from './ProfileLinks.astro';
-import ClosingStipple from './ClosingStipple.astro';
+import { profiles } from '../../data/profiles';
 ---
-<section class="closing" id="contact" aria-labelledby="closing-heading">
+<section class="closing" id="contact" aria-labelledby="closing-heading" data-liquid-theme="gray" data-liquid-bleed="0" data-liquid-strength=".8" data-liquid-end=".site-footer">
   <div class="closing-inner">
     <div class="closing-note">
       <p class="closing-copy">つくったものから、次の会話へ。<br />どこかで、つながれたら。</p>
-      <div class="closing-profiles"><ProfileLinks /></div>
+      <nav class="closing-profiles" aria-label="Kenjiのプロフィール">
+        {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
+          <span>{profile.name}</span><span aria-hidden="true">↗</span>
+        </a>)}
+      </nav>
     </div>
-    <h2 id="closing-heading">Keep in touch</h2>
+    <h2 id="closing-heading">Keep in<br />touch</h2>
   </div>
-  <ClosingStipple />
 </section>
 <style>
 .closing { position:relative; isolation:isolate; background:var(--paper); color:var(--blue); }
 .closing-inner {
   position:relative;
   z-index:1;
-  max-width:calc(var(--content-max-width) + var(--gutter)*2);
-  margin-inline:auto;
   display:grid;
-  grid-template-columns:minmax(max-content, .84fr) minmax(0, 2fr);
-  align-items:end;
+  grid-template-columns:minmax(0, .84fr) minmax(0, 2fr);
+  align-items:start;
   gap:6%;
-  padding:var(--section-space) var(--gutter) 48px;
+  min-height:clamp(390px, 31vw, 490px);
+  padding:52px var(--section-inset) 62px;
 }
 .closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
   margin:0 -.02em 0 0;
   padding-top:1px;
-  font:700 clamp(40px, 5.4vw, 78px)/.98 var(--display);
+  font:700 clamp(46px, 6.45vw, 101px)/.98 var(--display);
   letter-spacing:-.065em;
   text-transform:uppercase;
   white-space:nowrap;
 }
-.closing-profiles { margin-top:48px; }
+.closing-profiles { display:grid; grid-template-columns:max-content max-content; gap:8px 32px; margin-top:64px; }
+.closing-profiles a { display:flex; align-items:center; gap:12px; width:fit-content; min-height:36px; font:600 14px/1.4 var(--sans); }
+.closing-profiles a span:first-child { text-decoration:underline; text-decoration-color:transparent; text-underline-offset:5px; }
+.closing-profiles a:hover span:first-child { text-decoration-color:currentColor; }
+.closing-profiles a:focus-visible { outline:2px solid currentColor; outline-offset:5px; }
+@media(min-width:1680px) {
+  .closing h2 { font-size:108px; }
+}
 @media(max-width:1000px) {
-  .closing-inner { grid-template-columns:minmax(max-content, .85fr) minmax(0, 1.5fr); gap:5%; }
-  .closing h2 { font-size:5.1vw; }
+  .closing-inner { grid-template-columns:minmax(0, .85fr) minmax(0, 1.5fr); gap:5%; min-height:360px; }
+  .closing h2 { font-size:5.6vw; }
+  .closing-profiles { gap:6px 22px; }
 }
 @media(max-width:767px) {
-  .closing-inner { grid-template-columns:1fr; gap:36px; }
+  .closing-inner { grid-template-columns:1fr; min-height:0; gap:36px; padding-block:42px 48px; }
   .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
-  .closing-profiles { margin-top:30px; }
+  .closing-profiles { margin-top:30px; gap:8px 42px; }
+  .closing-profiles a { min-height:40px; }
 }
 </style>

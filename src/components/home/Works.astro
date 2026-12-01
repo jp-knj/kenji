@@ -2,36 +2,24 @@
 import FloatingCollection from '../FloatingCollection.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
+import water from '../../assets/profile/gallery-water.webp';
 const cards = await resolveHomeItems(thingsMade);
 ---
 <section class="selected-works page-width" id="works" aria-labelledby="works-heading">
-  <div class="collection-heading"><h2 id="works-heading">Things made.</h2></div>
-  <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" />
+  <div class="collection-heading">
+    <h2 id="works-heading">Things made.</h2>
+    <p class="section-aside">試して、つくって、育てていく。<br />ウェブの表現と、そのための道具。</p>
+  </div>
+  <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" inkImage={water} />
 </section>
-
 <style>
-.collection-heading {
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:30px;
-  margin:0 0 var(--section-content-gap);
-}
-.collection-heading h2 {
-  font-size:clamp(48px,5vw,72px);
-  line-height:1.05;
-  letter-spacing:-.05em;
-}
-.selected-works {
-  padding-block:var(--section-space);
-}
-@media(max-width:680px) {
-  .collection-heading {
-    display:block;
-    margin:0 0 var(--section-content-gap);
-  }
-  .collection-heading h2 {
-    font-size:clamp(40px,12vw,56px);
-  }
+.selected-works { padding-block:var(--section-space); border-top:1px solid var(--grid-line); }
+.collection-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; margin-bottom:44px; }
+.collection-heading h2 { font-size:clamp(52px,6.2vw,92px); line-height:1.04; letter-spacing:-.055em; }
+.section-aside { padding-bottom:4px; font:13px/2 var(--sans); }
+@media(max-width:767px) {
+  .collection-heading { display:block; margin-bottom:30px; }
+  .collection-heading h2 { font-size:clamp(42px,10vw,64px); }
+  .section-aside { margin-top:22px; font-size:12px; }
 }
 </style>

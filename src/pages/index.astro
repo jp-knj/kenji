@@ -1,77 +1,40 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Header from '../components/Header.astro';
-import Hero from '../components/home/Hero.astro';
+import InkHero from '../components/home/InkHero.astro';
 import Works from '../components/home/Works.astro';
+import InkAbout from '../components/home/InkAbout.astro';
 import Journal from '../components/home/Journal.astro';
-import ProfileGallery from '../components/home/ProfileGallery.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
-import { getImage } from 'astro:assets';
-// Dappled willow reflection from https://kenji-water-grid.fueledcove1.chatgpt.site (v9).
-import heroSource from '../assets/water-sky-dappled.png';
-import skySource from '../assets/water-sky-clear.png';
-import branchSource from '../assets/water-branches.png';
-import leftBranchSource from '../assets/water-branches-left.png';
-const heroImage = await getImage({ src: heroSource, format: 'webp' });
-const skyImage = await getImage({ src: skySource, format: 'webp' });
-const branchImage = await getImage({ src: branchSource, format: 'webp', quality: 90 });
-const leftBranchImage = await getImage({ src: leftBranchSource, format: 'webp', quality: 90 });
+import water from '../assets/profile/gallery-water.webp';
+import { siteIdentity } from '../data/site';
 ---
 <BaseLayout
-  title="Kenji — Portfolio & Journal"
-  description="Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。"
-  bodyClass="portfolio-home"
-  styles={['/styles.css', '/display-fonts.css']}
-  heroImage={heroImage.src}
-  interactionNotice
+  title={siteIdentity.name}
+  description={`${siteIdentity.name}は、Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
+  bodyClass="portfolio-home ink-home"
+  styles={['/styles.css', '/display-fonts.css', '/ink.css']}
+  heroImage={water.src}
+  themeColor="#2f57d8"
 >
+  <canvas class="page-liquid" data-page-liquid aria-hidden="true"></canvas>
   <a class="skip-link" href="#main">本文へスキップ</a>
   <div class="reading-progress" aria-hidden="true"></div>
-  <Header />
+  <header class="ink-header">
+    <nav aria-label="メインナビゲーション">
+      <a class="ink-brand" data-vt-brand href="#top" aria-label={`${siteIdentity.name} ホーム`}>{siteIdentity.monogram}<span aria-hidden="true">.</span></a>
+      <a href="/journal/">Journal <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
   <main id="main" class="portfolio-frame" data-page-frame>
-    <Hero image={heroImage.src} skyImage={skyImage.src} branchImage={branchImage.src} leftBranchImage={leftBranchImage.src} />
+    <InkHero image={water} />
     <Works />
-    <ProfileGallery />
+    <InkAbout />
     <Journal />
     <Closing />
   </main>
   <Footer />
   <script>
-    import '../scripts/app.js';
+    import '../scripts/ink-app.js';
   </script>
 </BaseLayout>
-
-<style>
-:global(html:has(.portfolio-home)) {
-  background:var(--paper);
-}
-:global(.portfolio-home) {
-  --frame-width:calc(100% - 48px);
-  --frame-max:1560px;
-  --content-max-width:1448px;
-  --gutter:clamp(24px,3.5vw,56px);
-  --section-space:clamp(64px,7vw,108px);
-  --section-space-top:var(--section-space);
-  --section-content-gap:clamp(24px,2.5vw,36px);
-}
-.portfolio-frame {
-  width:var(--frame-width);
-  max-width:var(--frame-max);
-  margin-inline:auto;
-  border-inline:1px solid var(--line);
-  overflow:clip;
-}
-@media(min-width:1680px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 96px); }
-}
-@media(max-width:840px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 32px); --gutter:24px; }
-}
-@media(max-width:680px) {
-  :global(.portfolio-home) { --frame-width:calc(100% - 24px); --gutter:20px; }
-}
-@media(max-width:380px) {
-  :global(.portfolio-home) { --gutter:16px; }
-}
-</style>

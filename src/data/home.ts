@@ -1,3 +1,9 @@
+import workbench from '../assets/profile/gallery-workbench.webp';
+import interfaceImage from '../assets/profile/gallery-interface.webp';
+import mist from '../assets/profile/gallery-mist.webp';
+import study from '../assets/profile/gallery-study.webp';
+import water from '../assets/profile/gallery-water.webp';
+
 /** Hand-edited homepage order; article titles and dates resolve from content. */
 export interface HomeImage {
   src: string;
@@ -54,7 +60,7 @@ export const inTheMaking = [
     source: '登壇',
     visual: {
       kind: 'image',
-      image: { src: '/assets/home/toolchain-modules.svg', width: 600, height: 400 },
+      image: workbench,
     },
   },
   {
@@ -65,7 +71,7 @@ export const inTheMaking = [
     source: 'Zenn',
     visual: {
       kind: 'image',
-      image: { src: '/assets/home/transition-windows.svg', width: 600, height: 400 },
+      image: interfaceImage,
     },
   },
   {
@@ -73,7 +79,9 @@ export const inTheMaking = [
     id: 'clouds-and-dots',
     visual: {
       kind: 'image',
-      image: { src: '/assets/home/clouds-and-dots.svg', width: 600, height: 400 },
+      image: mist,
     },
   },
+  { kind: 'journal', id: 'beyond-a-title', visual: { kind: 'image', image: study } },
+  { kind: 'journal', id: 'water-field', visual: { kind: 'image', image: water } },
 ] as const satisfies readonly HomeItem[];
