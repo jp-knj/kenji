@@ -1,29 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mountJournalPreview } from '../../src/scripts/journal-ink-preview.js';
+import { inkCoverage } from '../../src/scripts/journal-ink-transition.js';
 
 class Element extends EventTarget {
-  constructor(dataset = {}) { super(); this.dataset = dataset; this.focusVisible = true; }
+  constructor(dataset = {}) {
+    super(); this.dataset = dataset; this.focusVisible = true;
+    this.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
+  }
   matches(selector) { return selector === ':focus-visible' && this.focusVisible; }
+  getBoundingClientRect() { return { left:40, top:100, width:600, height:180 }; }
 }
 const event = (name, properties = {}) => Object.assign(new Event(name, { cancelable: true }), properties);
 
-function fixture(t, { motion = true, wide = true, brokenImage = false } = {}) {
-  const pending = [], animations = [];
+function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAvailable = true } = {}) {
+  const pending = [], frames = new Map(), draws = [], operations = [];
+  let serial = 0;
   const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp` }), { href: `/journal/${name}/` }));
-  const image = Object.assign(new Element(), { src: '/water.webp', complete: true, naturalWidth: brokenImage ? 0 : 800, getAttribute(name) { return this[name]; } });
-  const reveal = Object.assign(new Element(), { animate() {
-    const animation = { cancelled: false, cancel() { this.cancelled = true; } };
-    animations.push(animation); return animation;
-  } });
+  const image = Object.assign(new Element(), { src: '/water.webp', complete: true, naturalWidth: brokenImage ? 0 : 800, naturalHeight:600, getAttribute(name) { return this[name]; } });
+  const reveal = new Element();
+  const makeCanvas = () => {
+    const canvas = Object.assign(new Element(), {width:1,height:1,clientWidth:520,clientHeight:390});
+    const context = {
+      filter:'none', globalCompositeOperation:'source-over',
+      drawImage(source, ...rect) {
+        draws.push(source);
+        operations.push({ canvas, source, src:source.src, rect, filter:this.filter, composite:this.globalCompositeOperation });
+      },
+      clearRect() {}, putImageData() {},
+      createImageData: (w,h) => ({data:new Uint8ClampedArray(w*h*4)}),
+    };
+    canvas.getContext = () => canvasAvailable ? context : null;
+    return canvas;
+  };
+  const canvas = makeCanvas();
   const root = Object.assign(new Element(), {
     querySelectorAll: () => controls,
-    querySelector: selector => selector === '[data-ink-reveal]' ? reveal : image,
+    querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas})[selector],
   });
-  const document = new EventTarget(), window = new EventTarget();
+  const document = Object.assign(new EventTarget(), {hidden:false,createElement:makeCanvas}), window = new EventTarget();
   const desktop = Object.assign(new EventTarget(), { matches: wide });
   const globals = { document, window, matchMedia: () => desktop,
-    Image: class { constructor() { pending.push(this); } },
+    Image: class { constructor() { this.complete=true;this.naturalWidth=800;this.naturalHeight=600;pending.push(this); } },
+    requestAnimationFrame: callback => {frames.set(++serial,callback);return serial;},
+    cancelAnimationFrame: id => frames.delete(id),
   };
   const restore = [];
   for (const [name, value] of Object.entries(globals)) {
@@ -35,7 +55,8 @@ function fixture(t, { motion = true, wide = true, brokenImage = false } = {}) {
   t.after(() => { instance.destroy(); restore.forEach(fn => fn()); });
   const hover = index => controls[index].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
   const loaded = async index => { pending[index].onload(); await Promise.resolve(); };
-  return { root, image, reveal, controls, desktop, document, window, instance, pending, animations, hover, loaded };
+  const advance = now => {const callbacks=[...frames.values()];frames.clear();callbacks.forEach(callback=>callback(now));};
+  return { root, image, reveal, controls, desktop, document, window, instance, pending, frames, canvas, draws, operations, hover, loaded, advance };
 }
 
 test('the first image is present immediately; selection stays in the panel after pointer leave and scroll', async t => {
@@ -53,7 +74,10 @@ test('the first image is present immediately; selection stays in the panel after
   f.window.dispatchEvent(event('scroll'));
   f.controls[1].dispatchEvent(event('pointermove', { clientX: 900, clientY: 500 }));
   assert.equal(f.image.src, '/forest.webp');
-  assert.equal(f.animations.length, 1, 'Pointer movement does not restart the transition');
+  assert.equal(f.frames.size, 1, 'Only the active image transition schedules a frame');
+  f.advance(0); f.advance(950);
+  assert.equal(f.frames.size,0,'No idle render loop');
+  assert.equal(f.canvas.dataset.running,undefined);
 });
 
 test('late images cannot replace a newer selection, including a return to the current image', async t => {
@@ -95,15 +119,16 @@ test('keyboard focus switches the image while click and Enter preserve native na
   f.controls[1].focusVisible = true;
   f.controls[1].dispatchEvent(event('focus')); await f.loaded(0);
   assert.equal(f.image.src, '/forest.webp');
-  assert.equal(f.animations.length, 0);
+  assert.equal(f.frames.size, 0);
   const enter = event('keydown', { key: 'Enter' }), click = event('click');
   f.document.dispatchEvent(enter); f.controls[1].dispatchEvent(click);
   assert.equal(enter.defaultPrevented, false); assert.equal(click.defaultPrevented, false);
   assert.equal(f.controls[1].href, '/journal/forest/');
   f.instance.setMotion(true); f.hover(2); await f.loaded(1);
-  assert.equal(f.animations.length, 1);
+  assert.equal(f.frames.size, 1);
   f.instance.setMotion(false);
-  assert.equal(f.animations[0].cancelled, true);
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.canvas.dataset.running, undefined);
 });
 
 test('touch links remain single-activation links and resizing invalidates pending selections', async t => {
@@ -135,7 +160,119 @@ test('teardown cancels pending work and BFCache preserves the selected panel', a
   assert.equal(f.image.src, '/forest.webp');
   assert.equal(f.root.dataset.previewReady, undefined);
   assert.equal(f.controls[1].dataset.active, undefined);
-  assert.equal(f.animations[0].cancelled, true);
+  assert.equal(f.frames.size, 0);
   f.hover(0);
   assert.equal(f.image.src, '/forest.webp');
+});
+
+test('the ink front is irregular, directional, monotonic, and covers the complete image', () => {
+  const edge = [];
+  for (let row=0;row<=20;row++) for (let column=0;column<=20;column++) {
+    const x=column/20, y=row/20;
+    for (const direction of [1,-1]) {
+      assert.equal(inkCoverage(x,y,0,direction),0);
+      assert.equal(inkCoverage(x,y,1,direction),1);
+      assert.ok(inkCoverage(x,y,.65,direction)>=inkCoverage(x,y,.35,direction));
+    }
+    if (x>.49 && x<.51) edge.push(inkCoverage(x,y,.5));
+  }
+  assert.ok(Math.max(...edge)-Math.min(...edge)>.3,'The wet edge varies along its length');
+  assert.ok(inkCoverage(.1,.5,.5)>.9);
+  assert.equal(inkCoverage(.9,.5,.5),0);
+  assert.ok(inkCoverage(.9,.5,.5,-1)>.9);
+  assert.equal(inkCoverage(.1,.5,.5,-1),0);
+});
+
+test('rapid hovering starts from the previous target photograph without retaining a composite', async t => {
+  const f=fixture(t);
+  f.hover(1); await f.loaded(0); f.advance(0); f.advance(300);
+  const previousFrame=[...f.frames.keys()][0], operationCount=f.operations.length;
+  f.hover(2); await f.loaded(1);
+  assert.equal(f.draws.includes(f.canvas),false,'Never copy a partially revealed canvas');
+  assert.equal(f.operations[operationCount].src,'/forest.webp','Start with the clean previous target');
+  assert.equal(f.frames.has(previousFrame),false,'The old animation must be settled first');
+  assert.equal(f.frames.size,1);
+  assert.equal(f.image.src,'/mist.webp');
+  f.document.hidden=true; f.document.dispatchEvent(event('visibilitychange'));
+  assert.equal(f.frames.size,0);
+  assert.equal(f.canvas.dataset.running,undefined);
+});
+
+test('both reveal directions keep the incoming photograph aligned and unblurred', async t => {
+  const f=fixture(t);
+  for (const [index, pending, start] of [[2,0,0],[1,1,1000]]) {
+    const operationCount=f.operations.length;
+    f.hover(index); await f.loaded(pending); f.advance(start); f.advance(start+450);
+    const operations=f.operations.slice(operationCount);
+    const incoming=operations.find(operation=>operation.source===f.pending[pending]).canvas;
+    const incomingDraws=operations.filter(operation=>operation.source===incoming);
+    assert.ok(incomingDraws.length>1);
+    assert.ok(incomingDraws.every(operation=>
+      operation.rect.join(',')===[0,0,f.canvas.width,f.canvas.height].join(',')),
+    'The revealed image must fill the mask bounds, including the swept edge');
+    assert.ok(operations.every(operation=>operation.filter==='none'),'The mask alone softens the edge');
+    f.advance(start+899);
+    assert.equal(f.canvas.dataset.running,'true');
+    f.advance(start+900);
+    assert.equal(f.canvas.dataset.running,undefined);
+    assert.equal(f.frames.size,0);
+  }
+});
+
+test('returning to the selected image keeps one reveal and returning to an earlier image uses a clean source', async t => {
+  const f=fixture(t);
+  f.hover(1); await f.loaded(0); f.advance(0); f.advance(300);
+  const frame=[...f.frames.keys()][0];
+  f.hover(1); await Promise.resolve();
+  assert.deepEqual([...f.frames.keys()],[frame]);
+  assert.equal(f.pending.length,1);
+  f.hover(0); await f.loaded(1);
+  assert.equal(f.image.src,'/water.webp');
+  assert.equal(f.controls[0].dataset.active,'true');
+  assert.equal(f.draws.includes(f.canvas),false);
+  assert.equal(f.frames.size,1);
+});
+
+test('a failed load during a reveal leaves its target intact and permits a later retry', async t => {
+  const f=fixture(t);
+  f.hover(1); await f.loaded(0); f.advance(0); f.advance(300);
+  const frame=[...f.frames.keys()][0];
+  f.hover(2); f.pending[1].onerror(); await Promise.resolve();
+  assert.equal(f.image.src,'/forest.webp');
+  assert.deepEqual([...f.frames.keys()],[frame]);
+  f.hover(2); await f.loaded(2);
+  assert.equal(f.image.src,'/mist.webp');
+  assert.equal(f.draws.includes(f.canvas),false);
+});
+
+test('an undecoded previous target settles its old reveal before falling back to the native image', async t => {
+  const f=fixture(t);
+  f.hover(1); await f.loaded(0); f.advance(0); f.advance(300);
+  f.image.complete=false;
+  f.hover(2); await f.loaded(1);
+  assert.equal(f.image.src,'/mist.webp');
+  assert.equal(f.frames.size,0);
+  assert.equal(f.canvas.dataset.running,undefined,'An obsolete canvas must not cover the new target');
+});
+
+test('hover copy movement clears on leave, scroll, and reduced motion', t => {
+  const f=fixture(t);
+  f.controls[0].dispatchEvent(event('pointerenter',{pointerType:'mouse',clientX:240,clientY:160}));
+  assert.ok(f.controls[0].style['--entry-x']);
+  f.window.dispatchEvent(event('scroll'));
+  assert.equal(f.controls[0].style['--entry-x'],undefined);
+  f.controls[0].dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:260,clientY:180}));
+  f.controls[0].dispatchEvent(event('pointerleave'));
+  assert.equal(f.controls[0].style['--entry-x'],undefined);
+  f.instance.setMotion(false);
+  f.controls[0].dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:260,clientY:180}));
+  assert.equal(f.controls[0].style['--entry-x'],undefined);
+});
+
+test('missing Canvas still switches the native preview and preserves navigation', async t => {
+  const f=fixture(t,{canvasAvailable:false});
+  f.hover(1);await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.root.dataset.previewReady,'true');
+  assert.equal(f.frames.size,0);
 });

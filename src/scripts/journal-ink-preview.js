@@ -1,14 +1,18 @@
+import { createJournalInkTransition } from './journal-ink-transition.js';
+
 /** Native article links select the photograph in the adjacent, sticky panel. */
 export function mountJournalPreview(root, { motion = true } = {}) {
   const controls = [...(root?.querySelectorAll('[data-ink-preview-trigger][data-ink-image]') || [])];
   const reveal = root?.querySelector('[data-ink-reveal]');
   const image = root?.querySelector('[data-journal-preview-image]');
+  const canvas = root?.querySelector('[data-journal-ink-transition]');
   if (!controls.length || !reveal || !image) return null;
 
   const desktop = matchMedia('(min-width: 1024px)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const images = new Map(), cleanups = [];
   let enabled = Boolean(motion), destroyed = false, touchInput = false;
-  let selected = controls[0], request = 0, animation;
+  let selected = controls[0], request = 0, transition, attemptedTransition = false, hovered = null;
 
   function listen(element, name, handler, options) {
     element.addEventListener(name, handler, options);
@@ -21,9 +25,23 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     }
   }
   function syncMode() {
-    request++; animation?.cancel();
+    request++; transition?.finish(); resetHover();
     root.dataset.previewReady = String(desktop.matches && root.dataset.previewFailed !== 'true');
     markSelected();
+  }
+  function resetHover() {
+    if (hovered) {
+      hovered.style.removeProperty('--entry-x'); hovered.style.removeProperty('--entry-y');
+      hovered = null;
+    }
+  }
+  function moveCopy(control, event) {
+    if (!enabled || !desktop.matches || !fine.matches || event.pointerType === 'touch') return;
+    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    const row = control.getBoundingClientRect();
+    hovered = control;
+    control.style.setProperty('--entry-x', `${((event.clientX - row.left) / row.width - .5) * 8}px`);
+    control.style.setProperty('--entry-y', `${((event.clientY - row.top) / row.height - .5) * 5}px`);
   }
   function loadImage(url) {
     if (!images.has(url)) {
@@ -44,17 +62,17 @@ export function mountJournalPreview(root, { motion = true } = {}) {
       selected = control; markSelected(); return;
     }
     try {
-      await loadImage(url);
+      const nextImage = await loadImage(url);
       if (destroyed || !desktop.matches || version !== request) return;
+      if (enabled && !document.hidden) {
+        if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
+        transition?.start(image, nextImage, controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1);
+      } else transition?.finish();
       image.src = url;
       selected = control;
       delete root.dataset.previewFailed;
       root.dataset.previewReady = 'true';
       markSelected();
-      animation?.cancel();
-      if (enabled && typeof reveal.animate === 'function') {
-        animation = reveal.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-      }
     } catch {
       images.delete(url); // Keep the previous photograph and allow a later retry.
     }
@@ -62,31 +80,37 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   for (const control of controls) {
     listen(control, 'pointerenter', event => {
       if (event.pointerType === 'touch') return;
-      touchInput = false; show(control);
+      touchInput = false; resetHover(); moveCopy(control, event); show(control);
     });
+    listen(control, 'pointermove', event => moveCopy(control, event), { passive: true });
+    listen(control, 'pointerleave', resetHover);
     listen(control, 'focus', () => {
-      if (!touchInput && control.matches(':focus-visible')) show(control);
+      if (!touchInput && control.matches(':focus-visible')) { resetHover(); show(control); }
     });
   }
   // Single clicks and Enter continue to follow the native article links.
-  listen(root, 'pointerdown', event => { touchInput = event.pointerType === 'touch'; }, { passive: true });
+  listen(root, 'pointerdown', event => { touchInput = event.pointerType === 'touch'; if (touchInput) resetHover(); }, { passive: true });
   listen(document, 'keydown', () => { touchInput = false; });
   listen(desktop, 'change', syncMode);
+  listen(fine, 'change', resetHover);
+  listen(window, 'scroll', resetHover, { passive: true });
+  listen(window, 'resize', () => { resetHover(); transition?.finish(); }, { passive: true });
+  listen(document, 'visibilitychange', () => { if (document.hidden) { resetHover(); transition?.finish(); } });
   listen(image, 'error', () => {
-    request++; animation?.cancel();
+    request++; transition?.finish(); resetHover();
     root.dataset.previewFailed = 'true';
     root.dataset.previewReady = 'false';
     markSelected();
   });
-  listen(window, 'pagehide', event => { if (!event.persisted) destroy(); });
+  listen(window, 'pagehide', event => { if (!event.persisted) destroy(); else { resetHover(); transition?.finish(); } });
 
   function setMotion(value) {
     enabled = Boolean(value);
-    if (!enabled) animation?.cancel();
+    if (!enabled) { resetHover(); transition?.finish(); }
   }
   function destroy() {
     if (destroyed) return;
-    destroyed = true; request++; animation?.cancel();
+    destroyed = true; request++; resetHover(); transition?.destroy();
     cleanups.forEach(cleanup => cleanup()); images.clear();
     for (const control of controls) delete control.dataset.active;
     delete root.dataset.previewReady;

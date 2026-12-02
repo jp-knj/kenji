@@ -8,7 +8,7 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 <section class="journal-section" id="journal" aria-labelledby="journal-heading">
   <div class="page-width journal-layout" data-journal-preview>
     <div class="journal-intro">
-      <h2 id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
+      <h2 id="journal-heading">In the making.</h2>
       <a href="/journal/" class="inline-link">Journal</a>
     </div>
     <div class="journal-collection">
@@ -26,6 +26,7 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
                 {card.description && <p class="journal-entry-description">{card.description}</p>}
                 {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
               </div>
+              <span class="journal-entry-arrow" aria-hidden="true">↘</span>
             </a>
           </li>
         ))}
@@ -35,6 +36,7 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
           <div class="journal-image-reveal" data-ink-reveal>
             {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
+            <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
           </div>
         </div>
       </div>

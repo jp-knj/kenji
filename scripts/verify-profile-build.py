@@ -130,11 +130,12 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
 assert html.count('data-about-material=') == 5
 assert 'data-about-pause' not in html
 assert html.count('data-ink-field') == 2
-assert html.count('data-ink-letter') == 12
+assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
 assert 'data-ink-image' not in hero_html and '<button' not in hero_html
-assert hero_html.count('data-ink-letter') == 12
+assert hero_html.count('class="hero-graphic"') == 1
+assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
 assert [anchor['href'] for anchor in journal_links] == [
     'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
@@ -145,6 +146,8 @@ assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
 assert all('aria-expanded' not in anchor for anchor in journal_links)
 assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
 assert html.count('data-journal-preview-image') == 1
+assert html.count('data-journal-ink-transition') == 1
+assert 'data-journal-cursor' not in html
 assert html.count('data-ink-preview-trigger') == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
