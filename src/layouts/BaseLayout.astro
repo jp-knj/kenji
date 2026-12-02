@@ -28,7 +28,7 @@ const { title, description, bodyClass, styles, heroImage, interactionNotice = fa
   {heroImage && <link rel="preload" href={heroImage} as="image" type="image/webp" fetchpriority="high" />}
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
-  <!-- The opt-in rule follows the shared fallback CSS, still before first paint. -->
+  <!-- Native navigation policy is set before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
 </head>
 <body class={bodyClass}>

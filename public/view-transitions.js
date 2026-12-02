@@ -1,4 +1,4 @@
-/* One native page reveal for every route and history direction.
+/* Native cross-document View Transitions, with a paper turn into Journal articles.
  * Links, history, focus and scroll restoration remain browser-owned.
  * Load as a classic head script after the shared transition stylesheet.
  */
@@ -11,12 +11,12 @@
   const policy = document.createElement('style');
   policy.id = 'page-transition-policy';
   document.head.append(policy);
-  let interactionEnabled = false, enabled = false, operation = null;
+  let interactionEnabled = true, enabled = false, operation = null;
   try {
-    interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') === 'on';
+    interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') !== 'off';
     // Retire the old route-specific title/direction handoff.
     window.sessionStorage.removeItem('kenji-view-transition');
-  } catch { /* Unknown preferences keep navigation still. */ }
+  } catch { /* The OS motion preference also works when storage is unavailable. */ }
 
   function setState(state) {
     root.dataset.vtState = state;
@@ -29,6 +29,7 @@
     root.dataset.vtBrandShared = 'false';
     root.dataset.vtFrom = '';
     root.dataset.vtTo = '';
+    root.dataset.vtAnimation = 'water-page-reveal';
     setState(supported ? 'initial' : 'unsupported');
   }
   function skip(record) {
@@ -43,7 +44,6 @@
       ? '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }'
       : '@view-transition { navigation: none; }';
     root.dataset.vtMotion = enabled ? 'on' : 'off';
-    root.dataset.vtAnimation = 'water-page-reveal';
     if (!enabled && operation) skip(operation);
   }
   function pathname(value) {
@@ -61,6 +61,7 @@
     operation = record;
     root.dataset.vtFrom = phase === 'leaving' ? window.location.pathname : pathname(activation?.from?.url);
     root.dataset.vtTo = phase === 'leaving' ? pathname(activation?.entry?.url) : window.location.pathname;
+    root.dataset.vtAnimation = /^\/journal\/[^/]+\/?$/.test(root.dataset.vtTo) ? 'paper-page-turn' : 'water-page-reveal';
     setState(phase);
     observe(transition.ready, () => {
       if (operation !== record) return;
@@ -88,11 +89,11 @@
   });
   window.addEventListener('pagereveal', event => {
     // Reconcile the preference when an old document returns from BFCache.
-    try { interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') === 'on'; } catch { /* Retain this visit's choice. */ }
+    try { interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') !== 'off'; } catch { /* Retain this visit's choice. */ }
     operation = null;
     syncPolicy();
     if (!event.viewTransition) { reset(); return; }
-    begin(event.viewTransition, 'entering', window.navigation?.activation);
+    begin(event.viewTransition, 'entering', Reflect.get(window, 'navigation')?.activation);
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted && (!operation || operation.phase === 'leaving')) reset();

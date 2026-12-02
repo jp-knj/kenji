@@ -5,19 +5,19 @@ import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(inTheMaking);
 ---
 <section class="journal-section" id="journal" aria-labelledby="journal-heading">
-  <div class="page-width journal-layout">
+  <div class="page-width journal-layout" data-journal-preview>
     <div class="journal-intro">
-      <h2 id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
+      <h2 data-ink-preview-trigger data-ink-image={cards[0].visual.kind === 'image' ? cards[0].visual.image.src : undefined} id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
       <p class="journal-description">まだ、考えている途中。<br />つくることの周辺を、書きとめる。</p>
       <a href="/journal/" class="inline-link">Journal</a>
     </div>
-    <div class="journal-collection" data-journal-preview>
+    <div class="journal-collection">
       <ul class="journal-list" aria-labelledby="journal-heading">
         {cards.map(card => (
           <li class="journal-entry" data-card-id={card.id}>
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
-              data-journal-entry data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
+              data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
               {card.visual.kind === 'image' && <img class="journal-thumbnail" src={card.visual.image.src}
                 width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />}
               <div class="journal-entry-copy">

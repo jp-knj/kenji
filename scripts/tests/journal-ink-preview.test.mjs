@@ -21,13 +21,14 @@ function fixture(t, { motion = true, desktop: wide = true, canvasFails = false }
   };
   const canvas = Object.assign(new Element(), { getContext: () => canvasFails ? null : context });
   const root = Object.assign(new Element(), {
+    getBoundingClientRect: () => ({ left: 40, top: 100, width: 1360, height: 1800 }),
     querySelectorAll: () => controls,
     querySelector: name => name === '[data-ink-reveal]' ? reveal : canvas,
   });
   const document = Object.assign(new EventTarget(), {
     hidden: false, createElement: () => ({ getContext: () => context }),
   });
-  const window = new EventTarget(), desktop = Object.assign(new EventTarget(), { matches: wide });
+  const window = Object.assign(new EventTarget(), { innerWidth: 1440, innerHeight: 1000 }), desktop = Object.assign(new EventTarget(), { matches: wide });
   const globals = {
     document, window, devicePixelRatio: 1, matchMedia: () => desktop,
     Image: class { constructor() { this.naturalWidth = 640; this.naturalHeight = 800; pendingImages.push(this); } },
@@ -93,12 +94,12 @@ test('late images cannot replace newer hover or reopen a dismissed preview', asy
   assert.equal(f.reveal.dataset.visible, 'false');
 });
 
-test('article changes crossfade in 300ms without a perpetual animation', async t => {
+test('each new article blooms again from its own hover position', async t => {
   const f = fixture(t);
   f.controls[0].dispatchEvent(event('focus')); await f.loaded(0); f.settle();
   f.controls[1].dispatchEvent(event('focus')); await f.loaded(1); f.advance();
   assert.ok(f.frames.size > 0);
-  f.advance(9);
+  f.advance(27);
   assert.equal(f.frames.size, 0);
   assert.ok(f.paints.includes(f.pendingImages[1]));
 });
@@ -189,4 +190,57 @@ test('teardown cancels a pending image and restores the non-JavaScript layout', 
   f.instance.destroy(); await f.loaded(0); f.settle();
   assert.equal(f.root.dataset.previewReady, undefined);
   assert.equal(f.reveal.dataset.visible, 'false');
+});
+
+
+test('large preview starts at the pointer even when its box is clamped at the section edge', async t => {
+  const f = fixture(t);
+  f.controls[0].dispatchEvent(event('pointerenter', { pointerType: 'mouse', clientX: 170, clientY: 300 }));
+  await f.loaded(0); f.advance(7);
+  assert.equal(f.reveal.style.width, '760px');
+  assert.equal(f.reveal.style.transform, 'translate3d(12px,0px,0)');
+  const mask = f.masks.at(-1);
+  const nearPointer = mask[(38 * 96 + 15) * 4 + 3];
+  const farFromPointer = mask[(56 * 96 + 75) * 4 + 3];
+  assert.ok(nearPointer > 150, 'The first visible region is at the actual hover position');
+  assert.equal(farFromPointer, 0, 'Distant pixels wait for the ink to spread');
+  f.settle();
+  f.controls[0].dispatchEvent(event('pointermove', { pointerType: 'mouse', clientX: 900, clientY: 700 }));
+  f.settle();
+  assert.notEqual(f.reveal.style.transform, 'translate3d(12px,0px,0)');
+  f.window.dispatchEvent(event('scroll'));
+  assert.equal(f.reveal.dataset.visible, 'false');
+  assert.equal(f.frames.size, 0);
+});
+
+test('reduced motion displays one still large preview without cursor tracking', async t => {
+  const f = fixture(t, { motion: false });
+  f.controls[0].dispatchEvent(event('pointerenter', { pointerType: 'mouse', clientX: 500, clientY: 500 }));
+  await f.loaded(0); f.advance();
+  const position = f.reveal.style.transform;
+  f.controls[0].dispatchEvent(event('pointermove', { pointerType: 'mouse', clientX: 900, clientY: 700 }));
+  assert.equal(f.reveal.style.transform, position);
+  assert.equal(f.frames.size, 0);
+});
+
+test('a new hover hides the old photo while waiting and focus survives scroll restoration', async t => {
+  const f = fixture(t);
+  f.controls[0].dispatchEvent(event('focus')); await f.loaded(0); f.settle();
+  f.controls[1].dispatchEvent(event('focus'));
+  assert.equal(f.reveal.dataset.visible, 'false');
+  f.window.dispatchEvent(event('scroll'));
+  await f.loaded(1); f.settle();
+  assert.equal(f.reveal.dataset.visible, 'true');
+  f.window.dispatchEvent(event('scroll')); f.settle();
+  assert.equal(f.reveal.dataset.visible, 'true');
+});
+
+test('the large photo stays inside the viewport when hovering a lower article', async t => {
+  const f = fixture(t);
+  f.root.getBoundingClientRect = () => ({ left: 40, top: -800, width: 1360, height: 1800 });
+  f.controls[0].dispatchEvent(event('pointerenter', { pointerType: 'mouse', clientX: 900, clientY: 950 }));
+  await f.loaded(0); f.settle();
+  const top = Number(f.reveal.style.transform.match(/,([\d.]+)px,/)[1]) - 800;
+  assert.ok(top >= 16);
+  assert.ok(top + parseFloat(f.reveal.style.height) <= f.window.innerHeight - 15);
 });

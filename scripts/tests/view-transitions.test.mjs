@@ -43,7 +43,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   return {root, document, window, reduced, saved, styles, listeners, event, transition};
 }
 
-test('every route and history direction use the same reveal without title or brand morphs', async () => {
+test('native article navigation turns the page while other routes keep their shared reveal', async () => {
   const routes = [
     ['/', '/journal/', 'push'], ['/journal/', '/', 'push'],
     ['/journal/', '/journal/clouds-and-dots/', 'push'],
@@ -57,7 +57,7 @@ test('every route and history direction use the same reveal without title or bra
     f.window.navigation.activation = {from: {url: `https://kenji.example${from}`, index: 3}, entry: {url: `https://kenji.example${to}`, index: 2}, navigationType};
     f.event('pagereveal', {viewTransition: t.api});
     assert.equal(f.root.dataset.vtState, 'entering');
-    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
+    assert.equal(f.root.dataset.vtAnimation, /^\/journal\/[^/]+\/?$/.test(to) ? 'paper-page-turn' : 'water-page-reveal');
     assert.equal(f.root.dataset.vtDirection, undefined); assert.equal(f.root.dataset.vtShared, '');
     assert.equal(f.root.dataset.vtFrom, from); assert.equal(f.root.dataset.vtTo, to);
     t.ready.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
@@ -67,8 +67,8 @@ test('every route and history direction use the same reveal without title or bra
   }
 });
 
-test('unknown, quiet, reduced-motion, unsupported and blocked-storage visits stay still', () => {
-  for (const options of [{choice: null}, {choice: 'off'}, {choice: 'invalid'}, {reducedMotion: true}, {supported: false}, {storageFails: true}]) {
+test('explicit quiet, reduced-motion and unsupported visits stay still', () => {
+  for (const options of [{choice: 'off'}, {reducedMotion: true}, {supported: false}]) {
     const f = fixture(options), t = f.transition();
     assert.match(f.styles[0].textContent, /navigation: none/);
     f.event('pagereveal', {viewTransition: t.api});
@@ -111,4 +111,26 @@ test('rejected promises, hidden tabs and ordinary navigation all leave a usable 
   f.document.hidden = true; f.event('visibilitychange', {}, f.document); assert.equal(hidden.api.skips, 1);
   f.event('pagereveal', {viewTransition: null}); assert.equal(f.root.dataset.vtState, 'initial');
   assert.equal(f.saved.has('kenji-view-transition'), false);
+});
+
+
+test('first visits and blocked storage enable native transitions without a consent dialog', () => {
+  for (const options of [{choice: null}, {choice: 'invalid'}, {storageFails: true}]) {
+    const f = fixture({...options, path: '/'}), t = f.transition();
+    assert.match(f.styles[0].textContent, /navigation: auto/);
+    f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://kenji.example/journal/clouds-and-dots/'}}});
+    assert.equal(f.root.dataset.vtAnimation, 'paper-page-turn');
+    assert.equal(t.api.skips, 0);
+    assert.equal(f.listeners.includes('click'), false);
+  }
+});
+
+test('external destinations and same-page fragments are never turned into client-side routing', () => {
+  const f = fixture({path: '/'}), t = f.transition();
+  f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://zenn.dev/article'}}});
+  assert.equal(f.root.dataset.vtTo, '');
+  assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
+  f.event('pagereveal', {viewTransition: null});
+  assert.equal(f.root.dataset.vtState, 'initial');
+  assert.equal(f.listeners.includes('click'), false);
 });
