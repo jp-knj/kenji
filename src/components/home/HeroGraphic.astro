@@ -1,0 +1,81 @@
+---
+// Every letter shares a 200 × 220 drawing area, with aligned tops and baselines.
+interface Shape { d: string; color?: string; rule?: 'evenodd' }
+const glyphs: { name: string; shapes: Shape[] }[] = [
+  {
+    name: 'y',
+    shapes: [
+      { d: 'M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 136 157V220H64V157C27 143 0 108 0 64Z' },
+      { d: 'M130 0H200V64C200 108 173 143 136 157H130Z', color: 'navy' },
+      { d: 'M64 154H136V220Z', color: 'orange' },
+    ],
+  },
+  {
+    name: 'o',
+    shapes: [
+      { d: 'M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z', rule: 'evenodd' },
+      { d: 'M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z', color: 'orange' },
+    ],
+  },
+  {
+    name: 'h',
+    shapes: [
+      { d: 'M0 0A68 68 0 0 1 68 68V80H132V0H200V152A68 68 0 0 1 132 220V148H68V220H0Z' },
+      { d: 'M0 0A68 68 0 0 1 68 68H0Z', color: 'ochre' },
+    ],
+  },
+  {
+    name: 'a',
+    shapes: [
+      { d: 'M0 220V100A100 100 0 0 1 200 100V220H132V170H68V220ZM68 110H132V100A32 32 0 0 0 68 100Z', rule: 'evenodd' },
+      { d: 'M100 0A100 100 0 0 1 200 100H132A32 32 0 0 0 100 68Z', color: 'ochre' },
+      { d: 'M68 110H132V170H68Z', color: 'navy' },
+    ],
+  },
+  {
+    name: 'k',
+    shapes: [
+      { d: 'M0 0A68 68 0 0 1 68 68V92A132 128 0 0 1 200 220H0ZM68 152L112 220H68Z', rule: 'evenodd' },
+      { d: 'M68 92A132 92 0 0 1 200 0V92Z', color: 'orange' },
+    ],
+  },
+  {
+    name: 'u',
+    shapes: [
+      { d: 'M0 0H68V120A32 32 0 0 0 132 120V0H200V120A100 100 0 0 1 0 120Z' },
+      { d: 'M100 220A100 100 0 0 0 200 120H132A32 32 0 0 1 100 152Z', color: 'navy' },
+    ],
+  },
+];
+---
+<div class="hero-graphic-field" aria-hidden="true">
+  <svg class="hero-graphic" viewBox="0 0 1260 220" focusable="false">
+    {glyphs.map((glyph, index) => (
+      <g class={`hero-graphic-${glyph.name}`} transform={`translate(${index * 212} 0)`}>
+        {glyph.shapes.map(shape => (
+          <path d={shape.d} class={shape.color} fill-rule={shape.rule} />
+        ))}
+      </g>
+    ))}
+  </svg>
+</div>
+
+<style>
+  .hero-graphic-field {
+    position:absolute;
+    inset:auto clamp(12px,2cqw,28px) 0;
+    z-index:3;
+    transform:translateY(15%);
+    pointer-events:none;
+  }
+  .hero-graphic {
+    display:block;
+    width:100%;
+    height:auto;
+    overflow:visible;
+    fill:var(--paper);
+  }
+  .navy { fill:#091d70; }
+  .orange { fill:#f0522b; }
+  .ochre { fill:#b58b4b; }
+</style>

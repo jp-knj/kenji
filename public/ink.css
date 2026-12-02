@@ -56,8 +56,6 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:24px; }
 .ink-water-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .ink-hero-field[data-ready] .ink-water-source { opacity:0; }
 .ink-hero-field::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:1; background:linear-gradient(180deg,#2f57d830,transparent 48%,#152b6d14); }
-.ink-home #hero-heading { position:absolute; left:clamp(20px,3cqw,36px); bottom:24px; z-index:4; margin:0; padding:0; font:650 clamp(24px,3.2cqw,36px)/1.1 var(--display); letter-spacing:-.035em; white-space:nowrap; color:var(--paper); }
-.ink-home #hero-heading span { color:var(--paper); }
 .ink-hero-note { position:relative; display:flex; flex-direction:column; align-items:flex-start; background:var(--paper); color:var(--ink); padding:30px clamp(24px,3vw,52px) 26px; }
 .ink-home .ink-hero-note .hero-thought { margin:60px 0 0; font:550 clamp(24px,2.65vw,43px)/1.7 var(--sans); letter-spacing:-.045em; }
 .ink-home .ink-hero-note .hero-description { margin:30px 0 36px; font:400 clamp(12px,1.07vw,16px)/2.1 var(--sans); letter-spacing:.035em; }
@@ -389,35 +387,6 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:24px; }
 .ink-home.ink-home #works .fc-diagnostics { background:#b09469; }
 .ink-home.ink-home #works .tool-sources>span { border-color:#3e3d3f70; }
 .ink-home.ink-home #about { border-block:1px solid #f6f3ea; }
-
-/* Decorative letter forms over the liquid field. */
-.ink-type-field { position:absolute; inset:20px 12px 88px; z-index:3; container-type:size; pointer-events:none; }
-.ink-home .ink-letter {
-  position:absolute; left:var(--letter-x); top:var(--letter-y);
-  display:grid; place-items:center; width:max-content; height:auto; min-width:44px; min-height:44px;
-  margin:0; padding:0; border:0; background:transparent; color:var(--paper);
-  font:650 clamp(32px,var(--letter-size),min(320px,48cqh))/1 var(--display);
-  transform:translate(-50%,-50%);
-}
-.ink-letter-glyph {
-  display:block;
-  padding:0;
-  transform:rotate(var(--letter-turn));
-  transform-origin:50% 55%;
-  user-select:none; -webkit-user-select:none;
-  -webkit-text-stroke:.2px var(--paper);
-  -webkit-mask-image:url('/assets/ink-type-erosion.svg');
-  mask-image:url('/assets/ink-type-erosion.svg');
-  -webkit-mask-size:480px 240px;
-  mask-size:480px 240px;
-  -webkit-mask-repeat:repeat;
-  mask-repeat:repeat;
-  mask-mode:alpha;
-}
-@media(max-width:740px) {
-  .ink-type-field { inset:24px 6px 80px; }
-  .ink-home .ink-letter { left:var(--letter-mobile-x); top:var(--letter-mobile-y); }
-}
 
 .ink-home.ink-home .portfolio-frame #about.ink-about {
   --paper:var(--cool-paper);
