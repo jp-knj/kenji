@@ -28,6 +28,18 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:24px; }
   content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.055;
   background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
+/* Keep the frame edges and white gutters above the full-viewport effects. */
+.ink-home::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  z-index:61;
+  width:min(var(--frame-width),var(--frame-max));
+  margin-inline:auto;
+  border-inline:1px solid var(--ink);
+  box-shadow:0 0 0 100vmax #fff;
+  pointer-events:none;
+}
 .ink-home .portfolio-frame { border:0; width:var(--frame-width); max-width:var(--frame-max); margin:0 auto; }
 .ink-home .portfolio-frame .page-width { width:100%; max-width:none; }
 .ink-home .portfolio-frame section[id] { scroll-margin-top:28px; }
