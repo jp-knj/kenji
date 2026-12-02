@@ -3,12 +3,12 @@ import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(inTheMaking);
+const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 ---
 <section class="journal-section" id="journal" aria-labelledby="journal-heading">
   <div class="page-width journal-layout" data-journal-preview>
     <div class="journal-intro">
-      <h2 data-ink-preview-trigger data-ink-image={cards[0].visual.kind === 'image' ? cards[0].visual.image.src : undefined} id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
-      <p class="journal-description">まだ、考えている途中。<br />つくることの周辺を、書きとめる。</p>
+      <h2 id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
       <a href="/journal/" class="inline-link">Journal</a>
     </div>
     <div class="journal-collection">
@@ -31,8 +31,11 @@ const cards = await resolveHomeItems(inTheMaking);
         ))}
       </ul>
       <div class="journal-preview-rail" aria-hidden="true">
-        <div class="journal-image-reveal" data-ink-reveal>
-          <canvas data-ink-reveal-canvas></canvas>
+        <div class="journal-preview-stage">
+          <div class="journal-image-reveal" data-ink-reveal>
+            {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
+              width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
+          </div>
         </div>
       </div>
     </div>

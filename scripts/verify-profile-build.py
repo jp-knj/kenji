@@ -144,8 +144,8 @@ assert [anchor['href'] for anchor in journal_links] == [
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
 assert all('aria-expanded' not in anchor for anchor in journal_links)
 assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
-assert html.count('data-ink-reveal-canvas') == 1
-assert html.count('data-ink-preview-trigger') == 6, 'The heading and all five articles offer a preview'
+assert html.count('data-journal-preview-image') == 1
+assert html.count('data-ink-preview-trigger') == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'

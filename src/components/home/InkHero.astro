@@ -3,19 +3,20 @@ import type { ImageMetadata } from 'astro';
 import { siteIdentity } from '../../data/site';
 interface Props { image: ImageMetadata }
 const { image } = Astro.props;
+// Fixed compositions keep the scattered type consistent across visits.
 const letters = [
-  { letter: 'Y', x: 16, y: 18, turn: -12, lean: 0, size: 23 },
-  { letter: 'o', x: 42, y: 15, turn: 90, lean: 0, size: 21 },
-  { letter: 'h', x: 67, y: 21, turn: -8, lean: 64, size: 25 },
-  { letter: 'a', x: 88, y: 17, turn: 180, lean: 0, size: 17 },
-  { letter: 'k', x: 17, y: 48, turn: 90, lean: 0, size: 23 },
-  { letter: 'u', x: 43, y: 47, turn: -12, lean: 0, size: 24 },
-  { letter: 'Y', x: 69, y: 49, turn: -24, lean: 66, size: 25 },
-  { letter: 'o', x: 88, y: 50, turn: 90, lean: 0, size: 18 },
-  { letter: 'h', x: 16, y: 80, turn: 8, lean: 58, size: 25 },
-  { letter: 'a', x: 43, y: 81, turn: -90, lean: 0, size: 22 },
-  { letter: 'k', x: 67, y: 79, turn: -12, lean: 0, size: 22 },
-  { letter: 'u', x: 88, y: 82, turn: 16, lean: 62, size: 22 },
+  { letter: 'Y', x: 23, y: 36, turn: -28, size: 36, mobileX: 25, mobileY: 28 },
+  { letter: 'o', x: 29, y: 43, turn: 72, size: 12, mobileX: 36, mobileY: 35 },
+  { letter: 'h', x: 58, y: 26, turn: 19, size: 21, mobileX: 68, mobileY: 18 },
+  { letter: 'a', x: 84, y: 27, turn: 154, size: 9, mobileX: 88, mobileY: 32 },
+  { letter: 'k', x: 12, y: 63, turn: 68, size: 15, mobileX: 15, mobileY: 47 },
+  { letter: 'u', x: 54, y: 51, turn: -17, size: 24, mobileX: 57, mobileY: 43 },
+  { letter: 'Y', x: 72, y: 61, turn: 31, size: 34, mobileX: 68, mobileY: 62 },
+  { letter: 'o', x: 82, y: 50, turn: -42, size: 11, mobileX: 81, mobileY: 56 },
+  { letter: 'h', x: 29, y: 70, turn: -38, size: 26, mobileX: 27, mobileY: 71 },
+  { letter: 'a', x: 37, y: 77, turn: -105, size: 14, mobileX: 38, mobileY: 77 },
+  { letter: 'k', x: 46, y: 9, turn: 112, size: 10, mobileX: 18, mobileY: 9 },
+  { letter: 'u', x: 89, y: 71, turn: 172, size: 18, mobileX: 81, mobileY: 82 },
 ];
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".65">
@@ -25,7 +26,7 @@ const letters = [
     <div class="ink-type-field" aria-hidden="true">
       {letters.map(item => (
         <span class="ink-letter" data-ink-letter
-          style={`--letter-x:${item.x}%;--letter-y:${item.y}%;--letter-turn:${item.turn}deg;--letter-lean:${item.lean}deg;--letter-size:${item.size}cqw;`}>
+          style={`--letter-x:${item.x}%;--letter-y:${item.y}%;--letter-turn:${item.turn}deg;--letter-size:${item.size}cqw;--letter-mobile-x:${item.mobileX}%;--letter-mobile-y:${item.mobileY}%;`}>
           <span class="ink-letter-glyph" aria-hidden="true">{item.letter}</span>
         </span>
       ))}
