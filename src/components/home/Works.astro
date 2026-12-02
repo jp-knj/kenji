@@ -8,7 +8,6 @@ const cards = await resolveHomeItems(thingsMade);
 <section class="selected-works page-width" id="works" aria-labelledby="works-heading">
   <div class="collection-heading">
     <h2 id="works-heading">Things made.</h2>
-    <p class="section-aside">試して、つくって、育てていく。<br />ウェブの表現と、そのための道具。</p>
   </div>
   <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" inkImage={water} />
 </section>
@@ -16,10 +15,8 @@ const cards = await resolveHomeItems(thingsMade);
 .selected-works { padding-block:var(--section-space); border-top:1px solid var(--grid-line); }
 .collection-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; margin-bottom:44px; }
 .collection-heading h2 { font-size:clamp(52px,6.2vw,92px); line-height:1.04; letter-spacing:-.055em; }
-.section-aside { padding-bottom:4px; font:13px/2 var(--sans); }
 @media(max-width:767px) {
   .collection-heading { display:block; margin-bottom:30px; }
   .collection-heading h2 { font-size:clamp(42px,10vw,64px); }
-  .section-aside { margin-top:22px; font-size:12px; }
 }
 </style>
