@@ -188,6 +188,9 @@ importers:
       '@astrojs/markdown-satteri':
         specifier: 0.4.10
         version: 0.4.10
+      '@paper-design/shaders':
+        specifier: 0.0.82
+        version: 0.0.82
       astro:
         specifier: 7.4.13
         version: 7.4.13(yaml@2.9.1)
@@ -649,6 +652,9 @@ packages:
 
   '@oxc-project/types@0.159.0':
     resolution: {integrity: sha512-QWjWhxheluOJ82kDHNyps00UvRpQCtI34B5A/SzpgQycUD/79FuvT4I0aQIfE/bdPwKmX4QPftnywFBH6FxJhQ==}
+
+  '@paper-design/shaders@0.0.82':
+    resolution: {integrity: sha512-eCxYQrrCxRVc4KG8sLSQecsq8Ymstbaq/FqZjq/fhOa6UiR1ZZfdMO5IJpHmwL0GYmfzvZVQ4l8ZOLux0uLVdg==}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -2312,6 +2318,8 @@ snapshots:
   '@oxc-project/types@0.156.0': {}
 
   '@oxc-project/types@0.159.0': {}
+
+  '@paper-design/shaders@0.0.82': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true

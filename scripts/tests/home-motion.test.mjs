@@ -169,14 +169,11 @@ test('remembered visits skip the notice and first-time enabling respects reduced
   f.reduced.matches = false; f.reduced.dispatchEvent(new Event('change')); f.assertMotion(true);
 });
 
-test('Journal and article controllers share the same initial notice and remembered quiet choice', async () => {
-  const quiet = await fixture({reading: true, choice: null});
-  assert.ok(quiet.notice); assert.equal(quiet.textMounts, 0);
-  quiet.notice.onChoose(false); assert.deepEqual(quiet.savedChoices, ['off']); assert.equal(quiet.textMounts, 0);
-  const enabled = await fixture({reading: true, choice: null}); enabled.notice.onChoose(true);
-  assert.deepEqual(enabled.savedChoices, ['on']); assert.equal(enabled.textMounts, 1);
-  for (const choice of ['on', 'off']) {
-    const returning = await fixture({reading: true, choice});
-    assert.equal(returning.notice, null); assert.equal(returning.textMounts, choice === 'on' ? 1 : 0);
+test('Journal and article controllers open directly and retain heading-motion preferences', async () => {
+  for (const choice of [null, 'on', 'off']) {
+    const reading = await fixture({reading: true, choice});
+    assert.equal(reading.notice, null, 'Navigation never opens a motion dialog');
+    assert.equal(reading.textMounts, choice === 'on' ? 1 : 0);
+    assert.deepEqual(reading.savedChoices, [], 'The existing preference is not rewritten');
   }
 });

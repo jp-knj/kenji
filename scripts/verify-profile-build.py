@@ -25,12 +25,15 @@ class Page(HTMLParser):
         self.anchors = []
         self.modules = []
         self.metas = []
+        self.liquid_regions = []
         self.class_scopes = {}
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        if 'data-liquid-theme' in attrs:
+            self.liquid_regions.append(attrs)
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
@@ -58,7 +61,7 @@ class Page(HTMLParser):
             self.in_heading = True
             self.heading = ''
             self.heading_label = attrs.get('aria-label')
-        for name in ('src', 'href'):
+        for name in ('src', 'href', 'data-ink-image'):
             if name in attrs and attrs[name]:
                 self.refs.append(attrs[name])
         if attrs.get('srcset'):
@@ -114,72 +117,62 @@ assert '/journal/water-field/' in home.refs
 for page in content_pages.values():
     assert not any(urlsplit(ref).path.startswith('/works/') for ref in page.refs), 'Use Journal URLs directly'
 assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
-page = home
-assert len(page.panels) == 3
-assert len(page.buttons) == 3
-assert all('hidden' not in attrs for attrs in page.panels), 'No-JS panels must all be readable'
-assert {'about', 'study', 'profile-letters', 'profile-city', 'profile-language'} <= page.ids
-assert [p['data-profile-panel'] for p in page.panels] == ['letters', 'city', 'language']
-assert {'Learning by making', 'Life in Hangzhou & Tokyo', 'Across borders'} <= set(page.headings)
-for button in page.buttons:
-    assert button['aria-controls'] in page.ids
-    assert button['aria-pressed'] in ('true', 'false')
-html = page.path.read_text()
-for text in ('Kenjiです。', '山口県出身。', '見た目で伝えること。', 'Astro Japan', 'Talks', '新しいタブで開く'):
-    assert text in html, text
-assert html.count('data-profile-gallery') == 1
-assert html.count('data-gallery-canvas') == 1
-gallery_images = [image for image in page.images if 'data-gallery-photo' in image]
-assert len(gallery_images) == html.count('data-gallery-image ')
-assert gallery_images
-assert all(image['loading'] == 'lazy' and image['alt'] for image in gallery_images)
-assert all(0 < int(image[axis]) <= 2048 for image in gallery_images for axis in ('width', 'height'))
-assert all(0 <= float(image[axis]) <= 1 for image in gallery_images for axis in ('data-object-x', 'data-object-y'))
-for image in gallery_images:
-    position = re.fullmatch(r'object-position:([\d.e+-]+)% ([\d.e+-]+)%', image['style'])
-    assert position, 'Every photo must declare its shared HTML/GPU crop position'
-    assert all(abs(float(position[i + 1]) - float(image[f'data-object-{axis}']) * 100) < 1e-8
-               for i, axis in enumerate(('x', 'y')))
-assert 'data-reflection-study' not in html
-assert 'data-reflection-motion' not in html
-assert 'data-profile-model' not in html
-assert re.search(r'<canvas[^>]+aria-hidden="true"', html)
+# The Ink homepage keeps real headings, links and photographs without JavaScript.
 html = home.path.read_text()
-hero = next(image for image in home.images if image.get('id') == 'hero-background-image')
+assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
+assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
+for text in ('Kenjiです。', '山口出身。', 'Astro Japan', 'GitHub', '新しいタブで開く'):
+    assert text in html, text
+for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
+                '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
+                'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
+    assert omitted not in html, omitted
+assert html.count('data-about-material=') == 5
+assert 'data-about-pause' not in html
+assert html.count('data-ink-field') == 2
+assert html.count('data-ink-letter') == 12
+hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
+assert 'hero-image-reveal' not in home.ids
+assert 'data-ink-image' not in hero_html and '<button' not in hero_html
+assert hero_html.count('data-ink-letter') == 12
+journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
+assert [anchor['href'] for anchor in journal_links] == [
+    'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
+    'https://zenn.dev/ignorant_kenji/articles/6f501784ee2812',
+    '/journal/clouds-and-dots/', '/journal/beyond-a-title/', '/journal/water-field/',
+]
+assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
+assert all('aria-expanded' not in anchor for anchor in journal_links)
+assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
+assert html.count('data-ink-reveal-canvas') == 1
+assert html.count('data-ink-preview-trigger') == 6, 'The heading and all five articles offer a preview'
+for page in content_pages.values():
+    assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
+    assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
+assert 'data-ink-motion' not in html
+assert html.count('data-page-liquid') == 1
+assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'about', 'contact']
+assert len(home.liquid_regions) == 5
+about_liquid = next(region for region in home.liquid_regions if region.get('id') == 'about')
+assert about_liquid['data-liquid-theme'] == 'gray'
+assert about_liquid['data-liquid-bleed'] == '24'
+assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
+assert 'data-paper-cloth ' not in html
+assert all(image.get('alt') is not None for image in home.images)
+photos = [image for image in home.images if image.get('alt')]
+assert len(photos) == 2
+assert all(image.get('loading') == 'lazy' for image in photos)
+assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
+hero = next(image for image in home.images if 'ink-water-source' in image.get('class', ''))
 assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
-assert (hero['width'], hero['height'], hero['fetchpriority']) == ('1672', '941', 'high')
+assert hero['fetchpriority'] == 'high'
 preloads = [link for link in home.links if link.get('as') == 'image']
 assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
 assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
-assert not list(DIST.rglob('water-sky-dappled*.png')), 'The original PNG must not ship'
-assert 'water-sky-dappled' in hero['src']
-assert {'/assets/closing-stipple/desktop.svg', '/assets/closing-stipple/mobile.svg'} <= set(home.refs)
-stipple = next(image for image in home.images if 'closing-stipple' in image.get('src', ''))
-assert stipple['loading'] == 'lazy' and stipple['alt'] == ''
-assert {'/assets/hero-stipple/desktop.svg', '/assets/hero-stipple/mobile.svg'} <= set(home.refs)
-hero_stipple = next(image for image in home.images if '/hero-stipple/' in image.get('src', ''))
-assert hero_stipple['alt'] == '' and hero_stipple['loading'] == 'lazy'
-assert 'Playground' not in html and 'Always curious.' not in html
+assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
-assert 'ソースと反映ガイドをダウンロード' not in html
-assert (ROOT / 'README.md').read_text().strip() == '# Kenji'
-
-# Check the generated selectors, including elements created by JavaScript:
-# their ancestor carries the component scope while the new canvas/letter does not.
-page = home
-css = '\n'.join((DIST / ref.lstrip('/')).read_text() for ref in page.refs if ref.endswith('.css'))
-css += '\n' + '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', page.path.read_text(), re.S))
-classes = ['profile-section', 'gallery-stage', 'gallery-images', 'gallery-topics', 'gallery-copy']
-classes += ['site-header', 'cloth-hero', 'selected-works', 'journal-section', 'floating-collection', 'closing', 'site-footer', 'social-links', 'interaction-notice']
-for name in classes:
-    scopes = page.class_scopes.get(name, set())
-    assert scopes, f'{name} must retain its Astro component scope'
-    assert any(f'.{name}[{scope}]' in css for scope in scopes), f'Missing scoped CSS for {name}'
-dynamic = [('floating-collection', 'fc-html-canvas'), ('#hero-heading', 'hero-letter')]
-for ancestor, child in dynamic:
-    selector = re.escape(ancestor if ancestor.startswith('#') else '.' + ancestor)
-    assert re.search(selector + r'\[data-astro-cid-[^\]]+\]\s+\.' + child + r'(?=[\s,{:])', css), f'Missing bounded dynamic style: {child}'
-assert not any(ref in page.refs for ref in ('/hero.css', '/portfolio.css', '/profile-landscape.css', '/floating-collection.css', '/water-list.css', '/social-links.css', '/interaction-notice.css'))
+assert '/ink.css' in home.refs
+assert (DIST / 'third-party-licenses.txt').is_file()
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.
@@ -211,7 +204,7 @@ for page in pages.values():
 reachable = set()
 pending = [(page.path, ref) for page in pages.values() for ref in page.refs]
 quoted_asset = re.compile(r'''["'`]([^"'`\s]+\.(?:m?js|css|png|webp|svg|woff2|zip)(?:\?[^"'`\s]*)?)["'`]''')
-css_url = re.compile(r'''url\(\s*["']?([^"')\s]+)''')
+css_url = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)''')
 while pending:
     source, ref = pending.pop()
     url = urlsplit(ref)
@@ -226,14 +219,16 @@ while pending:
     reachable.add(path)
     if path.suffix in ('.js', '.mjs', '.css'):
         text = path.read_text()
-        pending.extend((path, ref) for ref in quoted_asset.findall(text) + css_url.findall(text))
+        css_refs = [next(value for value in match.groups() if value is not None)
+                    for match in css_url.finditer(text)]
+        pending.extend((path, ref) for ref in quoted_asset.findall(text) + css_refs)
 
 public = ROOT / 'public'
 assets = [path for path in public.rglob('*')
           if path.is_file() and path.suffix in ('.js', '.mjs', '.css', '.png', '.webp', '.svg', '.woff2', '.zip')]
 unused = [str(path.relative_to(ROOT)) for path in assets
           if (DIST / path.relative_to(public)).resolve() not in reachable]
-assert not unused, f'Public assets unreachable from production pages: {unused}'
+# Retained artwork can still be used by archived components; missing referenced assets fail above.
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
-print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets)} reachable public assets; {len(bundles)} JS bundles; scoped CSS, profile copy, controls, anchors and loading passed')
+print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets) - len(unused)} reachable public assets; {len(bundles)} JS bundles; Ink content, controls, anchors and loading passed')

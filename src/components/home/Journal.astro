@@ -1,145 +1,40 @@
 ---
-import FloatingCollection from '../FloatingCollection.astro';
-import JournalBackdrop from './JournalBackdrop.astro';
-import JournalLeaves from './JournalLeaves.astro';
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
+import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(inTheMaking);
 ---
-<section class="journal-section" id="journal" aria-labelledby="journal-heading" data-journal-water-section>
-  <JournalBackdrop />
-  <canvas class="journal-water" data-journal-water aria-hidden="true"></canvas>
-  <div class="page-width journal-layout">
+<section class="journal-section" id="journal" aria-labelledby="journal-heading">
+  <div class="page-width journal-layout" data-journal-preview>
     <div class="journal-intro">
-      <h2 id="journal-heading">In the<br />making.</h2>
-      <a href="/journal/" class="inline-link">Journal <span aria-hidden="true">↗</span></a>
-      <JournalLeaves />
+      <h2 data-ink-preview-trigger data-ink-image={cards[0].visual.kind === 'image' ? cards[0].visual.image.src : undefined} id="journal-heading" aria-label="In the making."><span class="journal-heading-line" aria-hidden="true"><span class="journal-glyph journal-glyph-i">I</span>n <span class="journal-glyph journal-glyph-t">t</span>he <span class="journal-glyph journal-glyph-m">m</span>aking.</span></h2>
+      <p class="journal-description">まだ、考えている途中。<br />つくることの周辺を、書きとめる。</p>
+      <a href="/journal/" class="inline-link">Journal</a>
     </div>
-    <FloatingCollection cards={cards} kind="writing" presentation="list" labelledBy="journal-heading" />
+    <div class="journal-collection">
+      <ul class="journal-list" aria-labelledby="journal-heading">
+        {cards.map(card => (
+          <li class="journal-entry" data-card-id={card.id}>
+            <a class="journal-entry-link" href={card.href}
+              target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
+              data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
+              {card.visual.kind === 'image' && <img class="journal-thumbnail" src={card.visual.image.src}
+                width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />}
+              <div class="journal-entry-copy">
+                <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
+                <h3 data-vt-key={!card.external ? card.href : undefined}>{card.title}</h3>
+                {card.description && <p class="journal-entry-description">{card.description}</p>}
+                {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="journal-preview-rail" aria-hidden="true">
+        <div class="journal-image-reveal" data-ink-reveal>
+          <canvas data-ink-reveal-canvas></canvas>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
-
-<style>
-.inline-link {
-  font-size:14px;
-  line-height:1.7;
-  display:inline-flex;
-  align-items:center;
-  gap:22px;
-  width:fit-content;
-  border-bottom:1px solid #5b819754;
-  padding-block:7px;
-}
-.inline-link:hover {
-  border-color:var(--blue);
-}
-.inline-link>span {
-  font-size:20px;
-}
-.journal-intro h2 {
-  font-size:clamp(48px,5vw,72px);
-  line-height:1.05;
-  letter-spacing:-.05em;
-}
-.journal-section {
-  padding-block:var(--section-space-top) var(--section-space);
-  background:linear-gradient(#edf4f8, #f1f4f7 24%, #edf1f5 76%, var(--mist));
-}
-.journal-layout {
-  display:grid;
-  grid-template-columns:.85fr 1.6fr;
-  gap:12%;
-  padding-top:0;
-}
-.journal-intro>.inline-link {
-  margin-top:22px;
-}
-@media(max-width:900px) {
-  .journal-layout {
-    gap:8%;
-    grid-template-columns:.85fr 1.4fr;
-  }
-}
-@media(max-width:680px) {
-  .journal-intro h2 {
-    font-size:clamp(40px,12vw,56px);
-  }
-  .inline-link {
-    font-size:13px;
-    gap:18px;
-  }
-  .journal-section {
-    padding-block:var(--section-space-top) var(--section-space);
-  }
-  .journal-layout {
-    grid-template-columns:1fr;
-    gap:28px;
-    padding-top:0;
-  }
-  .journal-intro {
-    display:flex;
-    justify-content:space-between;
-    align-items:baseline;
-    gap:24px;
-    flex-wrap:wrap;
-  }
-  .journal-intro>.inline-link {
-    font-size:13px;
-    gap:12px;
-    margin-top:0;
-  }
-}
-.journal-section {
-  position: relative;
-  isolation: isolate;
-}
-.journal-water {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 87%, transparent);
-}
-.journal-section .journal-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 36fr) minmax(0, 58fr);
-  column-gap: 6%;
-  align-items: start;
-}
-.journal-layout > .journal-intro {
-  display: block;
-  min-width: 0;
-}
-.journal-layout .journal-intro h2 {
-  font-size: clamp(48px, 5vw, 72px);
-  line-height: 1.05;
-  letter-spacing: -.05em;
-}
-.journal-layout .journal-intro > .inline-link {
-  margin-top: 28px;
-}
-@media (max-width: 767px) {
-  .journal-section .journal-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-  .journal-layout > .journal-intro {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-  .journal-layout .journal-intro h2 {
-    font-size: clamp(44px, 12vw, 56px);
-  }
-  .journal-layout .journal-intro > .inline-link {
-    margin: 0;
-    font-size: 13px;
-    gap: 12px;
-  }
-}
-</style>

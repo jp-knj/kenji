@@ -1,15 +1,7 @@
-@font-face {
-  font-family:'Syne';
-  src:url('/assets/fonts/syne-variable.woff2') format('woff2');
-  font-style:normal;
-  font-weight:400 800;
-  font-display:swap;
-}
 :root {
-  --display:'Syne','Noto Sans JP',sans-serif;
   --display-weight:500;
   --hero-weight:600;
-  --hero-tracking:-.065em;
+  --hero-tracking:-.04em;
   --hero-size:clamp(138px,19vw,270px);
   --hero-size-mobile:clamp(92px,27vw,164px);
 }

@@ -1,14 +1,16 @@
 ---
 import type { HomeCard } from '../lib/home';
 import { dateLabel } from '../lib/content';
+import type { ImageMetadata } from 'astro';
 
 interface Props {
   cards: HomeCard[];
   kind: 'works' | 'writing';
   presentation?: 'cards' | 'list';
   labelledBy: string;
+  inkImage?: ImageMetadata;
 }
-const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
+const { cards, kind, presentation = 'cards', labelledBy, inkImage } = Astro.props;
 ---
 <div class:list={['floating-collection', `floating-collection--${kind}`]} data-floating-collection data-collection-kind={kind} data-collection-presentation={presentation}>
   <canvas class="fc-water" data-collection-water aria-hidden="true"></canvas>
@@ -18,9 +20,10 @@ const { cards, kind, presentation = 'cards', labelledBy } = Astro.props;
       {cards.map(card => (
         <li class="fc-card" data-floating-card data-card-id={card.id}>
           <a class="fc-card-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
-            <div class:list={['fc-image', card.visual.kind === 'diagnostics' && 'fc-diagnostics']} aria-hidden="true">
+            <div class:list={['fc-image', card.visual.kind === 'diagnostics' && 'fc-diagnostics']} data-ink-field={inkImage && card.visual.kind === 'image' ? '' : undefined} data-ink-variant={inkImage && card.visual.kind === 'image' ? 'art' : undefined} aria-hidden="true">
               {card.visual.kind === 'image' ? <>
-                <img src={card.visual.image.src} alt="" width={card.visual.image.width} height={card.visual.image.height} loading="lazy" decoding="async" />
+                <img src={inkImage?.src ?? card.visual.image.src} alt="" width={inkImage?.width ?? card.visual.image.width} height={inkImage?.height ?? card.visual.image.height} loading="lazy" decoding="async" />
+                {inkImage && <canvas class="ink-water-canvas" data-ink-water aria-hidden="true"></canvas>}
                 {kind === 'works' && <span class="visual-name">Water<br />Field<span>.</span></span>}
               </> : <div class="tool-map">
                 <div class="tool-sources"><span>.astro</span><span>.md</span><span>.mdx</span></div>

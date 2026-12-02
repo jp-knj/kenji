@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Header from '../components/Header.astro';
+import { siteIdentity } from '../data/site';
 interface Props {
   title: string;
   description: string;
@@ -11,11 +12,10 @@ interface Props {
 const { title, description, active, pageClass, headerPlacement = 'sticky' } = Astro.props;
 ---
 <BaseLayout
-  title={`${title} — Kenji`}
+  title={`${title} — ${siteIdentity.name}`}
   description={description}
   bodyClass={`reading-page ${pageClass}`}
   styles={['/styles.css', '/subpages.css', '/display-fonts.css']}
-  interactionNotice
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
   <Header placement={headerPlacement} active={active} />

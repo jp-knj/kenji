@@ -1,0 +1,40 @@
+---
+import type { ImageMetadata } from 'astro';
+import { siteIdentity } from '../../data/site';
+interface Props { image: ImageMetadata }
+const { image } = Astro.props;
+const letters = [
+  { letter: 'Y', x: 16, y: 18, turn: -12, lean: 0, size: 23 },
+  { letter: 'o', x: 42, y: 15, turn: 90, lean: 0, size: 21 },
+  { letter: 'h', x: 67, y: 21, turn: -8, lean: 64, size: 25 },
+  { letter: 'a', x: 88, y: 17, turn: 180, lean: 0, size: 17 },
+  { letter: 'k', x: 17, y: 48, turn: 90, lean: 0, size: 23 },
+  { letter: 'u', x: 43, y: 47, turn: -12, lean: 0, size: 24 },
+  { letter: 'Y', x: 69, y: 49, turn: -24, lean: 66, size: 25 },
+  { letter: 'o', x: 88, y: 50, turn: 90, lean: 0, size: 18 },
+  { letter: 'h', x: 16, y: 80, turn: 8, lean: 58, size: 25 },
+  { letter: 'a', x: 43, y: 81, turn: -90, lean: 0, size: 22 },
+  { letter: 'k', x: 67, y: 79, turn: -12, lean: 0, size: 22 },
+  { letter: 'u', x: 88, y: 82, turn: 16, lean: 62, size: 22 },
+];
+---
+<section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".65">
+  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-liquid-theme="blue-brown" data-liquid-strength="1">
+    <img class="ink-water-source" src={image.src} alt="" width={image.width} height={image.height} fetchpriority="high" decoding="async" aria-hidden="true" />
+    <canvas class="ink-water-canvas" data-ink-water aria-hidden="true"></canvas>
+    <div class="ink-type-field" aria-hidden="true">
+      {letters.map(item => (
+        <span class="ink-letter" data-ink-letter
+          style={`--letter-x:${item.x}%;--letter-y:${item.y}%;--letter-turn:${item.turn}deg;--letter-lean:${item.lean}deg;--letter-size:${item.size}cqw;`}>
+          <span class="ink-letter-glyph" aria-hidden="true">{item.letter}</span>
+        </span>
+      ))}
+    </div>
+    <h1 id="hero-heading">{siteIdentity.name}<span>.</span></h1>
+  </div>
+  <div class="ink-hero-note" data-liquid-theme="paper" data-liquid-strength=".65">
+    <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
+    <p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p>
+    <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
+  </div>
+</section>
