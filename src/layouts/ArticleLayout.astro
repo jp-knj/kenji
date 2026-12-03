@@ -8,7 +8,7 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const { title, description, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
 ---
-<ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'} headerPlacement="static">
+<ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'}>
   <main class="reading-shell" id="main">
     <div class="article-topline">
       <a class="back-link" href="/journal/"><span aria-hidden="true">←</span>すべての記事</a>

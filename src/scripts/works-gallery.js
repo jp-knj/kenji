@@ -1,14 +1,11 @@
-/** Progressive reveals and a small pointer response; links keep native navigation. */
+/** One-time viewport reveals; artwork stays still and links keep native navigation. */
 export function mountWorksGallery(root, { motion = true } = {}) {
   const items = [...(root?.querySelectorAll('[data-work-item]') || [])];
   if (!root || !items.length) return null;
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const cleanups = [];
   let enabled = Boolean(motion), destroyed = false, observer;
-  let frame = 0, pending = null, activeLink = null;
-  const canMove = () => enabled && !reduced.matches && fine.matches && !document.hidden;
 
   function listen(element, name, handler, options) {
     element.addEventListener(name, handler, options);
@@ -50,39 +47,7 @@ export function mountWorksGallery(root, { motion = true } = {}) {
       revealAll();
     }
   }
-  function resetPointer() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    pending = null;
-    if (activeLink) {
-      for (const property of ['--work-x', '--work-y', '--work-rotate']) activeLink.style.removeProperty(property);
-      activeLink = null;
-    }
-  }
-  function paintPointer() {
-    frame = 0;
-    if (!pending || destroyed || !canMove()) { resetPointer(); return; }
-    const { link, x, y } = pending;
-    pending = null;
-    const visual = link.querySelector('[data-work-visual]') || link;
-    const bounds = visual.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) { resetPointer(); return; }
-    const px = Math.max(-.5, Math.min(.5, (x - bounds.left) / bounds.width - .5));
-    const py = Math.max(-.5, Math.min(.5, (y - bounds.top) / bounds.height - .5));
-    link.style.setProperty('--work-x', `${(px * 16).toFixed(2)}px`);
-    link.style.setProperty('--work-y', `${(py * 16).toFixed(2)}px`);
-    link.style.setProperty('--work-rotate', `${(px * 3).toFixed(2)}deg`);
-  }
-  function move(link, event) {
-    if (event.pointerType === 'touch' || !canMove()) return;
-    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
-    if (activeLink !== link) resetPointer();
-    activeLink = link;
-    pending = { link, x: event.clientX, y: event.clientY };
-    if (!frame) frame = requestAnimationFrame(paintPointer);
-  }
   function syncMotion() {
-    resetPointer();
     if (!enabled || reduced.matches) revealAll();
     // Reveals are one-shot: turning motion back on never hides content again.
   }
@@ -94,29 +59,14 @@ export function mountWorksGallery(root, { motion = true } = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
-    resetPointer();
     revealAll();
     cleanups.forEach(cleanup => cleanup());
   }
 
-  for (const item of items) {
-    listen(item, 'focusin', () => { reveal(item); resetPointer(); });
-    for (const link of item.querySelectorAll('[data-work-link]')) {
-      listen(link, 'pointerenter', event => move(link, event));
-      listen(link, 'pointermove', event => move(link, event), { passive: true });
-      listen(link, 'pointerleave', resetPointer);
-      listen(link, 'pointercancel', resetPointer);
-      listen(link, 'blur', resetPointer);
-      listen(link, 'pointerdown', event => { if (event.pointerType === 'touch') resetPointer(); }, { passive: true });
-    }
-  }
+  for (const item of items) listen(item, 'focusin', () => reveal(item));
   listen(reduced, 'change', syncMotion);
-  listen(fine, 'change', resetPointer);
-  listen(window, 'blur', resetPointer);
-  listen(window, 'scroll', resetPointer, { passive: true });
-  listen(window, 'resize', () => { resetPointer(); revealVisible(); }, { passive: true });
-  listen(document, 'visibilitychange', () => { if (document.hidden) resetPointer(); });
-  listen(window, 'pagehide', event => { if (event.persisted) resetPointer(); else destroy(); });
+  listen(window, 'resize', revealVisible, { passive: true });
+  listen(window, 'pagehide', event => { if (!event.persisted) destroy(); });
   listen(window, 'pageshow', event => { if (event.persisted) { syncMotion(); revealVisible(); } });
   prepareReveals();
   return { destroy, setMotion };

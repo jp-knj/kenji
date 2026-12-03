@@ -76,26 +76,17 @@ test('viewport entry reveals once and keyboard focus reveals an off-screen link 
   assert.equal(f.items[1].dataset.workVisible, 'true', 'leaving the viewport does not replay the reveal');
 });
 
-test('pointer moves coalesce into one bounded update and leaving cancels pending work', t => {
+test('hovering and moving a pointer keep artwork still without scheduling frames', t => {
   const f = fixture(t);
+  f.links[0].dispatchEvent(event('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0 }));
   f.move(0, { clientX: 0 });
-  f.move(); f.move();
-  assert.equal(f.frames.size, 1);
-  f.advance();
-  const x = parseFloat(f.links[0].properties.get('--work-x'));
-  const rotation = parseFloat(f.links[0].properties.get('--work-rotate'));
-  assert.ok(x > 0 && x <= 8, 'uses the latest pointer position with a small translation');
-  assert.ok(rotation > 0 && rotation <= 1.5);
-  assert.equal(f.frames.size, 0, 'no idle animation loop');
-  f.move();
-  f.links[0].dispatchEvent(event('pointerleave'));
+  f.move(); f.move(1);
   assert.equal(f.frames.size, 0);
-  assert.equal(f.links[0].properties.size, 0);
   f.advance();
-  assert.equal(f.links[0].properties.size, 0, 'a cancelled frame cannot reapply the movement');
+  assert.ok(f.links.every(link => link.properties.size === 0));
 });
 
-test('reduced motion immediately clears movement and reveals content without later replay', t => {
+test('reduced motion immediately reveals content without later replay', t => {
   const f = fixture(t);
   f.move(); f.advance(); f.move();
   f.reduced.matches = true;
@@ -148,7 +139,7 @@ test('BFCache restores interactions while an ordinary page exit disposes observe
   f.window.dispatchEvent(event('pageshow', { persisted: true }));
   assert.equal(f.items[1].dataset.workVisible, 'true', 'restored scroll position is visible immediately');
   f.move();
-  assert.equal(f.frames.size, 1, 'pointer response survives BFCache');
+  assert.equal(f.frames.size, 0, 'artwork remains still after BFCache restoration');
   f.window.dispatchEvent(event('pagehide', { persisted: false }));
   assert.equal(f.frames.size, 0);
   assert.equal(f.observers[0].observed.size, 0);

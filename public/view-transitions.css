@@ -56,6 +56,12 @@
   from { transform:translateX(1.8%) scale(.985); filter:brightness(.94); }
   to { transform:translateX(0) scale(1); filter:brightness(1); }
 }
+/* Keep the shared fixed header stationary while page content changes. */
+::view-transition-group(site-header) { z-index:3; animation:none; }
+::view-transition-image-pair(site-header) { isolation:isolate; }
+::view-transition-old(site-header) { display:none; }
+::view-transition-new(site-header) { animation:none; opacity:1; mix-blend-mode:normal; }
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   ::view-transition-group(*),

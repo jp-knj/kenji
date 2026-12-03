@@ -7,9 +7,8 @@ interface Props {
   description: string;
   active: 'journal';
   pageClass: string;
-  headerPlacement?: 'sticky' | 'static';
 }
-const { title, description, active, pageClass, headerPlacement = 'sticky' } = Astro.props;
+const { title, description, active, pageClass } = Astro.props;
 ---
 <BaseLayout
   title={`${title} — ${siteIdentity.name}`}
@@ -18,7 +17,7 @@ const { title, description, active, pageClass, headerPlacement = 'sticky' } = As
   styles={['/styles.css', '/subpages.css', '/display-fonts.css']}
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
-  <Header placement={headerPlacement} active={active} />
+  <Header active={active} />
   <slot />
   <footer class="reading-footer reading-shell"><span>© 2026 Kenji · STILL EXPLORING</span><nav aria-label="フッターナビゲーション"><a href="/">Home</a><a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://zenn.dev/ignorant_kenji" target="_blank" rel="noopener noreferrer">Zenn ↗</a><a href="/feed.xml" data-astro-prefetch="false">RSS</a></nav></footer>
   <script>

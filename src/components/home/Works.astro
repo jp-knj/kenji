@@ -8,7 +8,6 @@ const cards = await resolveHomeItems(thingsMade);
 <section class="selected-works works-gallery page-width" id="works" aria-labelledby="works-heading" data-works-gallery>
   <header class="works-heading">
     <h2 id="works-heading">Things made.</h2>
-    <span class="works-heading-mark" aria-hidden="true"><i></i><i></i><i></i></span>
   </header>
   <ul class="works-grid" aria-labelledby="works-heading">
     {cards.map(card => {
@@ -25,7 +24,6 @@ const cards = await resolveHomeItems(thingsMade);
           </div>
           <div class="work-caption">
             {card.description && <p>{card.description}</p>}
-            <span class="work-caption-mark" aria-hidden="true"></span>
           </div>
           {card.external && <span class="visually-hidden">（新しいタブで開く）</span>}
         </a>
