@@ -26,12 +26,18 @@ class Page(HTMLParser):
         self.modules = []
         self.metas = []
         self.liquid_regions = []
+        self.work_items = []
+        self.work_visuals = []
         self.class_scopes = {}
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        if 'data-work-item' in attrs:
+            self.work_items.append(attrs)
+        if 'data-work-visual' in attrs:
+            self.work_visuals.append(attrs)
         if 'data-liquid-theme' in attrs:
             self.liquid_regions.append(attrs)
         if tag == 'meta':
@@ -129,7 +135,12 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
     assert omitted not in html, omitted
 assert html.count('data-about-material=') == 5
 assert 'data-about-pause' not in html
-assert html.count('data-ink-field') == 2
+assert html.count('data-ink-field') == 1
+work_links = [anchor for anchor in home.anchors if 'data-work-link' in anchor]
+assert [anchor['href'] for anchor in work_links] == ['/journal/water-field/', 'https://github.com/jp-knj/astro-diagnostics']
+assert work_links[1].get('target') == '_blank' and work_links[1].get('rel') == 'noopener noreferrer'
+assert len(home.work_items) == 2 and len(home.work_visuals) == 2
+assert '/works-gallery.css' in home.refs
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
@@ -235,3 +246,4 @@ unused = [str(path.relative_to(ROOT)) for path in assets
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
 print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets) - len(unused)} reachable public assets; {len(bundles)} JS bundles; Ink content, controls, anchors and loading passed')
+

@@ -1,24 +1,35 @@
 ---
-import InkMotif from './InkMotif.astro';
-import FloatingCollection from '../FloatingCollection.astro';
+import WorkArtwork from './WorkArtwork.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
-import water from '../../assets/profile/gallery-water.webp';
+import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(thingsMade);
 ---
-<section class="selected-works page-width" id="works" aria-labelledby="works-heading">
-  <div class="collection-heading">
+<section class="selected-works works-gallery page-width" id="works" aria-labelledby="works-heading" data-works-gallery>
+  <header class="works-heading">
     <h2 id="works-heading">Things made.</h2>
-    <InkMotif class="section-motif" />
-  </div>
-  <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" inkImage={water} />
+    <span class="works-heading-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+  </header>
+  <ul class="works-grid" aria-labelledby="works-heading">
+    {cards.map(card => {
+      const diagnostics = card.visual.kind === 'diagnostics';
+      return <li class:list={['work-item', diagnostics ? 'work-item--diagnostics' : 'work-item--water']} data-work-item data-card-id={card.id}>
+        <a class="work-link" data-work-link href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
+          <div class="work-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</div>
+          <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
+            {diagnostics ? <>astro-<br />diagnostics</> : <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>}
+          </h3>
+          <div class="work-visual" data-work-visual aria-hidden="true">
+            <WorkArtwork variant={diagnostics ? 'diagnostics' : 'water'} />
+            <span class="work-open">{card.external ? 'View on GitHub' : 'View project'}</span>
+          </div>
+          <div class="work-caption">
+            {card.description && <p>{card.description}</p>}
+            <span class="work-caption-mark" aria-hidden="true"></span>
+          </div>
+          {card.external && <span class="visually-hidden">（新しいタブで開く）</span>}
+        </a>
+      </li>;
+    })}
+  </ul>
 </section>
-<style>
-.selected-works { padding-block:var(--section-space); border-top:1px solid var(--grid-line); }
-.collection-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; margin-bottom:44px; }
-.collection-heading h2 { font-size:clamp(52px,6.2vw,92px); line-height:1.04; letter-spacing:-.055em; }
-@media(max-width:767px) {
-  .collection-heading { display:block; margin-bottom:30px; }
-  .collection-heading h2 { font-size:clamp(42px,10vw,64px); }
-}
-</style>

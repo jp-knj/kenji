@@ -32,24 +32,6 @@
 .ink-header a:not(.ink-brand) { text-decoration-color:var(--ochre); text-decoration-thickness:2px; }
 .ink-home .ink-header a:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--ochre); text-underline-offset:6px; }
 
-/* A folded corner changes orientation; the work cards stay in place. */
-.ink-home.ink-home #works .fc-card-copy { position:relative; border-top:4px solid var(--orange); }
-.ink-home.ink-home #works .fc-card:nth-child(2) .fc-card-copy { border-color:var(--navy); }
-.ink-home.ink-home #works .fc-card-copy::after {
-  content:''; position:absolute; width:24px; height:24px; right:0; bottom:0;
-  border-radius:100% 0 0 0; background:var(--ochre); pointer-events:none;
-  transform-origin:bottom right;
-  transition:width var(--motion-settle) var(--motion-ease),height var(--motion-settle) var(--motion-ease),background var(--motion-quick);
-}
-.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) .fc-card-copy::after { width:44px; height:44px; background:var(--orange); }
-.ink-home.ink-home #works .fc-card-link { transition:background var(--motion-quick); }
-.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) { background:var(--paper); }
-.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) h3 { color:var(--blue); text-decoration:underline; text-decoration-color:var(--orange); text-underline-offset:.18em; text-decoration-thickness:2px; }
-.ink-home.ink-home #works .fc-diagnostics { background:var(--ochre); }
-.ink-home.ink-home #works .tool-core { background:var(--navy); }
-.ink-home.ink-home #works .tool-sources>span { border-color:var(--navy); }
-.ink-home.ink-home #works .tool-sources>span:nth-child(2) { border-radius:50% 50% 0 0; }
-
 /* The collage repeats the same solid curves as Y, O and H. */
 .ink-home .about-ink {
   background:radial-gradient(circle at 100% 0,var(--orange) 0 40%,transparent 40.2%),radial-gradient(circle at 0 100%,var(--ochre) 0 39%,transparent 39.2%),var(--navy);

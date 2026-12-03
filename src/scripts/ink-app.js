@@ -1,8 +1,11 @@
 import { mountInkPrintFallback } from './ink-print-fallback.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
+import { mountWorksGallery } from './works-gallery.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+try { mountWorksGallery(document.querySelector('[data-works-gallery]')); }
+catch (error) { console.warn('The works gallery is using its static layout.', error); }
 let pageLiquid;
 try { pageLiquid = mountPageLiquid(document.body, { motion: !reduced.matches }); }
 catch (error) { console.warn('The page is using its static backgrounds.', error); }
@@ -10,7 +13,7 @@ let journalPreview;
 try { journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
 
-// Work cards remain still; Hero also has a printed fallback if WebGL is unavailable.
+// Hero has a printed fallback if WebGL is unavailable.
 for (const root of document.querySelectorAll('[data-ink-field]')) {
   try { mountInkPrintFallback(root, { variant: root.dataset.inkVariant || 'hero' }); }
   catch (error) { console.warn('The ink print is using its photograph.', error); }
@@ -34,3 +37,4 @@ if (progress) {
   addEventListener('resize', updateProgress, { passive: true });
   updateProgress();
 }
+

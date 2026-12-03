@@ -11,6 +11,7 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
   const journal = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journalRoot = {};
   const dependencies = {
+    './works-gallery.js': { mountWorksGallery() { return null; } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
       assert.equal(root, journalRoot);
       journal.motion = options.motion;
@@ -74,3 +75,4 @@ test('GPU and canvas failures preserve independent static content and progress',
   assert.equal(unavailable.progress.style.width, '25%');
   unavailable.reduced.dispatchEvent(new Event('change'));
 });
+
