@@ -10,7 +10,7 @@ interface Props {
   interactionNotice?: boolean;
   themeColor?: string;
 }
-const { title, description, bodyClass, styles, heroImage, interactionNotice = false, themeColor = '#e4eef3' } = Astro.props;
+const { title, description, bodyClass, styles, heroImage, interactionNotice = false, themeColor = '#2f57d8' } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -36,3 +36,37 @@ const { title, description, bodyClass, styles, heroImage, interactionNotice = fa
   {interactionNotice && <InteractionNotice />}
 </body>
 </html>
+
+<style>
+/* Outrank the legacy :root defaults in the foundation stylesheets. */
+html:root {
+  --blue:#2f57d8; --paper:#f6f3ea; --ink:#3e3d3f; --muted:#636064;
+  --cool-paper:#e3e6e9; --footer-paper:#f16f4d; --footer-ink:#14295c;
+  --tan:#b09469; --grey:#919090; --mist:#eee8da; --line:#3e3d3f33;
+  --grid-line:#3e3d3f38; --frame-width:calc(100% - 48px); --frame-max:1800px;
+  --section-inset:clamp(24px,3.2vw,56px); --gutter:var(--section-inset);
+  --section-space:clamp(180px,16vw,280px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
+  --section-heading-size:clamp(32px,5vw,80px); --closing-heading-size:clamp(44px,8vw,128px);
+  --content-max-width:1800px; --display-weight:650; --header-height:76px;
+  --label:var(--sans);
+  background:var(--paper);
+  scroll-padding-top:var(--header-height);
+}
+html:root:has(.ink-home) { background:var(--blue); }
+body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); }
+body.ink-home { background:var(--blue); color:var(--paper); }
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+/* Keep the frame and white gutters above decorative full-viewport effects. */
+body::after {
+  content:''; position:fixed; inset:0; z-index:61;
+  width:min(var(--frame-width),var(--frame-max)); margin-inline:auto;
+  border-inline:1px solid var(--ink); box-shadow:0 0 0 100vmax #fff; pointer-events:none;
+}
+body ::selection { background:var(--tan); color:var(--ink); }
+@media(max-width:740px) {
+  html:root { --frame-width:calc(100% - 28px); --section-inset:24px; --section-space:128px; --header-height:65px; }
+}
+</style>

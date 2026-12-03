@@ -29,6 +29,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     querySelectorAll: selector => selector === '[data-floating-collection]' ? [new Element(), new Element()] : selector === '[data-profile-gallery]' ? [new Element(), new Element(), new Element()] : [],
   });
   const collections = [], profiles = [], closings = [], text = [], plays = [], stops = [], profile = {motion: null, options: null};
+  const journalPreviews = [];
   let textMounts = 0;
   const appearance = {palette: []}, frame = {time: 0};
   let renderedFrame;
@@ -45,6 +46,10 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
       closings.push(closing); return [closing];
     }},
     './site-navigation.js': {mountSiteNavigation: () => null},
+    './journal-ink-preview.js': {mountJournalPreview: (_root, options) => {
+      const preview = {motion: options.motion, setMotion(enabled) { this.motion = enabled; }};
+      journalPreviews.push(preview); return preview;
+    }},
     './interaction-notice.js': {
       readInteractionChoice: () => choice,
       rememberInteractionChoice: enabled => savedChoices.push(enabled ? 'on' : 'off'),
@@ -103,7 +108,8 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     assert.equal(heading.getAttribute('tabindex'), expected ? '0' : '-1');
     if (cloth) assert.equal(cloth.motion, expected);
   }
-  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, profile, plays, stops, get textMounts() { return textMounts; }};
+  return {button, reduced, imageSurface, assertMotion, notice, savedChoices, text, profile, plays, stops,
+    journalPreviews, windowEvents, setStoredChoice(value) { choice = value; }, get textMounts() { return textMounts; }};
 }
 
 test('Hero pause and resume reach both collections, the profile, and Hero text', async () => {
@@ -169,11 +175,31 @@ test('remembered visits skip the notice and first-time enabling respects reduced
   f.reduced.matches = false; f.reduced.dispatchEvent(new Event('change')); f.assertMotion(true);
 });
 
-test('Journal and article controllers open directly and retain heading-motion preferences', async () => {
+test('Journal opens directly with a single preview, static headings and the saved motion preference', async () => {
   for (const choice of [null, 'on', 'off']) {
     const reading = await fixture({reading: true, choice});
     assert.equal(reading.notice, null, 'Navigation never opens a motion dialog');
-    assert.equal(reading.textMounts, choice === 'on' ? 1 : 0);
+    assert.equal(reading.textMounts, 0, 'Reading headings stay static');
+    assert.equal(reading.journalPreviews.length, 1);
+    assert.equal(reading.journalPreviews[0].motion, choice !== 'off');
     assert.deepEqual(reading.savedChoices, [], 'The existing preference is not rewritten');
   }
+});
+
+test('Journal preview respects OS motion changes and restores quiet preferences from history', async () => {
+  const reading = await fixture({reading: true, reducedMotion: true});
+  const preview = reading.journalPreviews[0];
+  assert.equal(preview.motion, false);
+  reading.reduced.matches = false;
+  reading.reduced.dispatchEvent(new Event('change'));
+  assert.equal(preview.motion, true);
+  reading.windowEvents.dispatchEvent(Object.assign(new Event('siteinteractionchange'), {detail: {enabled: false}}));
+  assert.equal(preview.motion, false);
+  reading.setStoredChoice('off');
+  reading.windowEvents.dispatchEvent(new Event('pageshow'));
+  assert.equal(preview.motion, false);
+  reading.setStoredChoice('on');
+  reading.windowEvents.dispatchEvent(new Event('pageshow'));
+  assert.equal(preview.motion, true);
+  assert.equal(reading.journalPreviews.length, 1, 'History restoration must not remount the preview');
 });

@@ -27,6 +27,7 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
       const vec3 BLUE = vec3(.184314, .341176, .847059);
       const vec3 PAPER = vec3(.964706, .952941, .917647);
       const vec3 COOL_PAPER = vec3(.890196, .901961, .913725);
+      const vec3 VERMILION = vec3(.941176, .321569, .168627);
       const vec3 BROWN = vec3(.533333, .376471, .266667);
       const vec3 DEEP_BLUE = vec3(.080, .164, .392);
       float hash(vec2 p) {
@@ -60,7 +61,7 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         ink = mix(ink, warmInk, shadow);
         return mix(BLUE * .88, ink, u_strength);
       }
-      vec3 paperLiquid(vec2 uv, vec3 base, vec3 shade, vec3 ink) {
+      vec3 paperLiquid(vec2 uv, vec3 base, vec3 shade, vec3 ink, float pigmentBoost) {
         vec2 refracted = liquidCoordinate(uv, .45);
         float body = liquidBody(refracted);
         float fold = smoothstep(.16, .83, body);
@@ -69,8 +70,8 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         vec3 color = mix(base, shade, wash);
         vec4 deep = submergedPigment(uv, .9, 10.8, 3.7, body);
         vec4 nearPigment = submergedPigment(uv, .15, 6.2, 17.3, body);
-        color = mix(color, shade, deep.a * .24 * u_strength);
-        color = mix(color, ink, nearPigment.a * .30 * u_strength);
+        color = mix(color, shade, deep.a * .24 * u_strength * pigmentBoost);
+        color = mix(color, ink, nearPigment.a * .30 * u_strength * pigmentBoost);
         float crest = 1. - smoothstep(0., .075, abs(body - .68));
         color = mix(color, base, crest * .36);
         color += (hash(floor(uv * u_size * 1.45)) - .5) * .025;
@@ -81,9 +82,12 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         vec2 uv = (pixel - u_region.xy) / u_size;
         vec3 color;
         if (u_theme < .5) color = mix(BLUE * .88, liquidStipple(uv), u_strength);
-        else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, vec3(.69, .58, .41), vec3(.39, .31, .22));
-        else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, vec3(.72, .78, .86), vec3(.58, .67, .82));
-        else color = blueBrownLiquid(uv);
+        else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, vec3(.69, .58, .41), vec3(.39, .31, .22), 1.);
+        else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, vec3(.72, .78, .86), vec3(.58, .67, .82), 1.);
+        else if (u_theme < 3.5) color = blueBrownLiquid(uv);
+        // Match --footer-paper: the Hero accent with a light paper tint.
+        // Brighter pigment makes the dots distinct while preserving dark-text contrast.
+        else color = paperLiquid(uv, mix(VERMILION, PAPER, .18), vec3(.99, .51, .36), vec3(1., .72, .50), 1.6);
         ${webgl2 ? 'outColor' : 'gl_FragColor'} = vec4(color, 1.);
       }
     `,

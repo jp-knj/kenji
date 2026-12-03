@@ -1,7 +1,7 @@
 import { createLiquidFlow } from './liquid-flow.js';
 import { pageLiquidShaders } from './page-liquid-shaders.js';
 
-const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3 };
+const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3, vermilion: 4 };
 const motionRate = .3;
 
 /** Hero, About and the ending share one renderer; Works and Journal stay still. */

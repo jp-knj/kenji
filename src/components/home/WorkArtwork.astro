@@ -1,0 +1,92 @@
+---
+interface Props { variant: 'water' | 'diagnostics' }
+const { variant } = Astro.props;
+// The artwork follows the same five-color geometry as the hero lettering.
+const dots = Array.from({ length: 13 * 14 }, (_, index) => {
+  const x = index % 14;
+  const y = Math.floor(index / 14);
+  return { x: 30 + x * 20, y: 650 + y * 20, r: 1.5 + ((x * 2 + y * 3) % 5) * .55 };
+}).filter(dot => ((dot.x - 160) / 160) ** 2 + ((dot.y - 770) / 180) ** 2 < 1.35);
+---
+<div class="work-art" aria-hidden="true">
+  {variant === 'water' ? (
+    <svg class="work-art-image" viewBox="0 0 760 980" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <path class="blue" d="M0 0h760v980H0Z" />
+      <path class="paper" d="M0 0h760v88H0Z" />
+      <g>
+        <path class="navy" d="M0 88h300v44A238 238 0 0 1 62 370H0Z" />
+        <path class="ochre" d="M0 88h140A140 140 0 0 1 0 228Z" />
+      </g>
+      <g>
+        <circle class="paper-stroke" cx="460" cy="590" r="220" stroke-width="100" fill="none" />
+        <path class="orange" d="M460 320a270 270 0 0 1 270 270H630a170 170 0 0 0-170-170Z" />
+        <path class="navy" d="M460 860a270 270 0 0 1-270-270h100a170 170 0 0 0 170 170Z" />
+        {[150, 115, 80].map(r => <circle class="paper-stroke ripple" cx="460" cy="590" r={r} fill="none" stroke-width="2" />)}
+        <circle class="orange" cx="460" cy="590" r="16" />
+      </g>
+      <g>
+        <path class="ochre" d="M380 150a72 72 0 0 1 72 72h-72Z" />
+        <path class="paper" d="M452 222h72a72 72 0 0 1-72 72Z" />
+      </g>
+      <g class="paper dots">
+        {dots.map(dot => <circle cx={dot.x} cy={dot.y} r={dot.r} />)}
+      </g>
+      <path class="paper-stroke" d="M52 926h124m18 0h32m18 0h12" fill="none" stroke-width="3" />
+    </svg>
+  ) : (
+    <svg class="work-art-image" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <path class="ochre" d="M0 0h1000v760H0Z" />
+      <path class="paper" d="M0 0h510A510 510 0 0 1 0 510Z" />
+      <path class="navy" d="M1000 760H715a285 285 0 0 1 285-285Z" />
+      <g class="navy-stroke" fill="none" stroke-width="4">
+        <path d="M174 270v126h326v94" />
+        <path d="M500 280v210" />
+        <path d="M826 245v151H500" />
+      </g>
+      <g>
+        <circle class="blue" cx="174" cy="180" r="98" />
+        <path class="navy" d="M76 180a98 98 0 0 0 196 0Z" />
+        <text class="paper source-label" x="174" y="180">.astro</text>
+      </g>
+      <g>
+        <path class="navy" d="M412 104h88a88 88 0 0 1 88 88v88H412Z" />
+        <text class="paper source-label" x="500" y="192">.md</text>
+      </g>
+      <g>
+        <path class="paper" d="M728 245V147a98 98 0 0 1 196 0v98Z" />
+        <path class="blue" d="M826 49a98 98 0 0 1 98 98h-98Z" />
+        <text class="navy source-label" x="826" y="186">.mdx</text>
+      </g>
+      <circle class="orange" cx="337" cy="396" r="15" />
+      <circle class="orange" cx="663" cy="396" r="15" />
+      <circle class="paper" cx="500" cy="396" r="9" />
+      <g>
+        <path class="blue" d="M300 490h400v96a104 104 0 0 1-104 104H300Z" />
+        <path class="orange" d="M300 490h104A104 104 0 0 1 300 594Z" />
+        <text class="paper core-label" x="517" y="603">diagnostics</text>
+        <path class="paper-stroke" d="M353 632h76m17 0h18" fill="none" stroke-width="3" />
+      </g>
+      <g>
+        <path class="orange" d="M104 568a64 64 0 0 1 64 64h-64Z" />
+        <path class="paper" d="M104 632h64a64 64 0 0 1-64 64Z" />
+      </g>
+    </svg>
+  )}
+</div>
+
+<style>
+.work-art,.work-art-image { display:block; width:100%; height:100%; }
+.work-art { overflow:hidden; }
+.blue { fill:var(--blue); }
+.paper { fill:var(--paper); }
+.navy { fill:var(--work-navy); }
+.orange { fill:var(--work-orange); }
+.ochre { fill:var(--work-ochre); }
+.paper-stroke { stroke:var(--paper); }
+.navy-stroke { stroke:var(--work-navy); }
+.dots { opacity:.55; }
+.ripple { opacity:.65; }
+.source-label,.core-label { font-family:var(--display); letter-spacing:-.035em; text-anchor:middle; dominant-baseline:central; font-weight:600; }
+.source-label { font-size:40px; }
+.core-label { font-size:48px; }
+</style>

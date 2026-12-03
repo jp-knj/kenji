@@ -1,4 +1,4 @@
-/* Native cross-document View Transitions, with a paper turn into Journal articles.
+/* Native cross-document View Transitions, with one water reveal across the site.
  * Links, history, focus and scroll restoration remain browser-owned.
  * Load as a classic head script after the shared transition stylesheet.
  */
@@ -61,7 +61,7 @@
     operation = record;
     root.dataset.vtFrom = phase === 'leaving' ? window.location.pathname : pathname(activation?.from?.url);
     root.dataset.vtTo = phase === 'leaving' ? pathname(activation?.entry?.url) : window.location.pathname;
-    root.dataset.vtAnimation = /^\/journal\/[^/]+\/?$/.test(root.dataset.vtTo) ? 'paper-page-turn' : 'water-page-reveal';
+    root.dataset.vtAnimation = 'water-page-reveal';
     setState(phase);
     observe(transition.ready, () => {
       if (operation !== record) return;

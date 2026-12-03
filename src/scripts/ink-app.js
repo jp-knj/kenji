@@ -1,6 +1,7 @@
 import { mountInkPrintFallback } from './ink-print-fallback.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
+import { mountWorksWaterMotion } from './works-water-motion.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let pageLiquid;
@@ -9,8 +10,11 @@ catch (error) { console.warn('The page is using its static backgrounds.', error)
 let journalPreview;
 try { journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
+let worksWater;
+try { worksWater = mountWorksWaterMotion(document.querySelector('#works [data-floating-collection]'), { motion: !reduced.matches }); }
+catch (error) { console.warn('The work cards are using their static layout.', error); }
 
-// Work cards remain still; Hero also has a printed fallback if WebGL is unavailable.
+// Printed artwork stays intact while the real work cards drift as a group.
 for (const root of document.querySelectorAll('[data-ink-field]')) {
   try { mountInkPrintFallback(root, { variant: root.dataset.inkVariant || 'hero' }); }
   catch (error) { console.warn('The ink print is using its photograph.', error); }
@@ -18,6 +22,7 @@ for (const root of document.querySelectorAll('[data-ink-field]')) {
 reduced.addEventListener('change', () => {
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);
+  worksWater?.setMotion(!reduced.matches);
 });
 
 const progress = document.querySelector('.reading-progress');

@@ -38,6 +38,17 @@ export const pointFieldVisual: HomeVisual = {
   image: { src: '/assets/water-field-points.svg', width: 800, height: 600 },
 };
 
+const journalVisuals: Record<string, HomeVisual> = {
+  'astro-rust': { kind: 'image', image: workbench },
+  'clouds-and-dots': { kind: 'image', image: mist },
+  'beyond-a-title': { kind: 'image', image: study },
+  'water-field': { kind: 'image', image: water },
+};
+
+export function journalVisual(id: string): HomeVisual {
+  return journalVisuals[id] ?? pointFieldVisual;
+}
+
 export const thingsMade = [
   { kind: 'work', id: 'water-field' },
   {
@@ -77,11 +88,7 @@ export const inTheMaking = [
   {
     kind: 'journal',
     id: 'clouds-and-dots',
-    visual: {
-      kind: 'image',
-      image: mist,
-    },
   },
-  { kind: 'journal', id: 'beyond-a-title', visual: { kind: 'image', image: study } },
-  { kind: 'journal', id: 'water-field', visual: { kind: 'image', image: water } },
+  { kind: 'journal', id: 'beyond-a-title' },
+  { kind: 'journal', id: 'water-field' },
 ] as const satisfies readonly HomeItem[];

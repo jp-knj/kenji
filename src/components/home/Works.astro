@@ -1,22 +1,153 @@
 ---
-import FloatingCollection from '../FloatingCollection.astro';
+import WorkArtwork from './WorkArtwork.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
-import water from '../../assets/profile/gallery-water.webp';
+import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(thingsMade);
 ---
-<section class="selected-works page-width" id="works" aria-labelledby="works-heading">
-  <div class="collection-heading">
+<section class="works-gallery page-width" id="works" aria-labelledby="works-heading">
+  <header class="works-heading">
     <h2 id="works-heading">Things made.</h2>
+  </header>
+  <div class="works-composition" data-floating-collection data-collection-kind="works">
+    <canvas class="works-water" data-collection-water aria-hidden="true"></canvas>
+    <ul class="works-grid" aria-labelledby="works-heading">
+      {cards.map(card => {
+        const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'water';
+        return (
+          <li class:list={['work-item', `work-item--${variant}`]} data-floating-card data-card-id={card.id}>
+            <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
+              <div class="work-meta">
+                <span>{card.source}</span>
+                {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
+              </div>
+              <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
+                {card.id === 'journal-water-field' ? <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
+                  : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
+              </h3>
+              <div class="work-visual" aria-hidden="true">
+                <WorkArtwork variant={variant} />
+                <span class="work-open">{card.external ? 'View on GitHub' : 'View project'}</span>
+              </div>
+              {card.description && <div class="work-caption">
+                <p>{card.description}</p>
+              </div>}
+              {card.external && <span class="work-sr-only">（新しいタブで開く）</span>}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   </div>
-  <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" inkImage={water} />
 </section>
+
 <style>
-.selected-works { padding-block:var(--section-space); border-top:1px solid var(--grid-line); }
-.collection-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; margin-bottom:44px; }
-.collection-heading h2 { font-size:clamp(52px,6.2vw,92px); line-height:1.04; letter-spacing:-.055em; }
-@media(max-width:767px) {
-  .collection-heading { display:block; margin-bottom:30px; }
-  .collection-heading h2 { font-size:clamp(42px,10vw,64px); }
+.works-gallery {
+  --work-navy:#091d70;
+  --work-orange:#f0522b;
+  --work-ochre:#b58b4b;
+  position:relative;
+  isolation:isolate;
+  background:var(--paper);
+  color:var(--work-navy);
+  padding:clamp(100px,10vw,180px) var(--section-inset) clamp(140px,13vw,230px);
+}
+.works-heading { margin-bottom:clamp(90px,9vw,155px); }
+.works-heading h2 { font:650 var(--section-heading-size)/1.08 var(--display); letter-spacing:-.04em; }
+.works-composition { position:relative; isolation:isolate; min-width:0; touch-action:pan-y; }
+.works-grid {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  column-gap:clamp(18px,2vw,36px);
+  row-gap:100px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.works-grid::before {
+  content:'';
+  position:absolute;
+  inset:-80px auto -70px 41.6667%;
+  width:1px;
+  background:color-mix(in srgb,var(--work-navy) 8%,transparent);
+  z-index:-1;
+  pointer-events:none;
+}
+.work-item { min-width:0; align-self:start; container-type:inline-size; touch-action:pan-y; }
+.work-item--water { grid-column:2 / span 4; }
+.work-item--diagnostics { grid-column:6 / -1; margin-top:clamp(160px,19vw,310px); }
+.work-link { display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
+.work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-bottom:24px; font:450 .875rem/1.6 var(--sans); }
+.work-meta time { font-size:.8125rem; }
+.work-title {
+  position:relative;
+  z-index:2;
+  width:max-content;
+  max-width:100%;
+  margin:0 0 -.12em -.045em;
+  font:550 clamp(3.25rem,32cqw,9.375rem)/.9 var(--display);
+  letter-spacing:-.065em;
+  transition:color 220ms;
+}
+.work-item--diagnostics .work-title { font-size:clamp(2.5rem,16cqw,7.625rem); }
+.work-title-dot { color:var(--work-orange); }
+.work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:hidden; background:var(--blue); border-radius:3px; }
+.work-item--diagnostics .work-visual { aspect-ratio:1.48; background:var(--work-ochre); }
+.work-caption { padding-top:20px; }
+.work-caption p { max-width:32em; font:400 1rem/1.9 var(--sans); }
+.work-open {
+  position:absolute;
+  z-index:3;
+  display:grid;
+  place-items:center;
+  right:24px;
+  bottom:24px;
+  width:110px;
+  height:110px;
+  border-radius:50%;
+  color:var(--paper);
+  background:var(--work-navy);
+  font:500 .875rem/1.4 var(--sans);
+  text-align:center;
+  padding:16px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 220ms;
+}
+.work-link:is(:hover,:focus-visible) .work-open { opacity:1; }
+.work-link:is(:hover,:focus-visible) .work-title { color:var(--blue); }
+.work-link:focus-visible { outline:3px solid var(--blue); outline-offset:12px; }
+.work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.works-water { display:none; position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); max-width:none; opacity:.5; filter:brightness(.4) sepia(1) saturate(6) hue-rotate(180deg); pointer-events:none; }
+[data-works-ripples='true'] .works-water { display:block; }
+[data-works-water='true'] .work-item { transform:translate3d(var(--work-x,0px),var(--work-y,0px),0); }
+[data-works-motion='on'] .work-item { will-change:transform; }
+@media(max-width:1100px) {
+  .work-item--water { grid-column:1 / span 5; }
+  .work-item--diagnostics { grid-column:6 / -1; margin-top:180px; }
+  .work-title { font-size:clamp(3.25rem,29cqw,6.875rem); }
+}
+@media(max-width:740px) {
+  .works-gallery { padding-block:88px 110px; }
+  .works-heading { margin-bottom:72px; }
+  .works-heading h2 { font-size:clamp(1.75rem,7vw,2.875rem); }
+  .works-grid { grid-template-columns:minmax(0,1fr); row-gap:96px; }
+  .works-grid::before { display:none; }
+  .work-item--water,.work-item--diagnostics { grid-column:1; margin-top:0; }
+  .work-item--water { margin-right:12%; }
+  .work-item--diagnostics { margin-left:5%; }
+  .work-title { font-size:clamp(3rem,27cqw,7rem); }
+  .work-item--diagnostics .work-title { font-size:clamp(1.75rem,15.2cqw,5rem); }
+  .work-meta { margin-bottom:20px; }
+  .work-visual { aspect-ratio:4/4.8; }
+  .work-item--diagnostics .work-visual { aspect-ratio:1.12; }
+  .work-caption { padding-top:16px; }
+  .work-open { width:auto; height:auto; right:14px; bottom:14px; padding:10px 14px; border-radius:24px; opacity:1; }
+}
+@media(hover:none),(pointer:coarse) { .work-open { opacity:1; } }
+@media(prefers-reduced-motion:reduce) {
+  .work-title,.work-open { transition:none; }
+  .work-item { transform:none!important; }
 }
 </style>

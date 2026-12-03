@@ -1,45 +1,47 @@
 ---
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
-import { dateLabel } from '../../lib/content';
+import JournalList from '../JournalList.astro';
 const cards = await resolveHomeItems(inTheMaking);
-const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 ---
 <section class="journal-section" id="journal" aria-labelledby="journal-heading">
-  <div class="page-width journal-layout" data-journal-preview>
+  <div class="journal-layout">
     <div class="journal-intro">
       <h2 id="journal-heading">In the making.</h2>
       <a href="/journal/" class="inline-link">Journal</a>
     </div>
-    <div class="journal-collection">
-      <ul class="journal-list" aria-labelledby="journal-heading">
-        {cards.map(card => (
-          <li class="journal-entry" data-card-id={card.id}>
-            <a class="journal-entry-link" href={card.href}
-              target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
-              data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
-              {card.visual.kind === 'image' && <img class="journal-thumbnail" src={card.visual.image.src}
-                width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />}
-              <div class="journal-entry-copy">
-                <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
-                <h3 data-vt-key={!card.external ? card.href : undefined}>{card.title}</h3>
-                {card.description && <p class="journal-entry-description">{card.description}</p>}
-                {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
-              </div>
-              <span class="journal-entry-arrow" aria-hidden="true">↘</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <div class="journal-preview-rail" aria-hidden="true">
-        <div class="journal-preview-stage">
-          <div class="journal-image-reveal" data-ink-reveal>
-            {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
-              width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
-            <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
+    <JournalList cards={cards} headingTag="h3" labelledBy="journal-heading" />
   </div>
 </section>
+
+<style>
+.journal-section {
+  position:relative; isolation:isolate;
+  background:var(--paper); box-shadow:0 0 0 100vmax var(--paper);
+  clip-path:inset(-24px -100vmax 0); color:var(--ink);
+  margin-top:24px; padding-block:var(--section-space); border:0; overflow:visible;
+}
+.journal-layout { padding-inline:var(--section-inset); }
+.journal-intro {
+  position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-items:end; column-gap:24px; margin-bottom:clamp(48px,5vw,80px);
+}
+h2 {
+  grid-column:1; width:fit-content;
+  font:650 var(--section-heading-size)/1.08 var(--display);
+  letter-spacing:-.035em; color:var(--blue); margin:0;
+}
+.inline-link {
+  display:flex; align-items:center; justify-content:center;
+  grid-column:2; align-self:end; width:170px; min-height:48px; margin:0; padding:12px 16px;
+  background:transparent; color:var(--blue); border:1px solid var(--blue); font:500 14px/1.6 var(--sans);
+  transition:background .2s,color .2s;
+}
+.inline-link:is(:hover,:focus-visible) { background:var(--blue); color:var(--paper); }
+@media(max-width:740px) {
+  .journal-section { margin-top:18px; }
+  .journal-intro { display:block; margin-bottom:36px; }
+  .inline-link { margin-top:24px; width:156px; }
+}
+@media(prefers-reduced-motion:reduce) { .inline-link { transition:none; } }
+</style>

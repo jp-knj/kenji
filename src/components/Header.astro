@@ -1,180 +1,59 @@
 ---
 import { siteIdentity } from '../data/site';
-interface Props {
-  placement?: 'fixed' | 'sticky' | 'static';
-  active?: 'journal';
-}
-const { placement = 'fixed', active } = Astro.props;
+interface Props { active?: 'journal'; }
+const { active } = Astro.props;
 const home = Astro.url.pathname === '/';
 ---
-<header class:list={['site-header', `site-header--${placement}`]} data-site-header data-placement={placement}>
-  <nav class="nav-shell" aria-label="メインナビゲーション">
-    <a class="brand" data-vt-brand href={home ? '#top' : '/'} aria-label={`${siteIdentity.name} ホーム`}>{siteIdentity.monogram}<span aria-hidden="true">.</span></a>
-    <div class="nav-links" id="navigation">
-      <a href="/journal/" data-section="journal" aria-current={active === 'journal' ? 'page' : undefined}>Journal</a>
-    </div>
-    <button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="メニューを開く" hidden><span></span><span></span></button>
+<header class="site-header" data-site-header>
+  <nav aria-label="メインナビゲーション">
+    <a class="brand" data-vt-brand href={home ? '#top' : '/'} aria-label={`${siteIdentity.name} ホーム`}>{siteIdentity.name}</a>
+    <ul class="navigation-links">
+      <li><a href={home ? '#works' : '/#works'}>Works</a></li>
+      <li><a href={home ? '#about' : '/#about'}>About</a></li>
+      <li><a href="/journal/" aria-current={active === 'journal' ? 'page' : undefined}>Journal</a></li>
+    </ul>
   </nav>
 </header>
 
 <style>
 .site-header {
-  position:relative;
-  z-index:30;
-  width:calc(100% - var(--gutter)*2);
-  max-width:var(--content-max-width);
-  margin:22px auto 0;
+  position:fixed; inset:0 0 auto; z-index:50;
+  width:min(var(--frame-width),var(--frame-max)); margin-inline:auto;
+  padding-inline:var(--section-inset); height:var(--header-height);
+  display:flex; align-items:center;
+  background:var(--paper); color:#091d70;
+  border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);
+  font:500 .875rem/1.4 var(--sans);
+  view-transition-name:site-header;
 }
-.site-header--fixed {
-  position:fixed;
-  top:22px;
-  left:var(--gutter);
-  right:var(--gutter);
-  width:auto;
-  max-width:none;
-  margin:0;
-}
-.site-header--sticky {
-  position:sticky;
-  top:22px;
-}
-:global(.portfolio-home) .site-header--fixed {
-  left:0;
-  right:0;
-  width:calc(min(var(--frame-width),var(--frame-max)) - var(--gutter)*2);
-  margin-inline:auto;
-}
-.nav-shell {
-  display:flex;
-  align-items:center;
-  max-width:var(--content-max-width);
-  margin:auto;
-  gap:34px;
-  padding:13px 0 17px;
-  border-bottom:1px solid #5b819738;
-  white-space:nowrap;
-  transition:background .3s,padding .3s;
-}
-.site-header.is-scrolled .nav-shell {
-  background:#f2f7faf2;
-  backdrop-filter:blur(14px);
-  padding-inline:20px;
-  border:1px solid var(--line);
-}
-.brand {
-  display:flex;
-  align-items:center;
-  min-width:28px;
-  min-height:28px;
-  color:var(--blue);
-  font:var(--display-weight) 24px/1 var(--display);
-  letter-spacing:-.05em;
-}
-.nav-links {
-  display:flex;
-  align-items:center;
-  margin-left:auto;
-  gap:32px;
-}
-.nav-links a {
-  position:relative;
-  padding:10px 0;
-  font:500 13px/1 var(--label);
-  letter-spacing:.015em;
-}
-.nav-links a::after {
+nav { display:flex; align-items:center; justify-content:space-between; width:100%; gap:24px; min-width:0; }
+a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
+.brand { flex:none; color:var(--blue); font:650 2rem/1 var(--display); letter-spacing:-.065em; }
+.navigation-links { display:flex; align-items:center; gap:clamp(24px,3vw,48px); margin:0; padding:0; list-style:none; }
+.navigation-links a { position:relative; letter-spacing:-.015em; }
+.navigation-links a::after {
   content:'';
   position:absolute;
-  left:0;
-  bottom:3px;
-  width:100%;
+  inset:auto 0 7px;
   height:1px;
-  background:var(--blue);
-  transform:scaleX(0);
-  transform-origin:left;
-  transition:transform .25s;
+  background:currentColor;
+  opacity:0;
+  transition:opacity 160ms;
 }
-.nav-links a:hover::after, .nav-links a[aria-current]::after {
-  transform:scaleX(1);
+.navigation-links a:is(:hover,:focus-visible,[aria-current])::after { opacity:1; }
+a:focus-visible { outline:2px solid var(--blue); outline-offset:4px; }
+@media(max-width:740px) {
+  nav { gap:20px; }
+  .brand { font-size:1.75rem; }
+  .navigation-links { gap:20px; }
 }
-.menu-toggle, .menu-toggle[hidden] {
-  display:none;
-}
-@media(max-width:900px) {
-  .nav-shell { gap:24px; }
-}
-@media(max-width:680px) {
-  .site-header { margin-top:12px; }
-  .site-header--fixed, .site-header--sticky { top:12px; }
-  .site-header--fixed { margin:0; }
-  .nav-shell {
-    justify-content:space-between;
-    padding-block:13px;
-    gap:12px;
-  }
-  .brand { font-size:23px; }
-  .nav-links {
-    display:none;
-    position:absolute;
-    top:calc(100% + 8px);
-    left:0;
-    right:0;
-    margin-left:0;
-    gap:5px;
-    padding:20px 24px;
-    background:var(--paper);
-    border:1px solid var(--line);
-    border-radius:2px;
-    box-shadow:0 12px 22px #2f5d7512;
-  }
-  .nav-links a {
-    display:flex;
-    align-items:center;
-    min-height:44px;
-    padding:12px 8px;
-    font-size:14px;
-  }
-  .site-header.is-scrolled .nav-shell { padding-inline:13px; }
-  .menu-toggle:not([hidden]) {
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:5px;
-    background:transparent;
-    width:44px;
-    height:44px;
-    padding:5px;
-  }
-  .menu-toggle span {
-    display:block;
-    width:18px;
-    height:1px;
-    background:var(--blue);
-    transition:transform .2s;
-  }
-  .menu-toggle[aria-expanded='true'] span:first-child { transform:translateY(3px) rotate(45deg); }
-  .menu-toggle[aria-expanded='true'] span:last-child { transform:translateY(-3px) rotate(-45deg); }
-  .nav-links.is-open {
-    display:flex;
-    flex-direction:column;
-    align-items:stretch;
-  }
-  .site-header:not([data-menu-ready]) .nav-links {
-    display:flex;
-    position:static;
-    gap:12px;
-    padding:0;
-    background:none;
-    border:0;
-    box-shadow:none;
-  }
-  .site-header:not([data-menu-ready]) .nav-links a {
-    padding:6px 0;
-    font-size:12px;
-  }
+@media(max-width:400px) {
+  .site-header { padding-inline:16px; }
+  nav { gap:12px; }
+  .brand { font-size:1.5rem; }
+  .navigation-links { gap:12px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .nav-shell { transition:none; }
+  .navigation-links a::after { transition:none; }
 }
 </style>

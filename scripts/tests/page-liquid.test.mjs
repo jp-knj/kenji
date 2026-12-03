@@ -25,7 +25,7 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
     getBoundingClientRect: () => ({ left: 20, top: y - top, width: 1160, height: h, bottom: y - top + h }),
   });
   const hero = region(80, 720, 'blue-brown'), note = region(80, 720, 'paper');
-  const about = region(1900, 900, 'gray'), ending = region(3900, 500, 'gray', true);
+  const about = region(1900, 900, 'gray'), ending = region(3900, 500, 'vermilion', true);
   about.dataset.liquidBleed = '24';
   note.dataset.liquidBleed = undefined;
   note.getBoundingClientRect = () => ({ left: 880, top: 80 - top, width: 300, height: 720 });
@@ -74,6 +74,7 @@ test('Hero, About and the ending share one GPU context while Works and Journal r
   assert.equal(f.frames.size, 0, 'Journal has no render loop');
   f.scroll(3600); f.advance(136);
   assert.deepEqual(f.draws.at(-1).area, [0, 300, 1200, 650], 'Contact and Footer form one uninterrupted field');
+  assert.equal(f.draws.at(-1).theme, 4, 'Contact and Footer use the vermilion palette');
   assert.ok(f.frames.size > 0);
 });
 

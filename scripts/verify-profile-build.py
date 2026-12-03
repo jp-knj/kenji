@@ -100,7 +100,7 @@ for route, destination in redirects.items():
 # same newest-first order. No content page may link through a retired route.
 article_urls = {'/' + route.removesuffix('index.html') for route in article_routes}
 archive = pages[DIST / 'journal/index.html']
-archive_urls = [anchor['href'] for anchor in archive.anchors if 'journal-entry' in anchor.get('class', '').split()]
+archive_urls = [anchor['href'] for anchor in archive.anchors if 'data-journal-entry' in anchor]
 assert len(archive_urls) == len(article_urls) and set(archive_urls) == article_urls
 items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
 assert [urlsplit(item.findtext('link')).path for item in items] == archive_urls
@@ -129,7 +129,8 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
     assert omitted not in html, omitted
 assert html.count('data-about-material=') == 5
 assert 'data-about-pause' not in html
-assert html.count('data-ink-field') == 2
+# Works now uses inline artwork; the Hero retains the photograph fallback.
+assert html.count('data-ink-field') == 1
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
@@ -143,6 +144,19 @@ assert [anchor['href'] for anchor in journal_links] == [
     '/journal/clouds-and-dots/', '/journal/beyond-a-title/', '/journal/water-field/',
 ]
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
+archive_links = [anchor for anchor in archive.anchors if 'data-journal-entry' in anchor]
+home_journal_images = {anchor['href']: anchor['data-ink-image'] for anchor in journal_links}
+for anchor in archive_links:
+    assert anchor.get('data-ink-image'), 'Every archived article needs a preview image'
+    assert anchor.get('target') is None, 'Local articles keep native same-tab navigation'
+    if anchor['href'] in home_journal_images:
+        assert anchor['data-ink-image'] == home_journal_images[anchor['href']]
+archive_html = archive.path.read_text()
+assert archive_html.count('data-journal-preview-image') == 1
+assert archive_html.count('data-journal-ink-transition') == 1
+assert archive.class_scopes['journal-title'] == home.class_scopes['journal-title']
+assert all(image.get('alt') is not None and image.get('width') and image.get('height')
+           for image in archive.images)
 assert all('aria-expanded' not in anchor for anchor in journal_links)
 assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
 assert html.count('data-journal-preview-image') == 1
@@ -152,6 +166,15 @@ assert html.count('data-ink-preview-trigger') == 5, 'All five articles select th
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
+    page_html = page.path.read_text()
+    assert page_html.count('data-site-header') == 1, 'Each document has one fixed header snapshot'
+    assert page.class_scopes['site-header'] == home.class_scopes['site-header']
+    assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
+    footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
+    assert '© 2026 Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
+    if page is not home:
+        assert 'compact' in page.class_scopes and 'closing-heading' not in page.ids
+        assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
 assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'about', 'contact']

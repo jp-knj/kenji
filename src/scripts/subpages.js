@@ -1,26 +1,40 @@
-import { mountTextWaves } from './text-waves.js';
-import { mountSiteNavigation } from './site-navigation.js';
+import { mountJournalPreview } from './journal-ink-preview.js';
 import { readInteractionChoice } from './interaction-notice.js';
 
-mountSiteNavigation(document.querySelector('[data-site-header]'));
-
-// Keep reading quiet: only headings use the shared two-second entrance.
-const interactionChoice = readInteractionChoice();
-if (interactionChoice === 'on') mountTextWaves();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let interactionEnabled = readInteractionChoice() !== 'off';
+let journalPreview;
+try {
+  journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), {
+    motion: !reduced.matches && interactionEnabled,
+  });
+} catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
+const syncMotion = () => journalPreview?.setMotion(!reduced.matches && interactionEnabled);
+reduced.addEventListener('change', syncMotion);
+addEventListener('siteinteractionchange', event => {
+  interactionEnabled = event.detail?.enabled === true;
+  syncMotion();
+});
+addEventListener('pageshow', () => {
+  interactionEnabled = readInteractionChoice() !== 'off';
+  syncMotion();
+});
 
 const progress = document.querySelector('[data-article-progress]');
 const article = document.querySelector('.article-copy');
 let frame = 0;
 function updateProgress() {
   frame = 0;
-  if (!progress || !article) return;
-  const bounds = article.getBoundingClientRect();
-  const distance = Math.max(1, bounds.height - innerHeight * .55);
-  const fraction = Math.max(0, Math.min(1, (innerHeight * .3 - bounds.top) / distance));
+  if (!progress) return;
+  const bounds = article?.getBoundingClientRect();
+  const distance = bounds ? Math.max(1, bounds.height - innerHeight * .55)
+    : Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const fraction = Math.max(0, Math.min(1, (bounds ? innerHeight * .3 - bounds.top : scrollY) / distance));
   progress.style.transform = `scaleX(${fraction})`;
 }
 addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(updateProgress); }, { passive: true });
 addEventListener('resize', updateProgress, { passive: true });
+addEventListener('pageshow', updateProgress);
 updateProgress();
 
 const tocLinks = [...document.querySelectorAll('.article-toc a')];

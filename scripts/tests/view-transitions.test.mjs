@@ -43,7 +43,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   return {root, document, window, reduced, saved, styles, listeners, event, transition};
 }
 
-test('native article navigation turns the page while other routes keep their shared reveal', async () => {
+test('native navigation uses the same water reveal for Home, Journal, articles and history', async () => {
   const routes = [
     ['/', '/journal/', 'push'], ['/journal/', '/', 'push'],
     ['/journal/', '/journal/clouds-and-dots/', 'push'],
@@ -57,7 +57,7 @@ test('native article navigation turns the page while other routes keep their sha
     f.window.navigation.activation = {from: {url: `https://kenji.example${from}`, index: 3}, entry: {url: `https://kenji.example${to}`, index: 2}, navigationType};
     f.event('pagereveal', {viewTransition: t.api});
     assert.equal(f.root.dataset.vtState, 'entering');
-    assert.equal(f.root.dataset.vtAnimation, /^\/journal\/[^/]+\/?$/.test(to) ? 'paper-page-turn' : 'water-page-reveal');
+    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
     assert.equal(f.root.dataset.vtDirection, undefined); assert.equal(f.root.dataset.vtShared, '');
     assert.equal(f.root.dataset.vtFrom, from); assert.equal(f.root.dataset.vtTo, to);
     t.ready.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
@@ -119,7 +119,7 @@ test('first visits and blocked storage enable native transitions without a conse
     const f = fixture({...options, path: '/'}), t = f.transition();
     assert.match(f.styles[0].textContent, /navigation: auto/);
     f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://kenji.example/journal/clouds-and-dots/'}}});
-    assert.equal(f.root.dataset.vtAnimation, 'paper-page-turn');
+    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
     assert.equal(t.api.skips, 0);
     assert.equal(f.listeners.includes('click'), false);
   }
