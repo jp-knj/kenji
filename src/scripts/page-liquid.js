@@ -1,5 +1,6 @@
 import { createLiquidFlow } from './liquid-flow.js';
 import { pageLiquidShaders } from './page-liquid-shaders.js';
+import { readInkPalette } from './ink-palette.js';
 
 const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3 };
 const motionRate = .3;
@@ -110,7 +111,8 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     const position = gl.getAttribLocation(program, 'a_position');
     gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     imageTexture = texture(gl.TEXTURE0); flowTexture = texture(gl.TEXTURE1);
-    uniforms = Object.fromEntries(['image', 'flow', 'imageSize', 'view', 'region', 'time', 'dpr', 'theme', 'strength']
+    uniforms = Object.fromEntries(['image', 'flow', 'imageSize', 'view', 'region', 'time', 'dpr', 'theme', 'strength',
+      'blue', 'paper', 'coolPaper', 'navy', 'orange', 'ochre']
       .map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
     gl.uniform1i(uniforms.image, 0); gl.uniform1i(uniforms.flow, 1);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
@@ -136,7 +138,10 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, flow.width, flow.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.data);
     }
-    regions = elements.map(element => liquidRegion(element, width, height)).filter(Boolean);
+    regions = elements.map(element => {
+      const region = liquidRegion(element, width, height);
+      return region && { ...region, palette: readInkPalette(element) };
+    }).filter(Boolean);
     layoutDirty = false;
   }
   function drawRegion(region) {
@@ -147,6 +152,9 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     gl.uniform4f(uniforms.region, ...region.area);
     gl.uniform1f(uniforms.theme, region.theme);
     gl.uniform1f(uniforms.strength, region.strength);
+    for (const name of ['blue', 'paper', 'coolPaper', 'navy', 'orange', 'ochre']) {
+      gl.uniform3f(uniforms[name], ...region.palette[name].map(channel => channel / 255));
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
   function paint(dt) {

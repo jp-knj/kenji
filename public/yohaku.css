@@ -1,0 +1,130 @@
+/* The letterforms supply the palette and the small, responsive geometry. */
+:root {
+  --motion-quick:220ms;
+  --motion-settle:540ms;
+  --motion-ease:cubic-bezier(.22,.7,.2,1);
+}
+.ink-motif { display:block; width:clamp(72px,8vw,120px); height:auto; overflow:visible; pointer-events:none; }
+.motif-paper { fill:var(--paper); }
+.motif-blue { fill:var(--blue); }
+.motif-navy { fill:var(--navy); }
+.motif-orange { fill:var(--orange); }
+.motif-ochre { fill:var(--ochre); }
+.motif-turn { transform-box:fill-box; transform-origin:center; transition:rotate var(--motion-settle) var(--motion-ease); }
+.section-motif { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+.about-title-band { position:relative; }
+.ink-home .collection-heading,.ink-home .about-title-band { padding-right:140px; }
+.ink-home .ink-brand span { color:var(--orange); transition:rotate var(--motion-settle) var(--motion-ease); }
+.ink-home .ink-brand:is(:hover,:focus-visible) span { rotate:90deg; }
+.ink-home .reading-progress,.article-progress { background:var(--orange); }
+.ink-home ::selection,::selection { color:var(--navy); background:var(--ochre); }
+
+/* A quarter circle accompanies the existing scroll link, without moving text. */
+.ink-home .ink-note-signoff a {
+  position:relative; isolation:isolate; color:var(--navy); transform:none;
+}
+.ink-note-signoff a::before {
+  content:''; position:absolute; inset:0; z-index:-1; border-radius:100% 0 0 0;
+  background:var(--ochre); transform:rotate(-90deg) scale(.8);
+  transition:transform var(--motion-settle) var(--motion-ease),background var(--motion-quick);
+}
+.ink-note-signoff a:is(:hover,:focus-visible)::before { transform:rotate(0) scale(1); }
+.ink-header a:not(.ink-brand) { text-decoration-color:var(--ochre); text-decoration-thickness:2px; }
+.ink-home .ink-header a:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--ochre); text-underline-offset:6px; }
+
+/* A folded corner changes orientation; the work cards stay in place. */
+.ink-home.ink-home #works .fc-card-copy { position:relative; border-top:4px solid var(--orange); }
+.ink-home.ink-home #works .fc-card:nth-child(2) .fc-card-copy { border-color:var(--navy); }
+.ink-home.ink-home #works .fc-card-copy::after {
+  content:''; position:absolute; width:24px; height:24px; right:0; bottom:0;
+  border-radius:100% 0 0 0; background:var(--ochre); pointer-events:none;
+  transform-origin:bottom right;
+  transition:width var(--motion-settle) var(--motion-ease),height var(--motion-settle) var(--motion-ease),background var(--motion-quick);
+}
+.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) .fc-card-copy::after { width:44px; height:44px; background:var(--orange); }
+.ink-home.ink-home #works .fc-card-link { transition:background var(--motion-quick); }
+.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) { background:var(--paper); }
+.ink-home.ink-home #works .fc-card-link:is(:hover,:focus-visible) h3 { color:var(--blue); text-decoration:underline; text-decoration-color:var(--orange); text-underline-offset:.18em; text-decoration-thickness:2px; }
+.ink-home.ink-home #works .fc-diagnostics { background:var(--ochre); }
+.ink-home.ink-home #works .tool-core { background:var(--navy); }
+.ink-home.ink-home #works .tool-sources>span { border-color:var(--navy); }
+.ink-home.ink-home #works .tool-sources>span:nth-child(2) { border-radius:50% 50% 0 0; }
+
+/* The collage repeats the same solid curves as Y, O and H. */
+.ink-home .about-ink {
+  background:radial-gradient(circle at 100% 0,var(--orange) 0 40%,transparent 40.2%),radial-gradient(circle at 0 100%,var(--ochre) 0 39%,transparent 39.2%),var(--navy);
+}
+.ink-home .about-gradient {
+  background:conic-gradient(from 90deg at 50% 50%,var(--paper) 0 25%,var(--ochre) 0 50%,var(--blue) 0 75%,var(--orange) 0);
+  border-radius:50% 0 50% 0;
+}
+.ink-home .about-drops i { border-radius:50% 50% 0 0; transform:rotate(0); }
+.ink-home .about-drops i:first-child { background:var(--orange); border-radius:50% 50% 0 0; transform:rotate(-20deg); }
+.ink-home .about-drops i:nth-child(2) { background:var(--ochre); border-radius:100% 0 0 0; }
+.ink-home .about-drops i:nth-child(3) { background:var(--navy); }
+.ink-home .about-links { color:var(--navy); }
+.ink-home .about-links a { border-color:var(--ochre); border-bottom-width:2px; }
+.ink-home .about-links a:is(:hover,:focus-visible) { border-color:var(--orange); color:var(--blue); }
+
+/* Selection is visible for pointer and keyboard users, without relying on color alone. */
+.ink-home .journal-entry-link { transition:background var(--motion-quick); }
+.ink-home .journal-entry-link::before {
+  content:''; position:absolute; inset:0 auto 0 0; width:4px; background:var(--orange);
+  transform:scaleY(0); transform-origin:center;
+  transition:transform var(--motion-settle) var(--motion-ease); pointer-events:none;
+}
+.ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::before { transform:scaleY(1); }
+.ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) { background:color-mix(in srgb,var(--ochre) 11%,var(--paper)); }
+.ink-home.ink-home #journal .inline-link { border-color:var(--navy); color:var(--navy); border-radius:28px 28px 0 0; }
+.ink-home.ink-home #journal .inline-link:is(:hover,:focus-visible) { background:var(--ochre); color:var(--navy); }
+.journal-preview-stage::before {
+  content:''; position:absolute; width:clamp(40px,5vw,76px); aspect-ratio:1; right:0; top:0;
+  background:var(--orange); border-radius:100% 0 0 0; pointer-events:none;
+}
+.journal-image-reveal::after { background:var(--navy); opacity:.12; }
+.ink-home .journal-meta { color:var(--navy); }
+
+.ink-home.ink-home #contact h2 { position:relative; width:100%; }
+.contact-motif { position:absolute; width:clamp(120px,17vw,250px); height:auto; right:3%; bottom:0; }
+.ink-home.ink-home #contact .closing-profiles a {
+  position:relative; overflow:hidden; isolation:isolate; color:var(--navy); border-color:color-mix(in srgb,var(--navy) 30%,transparent);
+  transition:background var(--motion-quick),border-radius var(--motion-settle) var(--motion-ease);
+}
+.ink-home.ink-home #contact .closing-profiles a::before {
+  content:''; position:absolute; right:0; bottom:0; width:20px; height:20px;
+  background:var(--orange); border-radius:100% 0 0 0; z-index:-1;
+  transition:transform var(--motion-settle) var(--motion-ease);
+}
+.ink-home.ink-home #contact .closing-profiles a:nth-child(even)::before { background:var(--ochre); }
+.ink-home.ink-home #contact .closing-profiles a:is(:hover,:focus-visible) { background:var(--ochre); border-color:var(--navy); border-radius:24px 0 0 0; }
+.ink-home.ink-home #contact .closing-profiles a:is(:hover,:focus-visible)::before { transform:translate(20px,20px); }
+
+/* Journal and article pages retain the same ink, paper and accent language. */
+.reading-page { background:var(--paper); color:var(--navy); }
+.reading-page::before { background:none; }
+.reading-page .journal-header h1,.reading-page .article-title { color:var(--blue); }
+.reading-page .article-copy a { text-decoration-color:var(--ochre); text-decoration-thickness:2px; }
+.reading-page .article-copy a:is(:hover,:focus-visible) { text-decoration-color:var(--orange); }
+.reading-page .article-copy blockquote { border-left:4px solid var(--ochre); }
+.reading-page .journal-entry { border-color:color-mix(in srgb,var(--navy) 20%,transparent); transition:background var(--motion-quick); }
+.reading-page .journal-entry:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--ochre) 12%,var(--paper)); }
+.reading-page .journal-entry:is(:hover,:focus-visible) h2 { text-decoration-color:var(--orange); }
+.reading-page .article-copy { font-size:16px; }
+
+@media(hover:hover) and (pointer:fine) {
+  .collection-heading:hover .motif-turn,.about-title-band:hover .motif-turn,
+  #contact:focus-within .motif-turn,#contact h2:hover .motif-turn { rotate:90deg; }
+}
+@media(max-width:740px) {
+  .ink-home .collection-heading,.ink-home .about-title-band { padding-right:0; }
+  .section-motif { display:none; }
+  .contact-motif { display:none; }
+  .ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::before { transform:scaleY(0); }
+  .ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) { box-shadow:inset 0 -3px var(--orange); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .motif-turn,.ink-home .ink-brand span,.ink-note-signoff a::before,
+  .ink-home .fc-card-copy::after,.ink-home .journal-entry-link::before,
+  .ink-home.ink-home #contact .closing-profiles a { transition:none; }
+  .motif-turn,.ink-home .ink-brand span { rotate:none!important; }
+}

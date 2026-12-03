@@ -1,0 +1,21 @@
+---
+interface Props { variant?: 'orbit' | 'fold' | 'arch'; class?: string }
+const { variant = 'orbit', class: className = '' } = Astro.props;
+---
+<svg class={`ink-motif ink-motif--${variant} ${className}`} viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+  {variant === 'orbit' ? <>
+    <path class="motif-paper" d="M80 40a40 40 0 1 0-80 0a40 40 0 1 0 80 0M56 40a16 16 0 1 0-32 0a16 16 0 1 0 32 0" fill-rule="evenodd" />
+    <path class="motif-orange motif-turn" d="M0 40a40 40 0 0 0 80 0H56a16 16 0 0 1-32 0Z" />
+    <path class="motif-ochre" d="M80 0a40 40 0 0 1 40 40H80Z" />
+    <path class="motif-navy" d="M80 40h40v40Z" />
+  </> : variant === 'fold' ? <>
+    <path class="motif-navy" d="M0 0h40v80H0Z" />
+    <path class="motif-orange motif-turn" d="M40 0a40 40 0 0 1 40 40H40Z" />
+    <path class="motif-ochre" d="M40 40h40v40a40 40 0 0 1-40-40Z" />
+    <path class="motif-blue" d="M80 40a40 40 0 0 1 40-40v80H80Z" />
+  </> : <>
+    <path class="motif-blue" d="M0 80V40a40 40 0 0 1 80 0v40H56V40a16 16 0 0 0-32 0v40Z" />
+    <path class="motif-orange motif-turn" d="M40 0a40 40 0 0 1 40 40H56a16 16 0 0 0-16-16Z" />
+    <path class="motif-ochre" d="M80 40h40v40a40 40 0 0 1-40-40Z" />
+  </>}
+</svg>

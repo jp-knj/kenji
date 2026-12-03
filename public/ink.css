@@ -2,9 +2,9 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:24px; }
 .ink-home {
   isolation:isolate;
   overflow-x:clip;
-  --blue:#2f57d8; --paper:#f6f3ea; --ink:#3e3d3f; --muted:#636064;
-  --cool-paper:#e3e6e9; --footer-ink:#2443b1;
-  --tan:#b09469; --grey:#919090; --mist:#eee8da; --line:#3e3d3f33;
+  --blue:#2f57d8; --paper:#f6f3ea; --ink:var(--navy); --muted:#45517e;
+  --cool-paper:var(--paper); --footer-ink:var(--navy);
+  --tan:var(--ochre); --grey:#919090; --mist:#eee8da; --line:#3e3d3f33;
   --grid-line:#3e3d3f38; --frame-width:calc(100% - 48px); --frame-max:1800px;
   --section-inset:clamp(24px,3.2vw,56px); --gutter:var(--section-inset);
   --section-space:clamp(180px,16vw,280px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
@@ -410,8 +410,8 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:24px; }
 .ink-home.ink-home #about { border-block:1px solid #f6f3ea; }
 
 .ink-home.ink-home .portfolio-frame #about.ink-about {
-  --paper:var(--cool-paper);
-  --about-mat:#cbd1d7;
+  --paper:#f6f3ea;
+  --about-mat:var(--ochre);
   --about-gap:var(--content-gap);
   position:relative;
   isolation:isolate;

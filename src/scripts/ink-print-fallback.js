@@ -1,4 +1,5 @@
 import { drawLiquidStippleStill } from './liquid-stipple.js';
+import { readInkPalette, mixInk } from './ink-palette.js';
 
 /** A static liquid or ink print of the same photograph used by the WebGL surface. */
 export function mountInkPrintFallback(root, { variant = 'hero' } = {}) {
@@ -14,8 +15,6 @@ export function mountInkPrintFallback(root, { variant = 'hero' } = {}) {
   if (!context) return null;
   root.insertBefore(canvas, webglCanvas);
 
-  const paper = [246, 243, 234], blue = [47, 87, 216], tan = [176, 148, 105];
-  const charcoal = [62 * .72, 61 * .72, 63 * .72], deepBlue = [20.4, 41.82, 99.96];
   const cosine = .978148, sine = .207912;
   const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
   const smooth = (low, high, value) => {
@@ -44,7 +43,10 @@ export function mountInkPrintFallback(root, { variant = 'hero' } = {}) {
     const scale = Math.min(1, 900 / bounds.width, 1100 / bounds.height);
     const width = Math.max(1, Math.round(bounds.width * scale));
     const height = Math.max(1, Math.round(bounds.height * scale));
-    const key = `${width}:${height}:${image.currentSrc || image.src}`;
+    const palette = readInkPalette(root);
+    const { paper, blue, navy: deepBlue, ink: charcoal } = palette;
+    const tan = mixInk(palette.ochre, palette.orange, .12);
+    const key = `${width}:${height}:${image.currentSrc || image.src}:${JSON.stringify(palette)}`;
     if (key === lastKey) return;
 
     try {
@@ -58,7 +60,7 @@ export function mountInkPrintFallback(root, { variant = 'hero' } = {}) {
       const source = sampling.getImageData(0, 0, width, height).data;
       if (variant === 'hero') {
         canvas.width = width; canvas.height = height;
-        drawLiquidStippleStill(context, source, width, height, bounds.width, root.dataset.liquidTheme);
+        drawLiquidStippleStill(context, source, width, height, bounds.width, root.dataset.liquidTheme, palette);
         canvas.style.removeProperty('visibility');
         root.dataset.printReady = 'true';
         lastKey = key;

@@ -1,3 +1,5 @@
+import { defaultInkPalette, mixInk } from './ink-palette.js';
+
 /** Refracting liquid with pigment suspended at two depths. */
 export const liquidStippleGLSL = `
   vec2 liquidCoordinate(vec2 uv, float depth) {
@@ -43,7 +45,7 @@ export const liquidStippleGLSL = `
     float amount = max(shape, halo) * mix(.91, .44, depth);
     amount *= .65 + .35 * hash(cell + seed + 42.);
     amount *= smoothstep(.10, .19, light + hash(cell + seed + 67.) * .30);
-    vec3 pigment = mix(DEEP_BLUE * .4, vec3(.49, .68, .84), smoothstep(.10, .62, light));
+    vec3 pigment = mix(DEEP_BLUE * .4, mix(BLUE, PAPER, .48), smoothstep(.10, .62, light));
     pigment = mix(pigment, PAPER, smoothstep(.55, .88, light) * .95);
     pigment = mix(pigment, BLUE * .55, depth * .22);
     return vec4(pigment, amount);
@@ -54,8 +56,8 @@ export const liquidStippleGLSL = `
     float body = liquidBody(refracted);
     float photo = luma(photograph(refracted));
     float tone = clamp(body * .86 + photo * .14, 0., 1.);
-    vec3 medium = mix(vec3(.075, .14, .34), BLUE, smoothstep(.06, .56, tone));
-    medium = mix(medium, vec3(.38, .52, .72), smoothstep(.54, .95, tone) * .68);
+    vec3 medium = mix(DEEP_BLUE, BLUE, smoothstep(.06, .56, tone));
+    medium = mix(medium, mix(BLUE, PAPER, .30), smoothstep(.54, .95, tone) * .68);
 
     vec4 deep = submergedPigment(uv, .9, 9.2, 3.7, body);
     vec4 nearPigment = submergedPigment(uv, .15, 5.8, 17.3, body);
@@ -66,7 +68,7 @@ export const liquidStippleGLSL = `
     // Broad illuminated folds travel across the fluid; narrow crests catch light above the pigment.
     float crest = 1. - smoothstep(.0, .065, abs(body - .68));
     float sheen = pow(clamp(body, 0., 1.), 6.);
-    color += vec3(.29, .40, .45) * (crest * .10 + sheen * .14);
+    color += mix(BLUE, PAPER, .38) * (crest * .10 + sheen * .14);
     float grain = hash(floor(uv * u_size * 1.45)) - .5;
     color += grain * .052;
     float upper = 1. - smoothstep(.08, .43, uv.y);
@@ -84,12 +86,12 @@ const hash = seed => {
 };
 
 /** Static pigment layers for browsers without WebGL; no animation loop or filters. */
-export function drawLiquidStippleStill(context, source, width, height, cssWidth, theme = 'blue') {
+export function drawLiquidStippleStill(context, source, width, height, cssWidth, theme = 'blue', palette = defaultInkPalette) {
   const output = context.createImageData(width, height);
   const warmShadows = theme === 'blue-brown';
-  const [base, deep, pale] = warmShadows
-    ? [[47, 87, 216], [96, 57, 34], [135, 179, 219]]
-    : [[47, 87, 216], [16, 33, 79], [135, 179, 219]];
+  const base = palette.blue;
+  const deep = warmShadows ? mixInk(palette.navy, mixInk(palette.ochre, palette.orange, .12), .42) : palette.navy;
+  const pale = mixInk(base, palette.paper, .48);
   const sample = (x, y) => {
     const i = (clamp(Math.round(y), 0, height - 1) * width + clamp(Math.round(x), 0, width - 1)) * 4;
     return (source[i] * .2126 + source[i + 1] * .7152 + source[i + 2] * .0722) / 255;
@@ -117,7 +119,7 @@ export function drawLiquidStippleStill(context, source, width, height, cssWidth,
       const tone = smooth(.12, .65, light), highlight = smooth(.65, .94, light) * .88;
       const rgb = deep.map((color, channel) => {
         const pigment = color * .65 + (pale[channel] - color * .65) * tone;
-        const lit = pigment + ([246, 243, 234][channel] - pigment) * highlight;
+        const lit = pigment + (palette.paper[channel] - pigment) * highlight;
         return Math.round(lit + (base[channel] * .8 - lit) * layer.depth * .3);
       });
       const radius = spacing * (.085 + light * .13 + hash(seed + 19) * .045);

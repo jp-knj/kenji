@@ -14,12 +14,15 @@
   font-display:swap;
 }
 :root {
-  --blue:#2f5d75;
-  --paper:#f3f7f8;
-  --ink:#2b4e62;
-  --muted:#526f7f;
-  --mist:#e4eef3;
-  --line:#5b81972b;
+  --blue:#2f57d8;
+  --navy:#091d70;
+  --orange:#f0522b;
+  --ochre:#b58b4b;
+  --paper:#f6f3ea;
+  --ink:var(--navy);
+  --muted:#45517e;
+  --mist:#eee8da;
+  --line:#091d702b;
   --font-latin:'Syne';
   --font-japanese:'Noto Sans JP';
   --font-family:var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;

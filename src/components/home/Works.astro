@@ -1,4 +1,5 @@
 ---
+import InkMotif from './InkMotif.astro';
 import FloatingCollection from '../FloatingCollection.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
@@ -8,6 +9,7 @@ const cards = await resolveHomeItems(thingsMade);
 <section class="selected-works page-width" id="works" aria-labelledby="works-heading">
   <div class="collection-heading">
     <h2 id="works-heading">Things made.</h2>
+    <InkMotif class="section-motif" />
   </div>
   <FloatingCollection cards={cards} kind="works" labelledBy="works-heading" inkImage={water} />
 </section>

@@ -24,11 +24,17 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
       uniform float u_theme;
       uniform float u_strength;
       #define u_size u_region.zw
-      const vec3 BLUE = vec3(.184314, .341176, .847059);
-      const vec3 PAPER = vec3(.964706, .952941, .917647);
-      const vec3 COOL_PAPER = vec3(.890196, .901961, .913725);
-      const vec3 BROWN = vec3(.533333, .376471, .266667);
-      const vec3 DEEP_BLUE = vec3(.080, .164, .392);
+      uniform vec3 u_blue;
+      uniform vec3 u_paper;
+      uniform vec3 u_coolPaper;
+      uniform vec3 u_navy;
+      uniform vec3 u_orange;
+      uniform vec3 u_ochre;
+      #define BLUE u_blue
+      #define PAPER u_paper
+      #define COOL_PAPER u_coolPaper
+      #define BROWN u_ochre
+      #define DEEP_BLUE u_navy
       float hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * .1031);
         p3 += dot(p3, p3.yzx + 33.33);
@@ -56,7 +62,7 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         vec3 ink = liquidStipple(uv);
         float light = luma(ink);
         float shadow = 1. - smoothstep(.12, .28, light);
-        vec3 warmInk = mix(vec3(.24, .14, .09), BROWN, smoothstep(.035, .26, light));
+        vec3 warmInk = mix(DEEP_BLUE, mix(BROWN, u_orange, .12), smoothstep(.035, .26, light));
         ink = mix(ink, warmInk, shadow);
         return mix(BLUE * .88, ink, u_strength);
       }
@@ -81,8 +87,8 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         vec2 uv = (pixel - u_region.xy) / u_size;
         vec3 color;
         if (u_theme < .5) color = mix(BLUE * .88, liquidStipple(uv), u_strength);
-        else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, vec3(.69, .58, .41), vec3(.39, .31, .22));
-        else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, vec3(.72, .78, .86), vec3(.58, .67, .82));
+        else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, mix(PAPER, BROWN, .34), mix(PAPER, DEEP_BLUE, .26));
+        else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, mix(COOL_PAPER, BLUE, .24), mix(COOL_PAPER, DEEP_BLUE, .24));
         else color = blueBrownLiquid(uv);
         ${webgl2 ? 'outColor' : 'gl_FragColor'} = vec4(color, 1.);
       }
