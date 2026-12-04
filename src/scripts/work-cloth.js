@@ -1,6 +1,6 @@
 import { createClothField } from './material-cloth-field.js';
 
-const response = .4;
+const response = .25;
 const styleProperties = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline'];
 
 /** Bake scoped styles into a self-contained SVG; text uses the page's loaded fonts. */
@@ -128,7 +128,7 @@ export function mountWorkCloth(root, { motion = true } = {}) {
     if (lastTime !== null && now - lastTime < 1000 / 30) { schedule(); return; }
     const dt = lastTime === null ? 1 / 30 : Math.min(.05, (now - lastTime) / 1000);
     lastTime = now;
-    pointer.strength *= Math.exp(-1.8 * dt);
+    pointer.strength *= Math.exp(-2.8 * dt);
     if (pointer.strength < .002) pointer.strength = 0;
     field.step(dt, now / 1000, pointer);
     draw(); schedule();
@@ -181,7 +181,7 @@ export function mountWorkCloth(root, { motion = true } = {}) {
     const bounds = root.getBoundingClientRect();
     const x = (event.clientX - bounds.left) / bounds.width, y = (event.clientY - bounds.top) / bounds.height;
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > 1 || y > 1) return;
-    pointer.x = x; pointer.y = y; pointer.strength = .9;
+    pointer.x = x; pointer.y = y; pointer.strength = .65;
     rasterize(); schedule();
   }
   function release() { pointer.strength = 0; field.resetPointer(); schedule(); }
@@ -197,7 +197,7 @@ export function mountWorkCloth(root, { motion = true } = {}) {
   listen(root, 'pointerleave', release); listen(root, 'pointercancel', release);
   listen(link, 'focusin', () => {
     if (!allowed()) return;
-    pointer.x = .5; pointer.y = .55; pointer.strength = .25; rasterize(); schedule();
+    pointer.x = .5; pointer.y = .55; pointer.strength = .12; rasterize(); schedule();
   });
   listen(link, 'focusout', release);
   listen(reduced, 'change', syncMotion); listen(fine, 'change', syncMotion);
