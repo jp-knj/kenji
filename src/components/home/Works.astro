@@ -16,15 +16,15 @@ const cards = await resolveHomeItems(thingsMade);
         <a class="work-link" data-work-link href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
           <div class="work-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</div>
           <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
-            {diagnostics ? <>astro-<br />diagnostics</> : <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>}
+            {card.title}
           </h3>
           <div class="work-visual" data-work-visual aria-hidden="true">
             <WorkArtwork variant={diagnostics ? 'diagnostics' : 'water'} />
-            <span class="work-open">{card.external ? 'View on GitHub' : 'View project'}</span>
           </div>
           <div class="work-caption">
             {card.description && <p>{card.description}</p>}
           </div>
+          <span class="work-open" aria-hidden="true">{card.external ? 'View on GitHub' : 'View project'}</span>
           {card.external && <span class="visually-hidden">（新しいタブで開く）</span>}
         </a>
       </li>;
