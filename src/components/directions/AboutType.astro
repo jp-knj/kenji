@@ -1,0 +1,124 @@
+---
+import workbench from '../../assets/profile/gallery-workbench.webp';
+import forest from '../../assets/profile/gallery-forest.webp';
+---
+
+<section class="type-about" id="about" aria-labelledby="type-about-heading">
+  <header class="type-about-header">
+    <h2 id="type-about-heading">A little about me.</h2>
+    <p class="type-about-eyebrow">手を動かす</p>
+  </header>
+
+  <div class="type-about-statement">
+    <div class="type-about-line">
+      <p>見た目を考え、</p>
+      <figure class="type-about-photo type-about-workbench">
+        <div class="type-about-image">
+          <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+        </div>
+        <figcaption>つくる日々</figcaption>
+      </figure>
+    </div>
+    <div class="type-about-line type-about-line-second">
+      <figure class="type-about-photo type-about-forest">
+        <div class="type-about-image">
+          <img src={forest.src} alt="水辺に広がる木立と、水面に映る光。" width={forest.width} height={forest.height} loading="lazy" decoding="async" />
+        </div>
+        <figcaption>見方をひろげる</figcaption>
+      </figure>
+      <p>コードを書き、</p>
+    </div>
+    <div class="type-about-line type-about-line-last">
+      <p><span>動かして</span><span>確かめる。</span></p>
+      <span class="type-about-fold" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="type-about-copy">
+    <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
+    <div>
+      <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
+      <nav class="type-about-links" aria-label="自己紹介の関連リンク">
+        <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+        <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+      </nav>
+    </div>
+  </div>
+
+  <footer class="type-about-colophon">
+    <p>
+      <a href="https://www.toptal.com/designers/subtlepatterns/natural-paper/" target="_blank" rel="noopener noreferrer">Natural Paper<span class="visually-hidden">（新しいタブで開く）</span></a>
+      <span>by Mihaela Hinayon</span>
+      <a href="/third-party-licenses.txt" data-astro-prefetch="false">CC BY-SA 3.0</a>
+    </p>
+  </footer>
+</section>
+
+<style>
+  .type-about {
+    position:relative; isolation:isolate; min-width:0;
+    padding:clamp(48px,5.5vw,100px) clamp(24px,4vw,72px);
+    color:var(--navy); background:var(--paper); border:0;
+  }
+  .type-about::before {
+    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background-image:url('/assets/textures/natural-paper.png');
+    background-size:523px 384px; opacity:.16; mix-blend-mode:multiply;
+  }
+  .type-about-header { display:flex; justify-content:space-between; align-items:baseline; gap:24px; margin-bottom:clamp(44px,5vw,88px); }
+  .type-about-header h2 { margin:0; color:var(--navy); font:600 clamp(1.25rem,2.15vw,2rem)/1.2 var(--display); letter-spacing:-.035em; }
+  .type-about-eyebrow { margin:0; color:var(--navy); font:500 .875rem/1.6 var(--sans); letter-spacing:.08em; white-space:nowrap; }
+  .type-about-statement { display:grid; gap:clamp(24px,2.6vw,44px); }
+  .type-about-line { display:flex; align-items:center; gap:clamp(20px,3vw,52px); min-width:0; }
+  .type-about-line p { min-width:0; margin:0; color:var(--blue); font:500 clamp(2.25rem,6.4vw,6.625rem)/1.3 var(--sans); letter-spacing:-.075em; line-break:strict; }
+  .type-about-line-second { padding-left:clamp(0px,4.5vw,80px); }
+  .type-about-line-last { justify-content:space-between; }
+  .type-about-line-last p span { display:inline-block; }
+  .type-about-photo { flex:none; width:clamp(118px,17vw,280px); margin:0; min-width:0; }
+  .type-about-image { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1.8; background:var(--ochre); }
+  .type-about-image::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle,var(--paper) .7px,transparent 1px); background-size:4px 4px; opacity:.18; }
+  .type-about-photo img { display:block; width:100%; height:100%; object-fit:cover; filter:saturate(.75); }
+  .type-about-workbench img { object-position:50% 57%; }
+  .type-about-forest .type-about-image { aspect-ratio:2.1; }
+  .type-about-photo figcaption { margin-top:10px; color:var(--navy); font:500 .875rem/1.5 var(--sans); letter-spacing:.04em; }
+  .type-about-fold { flex:none; display:block; width:clamp(44px,6vw,88px); aspect-ratio:1; align-self:center; background:var(--orange); border-radius:100% 0 0 0; position:relative; }
+  .type-about-fold::after { content:''; position:absolute; right:0; top:0; width:45%; height:45%; background:var(--ochre); border-radius:0 0 0 100%; }
+  .type-about-copy { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(32px,6vw,100px); max-width:1140px; margin:clamp(64px,8vw,128px) 0 0 auto; padding-top:36px; border-top:1px solid color-mix(in srgb,var(--navy) 24%,transparent); }
+  .type-about-copy p { margin:0; color:var(--navy); font:400 clamp(1.25rem,1.55vw,1.5rem)/1.95 var(--sans); letter-spacing:.025em; overflow-wrap:anywhere; line-break:strict; }
+  .type-about-links { display:flex; flex-wrap:wrap; gap:16px 30px; margin-top:30px; }
+  .type-about-links a { display:inline-flex; gap:24px; align-items:center; min-height:44px; color:var(--navy); font:600 1.125rem/1.5 var(--display); text-decoration:none; border-bottom:2px solid var(--ochre); }
+  .type-about-links a:is(:hover,:focus-visible) { color:var(--blue); border-color:var(--orange); }
+  .type-about a:focus-visible { outline:2px solid var(--blue); outline-offset:5px; }
+  .type-about-colophon { margin-top:clamp(48px,5vw,80px); padding-top:24px; border-top:1px solid color-mix(in srgb,var(--navy) 18%,transparent); }
+  .type-about-colophon p { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0; color:var(--navy); font:.75rem/1.8 var(--sans); }
+  .type-about-colophon a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+  @media(max-width:900px) {
+    .type-about-line { gap:24px; }
+    .type-about-line p { font-size:clamp(2rem,6.1vw,3.75rem); }
+    .type-about-photo { width:clamp(112px,18vw,164px); }
+    .type-about-line-second { padding-left:0; }
+    .type-about-copy { gap:32px; }
+  }
+  @media(max-width:640px) {
+    .type-about { padding:40px 24px; }
+    .type-about-header { display:block; margin-bottom:40px; }
+    .type-about-header h2 { font-size:1.5rem; }
+    .type-about-eyebrow { margin-top:14px; }
+    .type-about-statement { gap:24px; }
+    .type-about-line { flex-wrap:wrap; gap:16px; }
+    .type-about-line p { font-size:clamp(1.5rem,7.8vw,3rem); line-height:1.5; letter-spacing:-.075em; }
+    .type-about-photo { width:38%; min-width:112px; }
+    .type-about-workbench { margin-left:auto; }
+    .type-about-forest { margin-right:auto; }
+    .type-about-line-second { display:flex; }
+    .type-about-line-second p { width:100%; }
+    .type-about-line-last { flex-wrap:nowrap; gap:8px; align-items:flex-end; }
+    .type-about-line-last p { flex:1; }
+    .type-about-fold { width:30px; margin-bottom:8px; }
+    .type-about-copy { grid-template-columns:minmax(0,1fr); gap:28px; margin-top:48px; padding-top:28px; }
+    .type-about-copy p { font-size:1.125rem; line-height:1.95; letter-spacing:.015em; }
+    .type-about-links { margin-top:24px; gap:16px 24px; }
+    .type-about-links a { font-size:1.0625rem; }
+    .type-about-colophon { margin-top:40px; }
+  }
+</style>

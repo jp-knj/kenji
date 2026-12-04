@@ -1,0 +1,46 @@
+---
+import AboutBlocks from '../../components/directions/AboutBlocks.astro';
+import AboutType from '../../components/directions/AboutType.astro';
+import AboutPhoto from '../../components/directions/AboutPhoto.astro';
+
+export function getStaticPaths() {
+  return ['a', 'b', 'c'].map(direction => ({ params: { direction } }));
+}
+const options = [
+  { key: 'a', title: '写真と青い面を重ねる', label: 'A · 写真と色面', description: '大きな制作机の写真に、青い文章ブロックを段違いに重ねる。参考画像の構成にいちばん近い案です。', reference: 'いただいた参考画像', url: null },
+  { key: 'b', title: '文字の中に風景を挟む', label: 'B · 文字と写真', description: '大きな日本語の行に写真を差し込み、読む流れと眺める流れをつなぐ。Yohakuの遊びを文字組みに広げる案です。', reference: 'Studio Feixen — About', url: 'https://www.studiofeixen.ch/about/' },
+  { key: 'c', title: '写真と余白で伝える', label: 'C · 写真と余白', description: '写真を大きく見せ、濃紺のステートメントと落ち着いた本文を組み合わせる。景色や制作の空気を感じてもらう案です。', reference: 'Beaucoup — Studio', url: 'https://beaucoup.studio/en/studio/' },
+];
+const selected = options.find(option => option.key === Astro.params.direction)!;
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{selected.label} — Yohaku About</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/display-fonts.css" />
+    <link rel="stylesheet" href="/ink.css" />
+    <link rel="stylesheet" href="/yohaku.css" />
+    {selected.key === 'a' && <link rel="stylesheet" href="/about-blocks.css" />}
+    <link rel="stylesheet" href="/about-directions.css" />
+  </head>
+  <body class="ink-home direction-preview">
+    <header class="direction-toolbar">
+      <a class="direction-brand" href="/about-directions/">Yohaku <span>About studies</span></a>
+      <nav aria-label="デザイン案の切り替え">
+        {options.map(option => <a href={`/about-directions/${option.key}/`} aria-current={option.key === selected.key ? 'page' : undefined}>{option.label}</a>)}
+      </nav>
+    </header>
+    <aside class="direction-note" aria-label="この案について">
+      <div><h1>{selected.title}</h1><p>{selected.description}</p></div>
+      <p class="direction-reference">参考：{selected.url ? <a href={selected.url} target="_blank" rel="noopener noreferrer">{selected.reference}<span class="visually-hidden">（新しいタブで開く）</span></a> : selected.reference}</p>
+    </aside>
+    <main class="portfolio-frame">
+      {selected.key === 'a' ? <AboutBlocks /> : selected.key === 'b' ? <AboutType /> : <AboutPhoto />}
+    </main>
+    <footer class="direction-end"><a href="/about-directions/">3案の一覧へ</a><a href="/">現在のYohakuを見る</a></footer>
+  </body>
+</html>

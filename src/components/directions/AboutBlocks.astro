@@ -1,0 +1,53 @@
+---
+import workbench from '../../assets/profile/gallery-workbench.webp';
+import forest from '../../assets/profile/gallery-forest.webp';
+---
+<section class="ink-about" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
+  <span id="study" class="about-anchor" aria-hidden="true"></span>
+  <div class="about-sheet">
+    <header class="about-title-band">
+      <h2 id="about-heading">A little about me.</h2>
+    </header>
+    <div class="about-composition">
+      <figure class="about-paper-panel">
+        <div class="about-material about-paper-photo" data-about-material="paper">
+          <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+        </div>
+        <figcaption>つくる日々</figcaption>
+      </figure>
+      <div class="about-lead-panel">
+        <p class="about-eyebrow">手を動かす</p>
+        <p class="about-lead">見た目を考え、<br />コードを書き、<br />動かして確かめる。</p>
+        <div class="about-material-signature" aria-hidden="true">
+          <div class="about-material about-ink" data-about-material="ink"></div>
+          <div class="about-material about-gradient" data-about-material="gradient"></div>
+          <div class="about-material about-drops" data-about-material="drops"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="about-copy about-bio">
+        <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
+      </div>
+      <figure class="about-landscape-panel">
+        <div class="about-material about-halftone" data-about-material="halftone">
+          <img src={forest.src} alt="水辺に広がる木立と、水面に映る光。" width={forest.width} height={forest.height} loading="lazy" decoding="async" />
+        </div>
+        <figcaption>見方をひろげる</figcaption>
+      </figure>
+      <div class="about-copy about-place">
+        <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
+        <nav class="about-links" aria-label="自己紹介の関連リンク">
+          <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+          <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+        </nav>
+      </div>
+    </div>
+    <footer class="about-colophon">
+      <p class="about-texture-credit">
+        <a href="https://www.toptal.com/designers/subtlepatterns/natural-paper/" target="_blank" rel="noopener noreferrer">Natural Paper<span class="visually-hidden">（新しいタブで開く）</span></a>
+        <span>by Mihaela Hinayon</span>
+        <a href="/third-party-licenses.txt" data-astro-prefetch="false">CC BY-SA 3.0</a>
+      </p>
+    </footer>
+  </div>
+</section>
+

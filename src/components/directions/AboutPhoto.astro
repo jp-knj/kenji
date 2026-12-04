@@ -1,0 +1,164 @@
+---
+import workbench from '../../assets/profile/gallery-workbench.webp';
+import forest from '../../assets/profile/gallery-forest.webp';
+---
+
+<section class="photo-about" id="about" aria-labelledby="photo-about-heading">
+  <header class="photo-about-heading">
+    <h2 id="photo-about-heading">A little about me.</h2>
+  </header>
+
+  <div class="photo-about-spread">
+    <figure class="photo-about-landscape">
+      <img src={forest.src} alt="水辺に広がる木立と、水面に映る光。" width={forest.width} height={forest.height} loading="lazy" decoding="async" />
+      <figcaption>見方をひろげる</figcaption>
+    </figure>
+    <div class="photo-about-lead-panel">
+      <p class="photo-about-label">手を動かす</p>
+      <p class="photo-about-lead">見た目を考え、<br />コードを書き、<br />動かして確かめる。</p>
+      <div class="photo-about-mark" aria-hidden="true"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="photo-about-story">
+    <figure class="photo-about-workbench">
+      <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+      <figcaption>つくる日々</figcaption>
+    </figure>
+    <div class="photo-about-copy">
+      <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
+      <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
+      <nav class="photo-about-links" aria-label="自己紹介の関連リンク">
+        <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+        <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
+      </nav>
+    </div>
+  </div>
+
+  <footer class="photo-about-colophon">
+    <p>
+      <a href="https://www.toptal.com/designers/subtlepatterns/natural-paper/" target="_blank" rel="noopener noreferrer">Natural Paper<span class="visually-hidden">（新しいタブで開く）</span></a>
+      <span>by Mihaela Hinayon</span>
+      <a href="/third-party-licenses.txt" data-astro-prefetch="false">CC BY-SA 3.0</a>
+    </p>
+  </footer>
+</section>
+
+<style>
+  .photo-about {
+    --photo-inset:clamp(24px,4vw,72px);
+    position:relative;
+    isolation:isolate;
+    min-width:0;
+    padding:clamp(56px,6vw,100px) var(--photo-inset) clamp(48px,6vw,100px);
+    background:var(--paper);
+    color:var(--navy);
+  }
+  .photo-about::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background-image:url('/assets/textures/natural-paper.png');
+    background-size:523px 384px;
+    opacity:.13;
+  }
+  .photo-about-heading { margin:0 0 clamp(36px,4vw,72px); }
+  .photo-about-heading h2 {
+    margin:0;
+    color:var(--blue);
+    font:500 clamp(3.5rem,8.3vw,9.25rem)/1.02 var(--display);
+    letter-spacing:-.055em;
+    text-wrap:balance;
+  }
+  .photo-about-spread { display:grid; grid-template-columns:7fr 4fr; min-width:0; }
+  .photo-about figure { position:relative; min-width:0; margin:0; overflow:hidden; }
+  .photo-about img { display:block; width:100%; height:100%; object-fit:cover; }
+  .photo-about-landscape { min-height:clamp(460px,43vw,700px); }
+  .photo-about-landscape img { position:absolute; inset:0; object-position:50% 63%; }
+  .photo-about figcaption {
+    position:absolute;
+    bottom:0;
+    left:0;
+    padding:12px 20px;
+    color:var(--navy);
+    background:var(--paper);
+    font:500 .875rem/1.6 var(--sans);
+    letter-spacing:.04em;
+  }
+  .photo-about-lead-panel {
+    position:relative;
+    display:flex;
+    min-width:0;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    gap:clamp(28px,3vw,48px);
+    padding:clamp(28px,3vw,52px);
+    color:var(--paper);
+    background:var(--navy);
+  }
+  .photo-about-label { margin:0; color:var(--paper); font:500 .875rem/1.6 var(--sans); letter-spacing:.12em; }
+  .photo-about-lead {
+    margin:0;
+    color:var(--paper);
+    font:500 clamp(1.5rem,2.2vw,2.25rem)/1.9 var(--sans);
+    letter-spacing:-.045em;
+  }
+  .photo-about-mark { display:flex; width:96px; height:48px; margin-top:clamp(8px,2vw,32px); align-self:flex-end; }
+  .photo-about-mark i { width:48px; height:48px; background:var(--orange); border-radius:100% 0 0 0; }
+  .photo-about-mark i + i { background:var(--ochre); border-radius:0 0 100% 0; }
+  .photo-about-story {
+    display:grid;
+    grid-template-columns:repeat(12,minmax(0,1fr));
+    align-items:center;
+    padding-top:clamp(72px,8vw,132px);
+  }
+  .photo-about-workbench { grid-column:2/6; aspect-ratio:3/5; }
+  .photo-about-workbench img { object-position:54% 50%; }
+  .photo-about-copy { grid-column:7/12; min-width:0; }
+  .photo-about-copy p {
+    margin:0;
+    color:var(--navy);
+    font:400 clamp(1.25rem,1.5vw,1.5rem)/1.95 var(--sans);
+    letter-spacing:.02em;
+    line-break:strict;
+    overflow-wrap:anywhere;
+  }
+  .photo-about-copy p + p { margin-top:32px; }
+  .photo-about-links { display:flex; flex-wrap:wrap; gap:16px 32px; margin-top:36px; color:var(--navy); font:600 1.125rem/1.5 var(--display); }
+  .photo-about-links a { display:inline-flex; align-items:center; gap:24px; min-height:44px; border-bottom:2px solid var(--ochre); }
+  .photo-about-links a:is(:hover,:focus-visible) { color:var(--blue); border-bottom-color:var(--orange); }
+  .photo-about a:focus-visible { outline:2px solid var(--blue); outline-offset:5px; }
+  .photo-about-colophon { margin-top:clamp(56px,6vw,100px); padding-top:20px; border-top:1px solid color-mix(in srgb,var(--navy) 20%,transparent); }
+  .photo-about-colophon p { display:flex; flex-wrap:wrap; gap:4px 10px; margin:0; color:var(--navy); font:.75rem/1.8 var(--sans); }
+  .photo-about-colophon a { text-decoration:underline; text-underline-offset:3px; }
+  @media(max-width:1000px) {
+    .photo-about-spread { grid-template-columns:6fr 5fr; }
+    .photo-about-landscape { min-height:460px; }
+    .photo-about-lead-panel { padding:28px; }
+    .photo-about-lead { font-size:clamp(1.375rem,2.8vw,1.75rem); }
+    .photo-about-workbench { grid-column:1/6; }
+    .photo-about-copy { grid-column:7/-1; }
+  }
+  @media(max-width:640px) {
+    .photo-about { padding-top:40px; }
+    .photo-about-heading h2 { max-width:11ch; font-size:clamp(3rem,12.4vw,4.75rem); line-height:1.03; }
+    .photo-about-spread { display:flex; flex-direction:column; }
+    .photo-about-landscape { min-height:0; aspect-ratio:4/5; }
+    .photo-about-lead-panel { gap:22px; padding:28px 24px; }
+    .photo-about-lead { font-size:clamp(1.375rem,6.5vw,2.125rem); line-height:1.75; }
+    .photo-about-mark { margin-top:8px; width:72px; height:36px; }
+    .photo-about-mark i { width:36px; height:36px; }
+    .photo-about-story { display:flex; flex-direction:column; align-items:stretch; gap:36px; padding-top:52px; }
+    .photo-about-workbench { width:78%; aspect-ratio:4/5; }
+    .photo-about-copy p { font-size:1.125rem; line-height:1.95; }
+    .photo-about-copy p + p { margin-top:28px; }
+    .photo-about-links { gap:16px 28px; font-size:1.0625rem; }
+    .photo-about figcaption { padding:10px 14px; }
+  }
+  @media(max-width:360px) {
+    .photo-about-lead-panel { padding-inline:20px; }
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+import workbench from '../../assets/profile/gallery-workbench.webp';
+import forest from '../../assets/profile/gallery-forest.webp';
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>About — 3 directions | Yohaku</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/display-fonts.css" />
+    <link rel="stylesheet" href="/about-directions.css" />
+  </head>
+  <body class="direction-index">
+    <header class="direction-toolbar"><a class="direction-brand" href="/">Yohaku <span>About studies</span></a><a href="/">現在のサイト</a></header>
+    <main class="direction-overview">
+      <p class="direction-kicker">A little about me.</p>
+      <h1>同じ言葉、<br />3つの見せ方。</h1>
+      <p class="direction-intro">既存の文章・写真・配色を使い、文字と画像の組み方を比較します。各案を開くと、実際の大きさとスクロールで確認できます。</p>
+      <div class="direction-options">
+        <article>
+          <a class="direction-card" href="/about-directions/a/">
+            <div class="direction-thumb thumb-blocks" aria-hidden="true"><img src={workbench.src} alt="" /><span>A little<br />about me.</span><i></i><b>見た目を考え、<br />コードを書き、<br />動かして確かめる。</b></div>
+            <p class="direction-key">A · 写真と色面</p><h2>写真と青い面を重ねる</h2><p>添付の参考画像に近い、段違いのブロック構成。色の強さと読みやすさを両立します。</p><span class="direction-open">この案を見る</span>
+          </a>
+          <p class="direction-source">参考：いただいた画像</p>
+        </article>
+        <article>
+          <a class="direction-card" href="/about-directions/b/">
+            <div class="direction-thumb thumb-type" aria-hidden="true"><span>見た目を考え、</span><img src={workbench.src} alt="" /><span>コードを書き、</span><img src={forest.src} alt="" /><span>動かして確かめる。</span></div>
+            <p class="direction-key">B · 文字と写真</p><h2>文字の中に風景を挟む</h2><p>大きな日本語と写真がひと続きに。言葉を読む楽しさと、つくり手らしさを出します。</p><span class="direction-open">この案を見る</span>
+          </a>
+          <p class="direction-source">参考：<a href="https://www.studiofeixen.ch/about/" target="_blank" rel="noopener noreferrer">Studio Feixen</a></p>
+        </article>
+        <article>
+          <a class="direction-card" href="/about-directions/c/">
+            <div class="direction-thumb thumb-photo" aria-hidden="true"><span>A little<br />about me.</span><img src={forest.src} alt="" /><b>手を動かす</b></div>
+            <p class="direction-key">C · 写真と余白</p><h2>写真と余白で伝える</h2><p>大きな風景と、落ち着いた文字組み。制作や暮らしの空気を伝える構成です。</p><span class="direction-open">この案を見る</span>
+          </a>
+          <p class="direction-source">参考：<a href="https://beaucoup.studio/en/studio/" target="_blank" rel="noopener noreferrer">Beaucoup Studio</a></p>
+        </article>
+      </div>
+    </main>
+  </body>
+</html>

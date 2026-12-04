@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
+from collections import Counter
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +83,61 @@ class Page(HTMLParser):
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
 
+
+class AboutContent(HTMLParser):
+    """Read the native About content independently of its visual arrangement."""
+    void_tags = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+                 'link', 'meta', 'param', 'source', 'track', 'wbr'}
+    text_boundaries = {'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'figcaption', 'a', 'br'}
+
+    def __init__(self, path):
+        super().__init__()
+        self.stack = []
+        self.text = []
+        self.text_buffer = ''
+        self.anchors = []
+        self.images = []
+        self.sections = 0
+        self.feed(path.read_text())
+        self.flush_text()
+
+    def flush_text(self):
+        value = re.sub(r'\s+', ' ', self.text_buffer).strip()
+        if value:
+            self.text.append(value)
+        self.text_buffer = ''
+
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        if not self.stack:
+            if tag != 'section' or attrs.get('id') != 'about':
+                return
+            self.sections += 1
+        hidden = ((self.stack and self.stack[-1]) or tag in ('script', 'style', 'svg')
+                  or attrs.get('aria-hidden') == 'true' or 'hidden' in attrs
+                  or 'visually-hidden' in attrs.get('class', '').split())
+        if not hidden:
+            if tag in self.text_boundaries:
+                self.flush_text()
+            if tag == 'a':
+                self.anchors.append(tuple(attrs.get(key) for key in
+                                          ('href', 'target', 'rel', 'aria-label', 'data-astro-prefetch')))
+            if tag == 'img':
+                self.images.append(tuple(attrs.get(key) for key in
+                                         ('src', 'alt', 'width', 'height', 'loading', 'decoding')))
+        if tag not in self.void_tags:
+            self.stack.append(bool(hidden))
+
+    def handle_endtag(self, tag):
+        if self.stack and tag not in self.void_tags:
+            if not self.stack[-1] and tag in self.text_boundaries:
+                self.flush_text()
+            self.stack.pop()
+
+    def handle_data(self, value):
+        if self.stack and not self.stack[-1]:
+            self.text_buffer += value
+
 pages = {path: Page(path) for path in DIST.rglob('*.html')}
 home = pages[DIST / 'index.html']
 article_routes = {f'journal/{path.stem}/index.html' for path in (ROOT / 'content/journal').glob('*.md')}
@@ -89,9 +145,13 @@ redirects = {
     'works/water-field/index.html': '/journal/water-field/',
     'works/astro-rust/index.html': '/journal/astro-rust/',
 }
-expected_routes = {'index.html', 'journal/index.html'} | article_routes | redirects.keys()
+direction_routes = {f'about-directions/{key}/index.html' for key in ('a', 'b', 'c')}
+prototype_routes = {'about-directions/index.html'} | direction_routes
+expected_routes = {'index.html', 'journal/index.html'} | article_routes | redirects.keys() | prototype_routes
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
 content_pages = {path: page for path, page in pages.items() if str(path.relative_to(DIST)) not in redirects}
+production_pages = {path: page for path, page in content_pages.items()
+                    if str(path.relative_to(DIST)) not in prototype_routes}
 for route, destination in redirects.items():
     redirect = pages[DIST / route]
     assert any(meta.get('http-equiv') == 'refresh' and meta.get('content') == f'0;url={destination}'
@@ -160,7 +220,7 @@ assert html.count('data-journal-preview-image') == 1
 assert html.count('data-journal-ink-transition') == 1
 assert 'data-journal-cursor' not in html
 assert html.count('data-ink-preview-trigger') == 5, 'All five articles select the adjacent preview'
-for page in content_pages.values():
+for page in production_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
 assert 'data-ink-motion' not in html
@@ -188,13 +248,44 @@ assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert '/ink.css' in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
 
+# The three standalone studies may recompose the About section, but must retain
+# every visible text fragment, native link, and original photograph. Comparing
+# multisets permits reordered blocks and the three Japanese lead lines split
+# into separate paragraphs without accepting omissions or duplicated copy.
+original_about = AboutContent(home.path)
+assert original_about.sections == 1
+for route in direction_routes:
+    page = pages[DIST / route]
+    about = AboutContent(page.path)
+    assert about.sections == 1 and page.sections == ['about'], route
+    assert Counter(about.text) == Counter(original_about.text), f'{route}: About copy changed'
+    assert Counter(about.anchors) == Counter(original_about.anchors), f'{route}: About links changed'
+    assert Counter(about.images) == Counter(original_about.images), f'{route}: About photographs changed'
+    assert 'A little about me.' in page.headings, route
+    active = [anchor for anchor in page.anchors if anchor.get('aria-current') == 'page']
+    assert len(active) == 1 and active[0].get('href') == '/' + route.removesuffix('index.html'), route
+    assert {'/about-directions/a/', '/about-directions/b/', '/about-directions/c/'} <= set(page.refs), route
+overview = pages[DIST / 'about-directions/index.html']
+cards = [anchor['href'] for anchor in overview.anchors if 'direction-card' in anchor.get('class', '').split()]
+assert cards == ['/about-directions/a/', '/about-directions/b/', '/about-directions/c/']
+for route in prototype_routes:
+    page = pages[DIST / route]
+    assert any(meta.get('name') == 'robots' and 'noindex' in meta.get('content', '').split(',')
+               for meta in page.metas), f'{route}: Design studies must remain noindex'
+    assert '/about-directions.css' in page.refs, route
+
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
-# Reading pages must never import the homepage's canvas bundle.
-common_modules = set.intersection(*(set(page.modules) for page in content_pages.values()))
+# Reading pages must never import the homepage's canvas bundle. Standalone
+# design studies use only Astro's shared prefetch entry, outside the production shell.
+common_modules = set.intersection(*(set(page.modules) for page in production_pages.values()))
 assert len(common_modules) == 1, 'All routes must share the prefetch entry'
+for route in prototype_routes:
+    page = pages[DIST / route]
+    assert len(page.modules) == 1 and set(page.modules) == common_modules, \
+        f'{route}: Static design studies must only load the shared prefetch entry'
 home_modules = set(home.modules) - common_modules
 assert len(home_modules) == 1
-for page in content_pages.values():
+for page in production_pages.values():
     assert len(page.modules) == 2 and all(ref and ref.startswith('/_astro/') for ref in page.modules)
     assert all(anchor.get('data-astro-prefetch') == 'false' for anchor in page.anchors if anchor.get('href') == '/feed.xml')
     if page is not home:
