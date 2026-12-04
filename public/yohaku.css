@@ -59,23 +59,41 @@
 .ink-home .about-links a { border-color:var(--ochre); border-bottom-width:2px; }
 .ink-home .about-links a:is(:hover,:focus-visible) { border-color:var(--orange); color:var(--blue); }
 
-/* Selection is visible for pointer and keyboard users, without relying on color alone. */
+/* Warm printed shapes sit behind the photographs; the reading column stays quiet. */
+.ink-home #journal { --journal-red:#b33c32; --journal-clay:#c57650; --journal-brown:#644433; }
 .ink-home .journal-entry-link { transition:background var(--motion-quick); }
 .ink-home .journal-entry-link::before {
-  content:''; position:absolute; inset:0 auto 0 0; width:4px; background:var(--orange);
+  content:''; position:absolute; inset:0 auto 0 0; width:4px; background:var(--journal-red);
   transform:scaleY(0); transform-origin:center;
   transition:transform var(--motion-settle) var(--motion-ease); pointer-events:none;
 }
 .ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::before { transform:scaleY(1); }
-.ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) { background:color-mix(in srgb,var(--ochre) 11%,var(--paper)); }
-.ink-home.ink-home #journal .inline-link { border-color:var(--navy); color:var(--navy); border-radius:28px 28px 0 0; }
-.ink-home.ink-home #journal .inline-link:is(:hover,:focus-visible) { background:var(--ochre); color:var(--navy); }
-.journal-preview-stage::before {
-  content:''; position:absolute; width:clamp(40px,5vw,76px); aspect-ratio:1; right:0; top:0;
-  background:var(--orange); border-radius:100% 0 0 0; pointer-events:none;
+.ink-home .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) { background:color-mix(in srgb,var(--journal-clay) 12%,var(--paper)); }
+.ink-home #journal .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) h3 { color:var(--journal-red); -webkit-text-stroke:0; }
+.ink-home #journal .journal-entry-arrow { color:var(--journal-red); }
+.ink-home.ink-home #journal .inline-link { border-color:var(--journal-brown); color:var(--journal-brown); border-radius:28px 28px 0 0; }
+.ink-home.ink-home #journal .inline-link:is(:hover,:focus-visible) { background:var(--journal-red); color:var(--paper); border-color:var(--journal-red); }
+.journal-preview-stage { isolation:isolate; }
+.journal-preview-stage::before { content:none; }
+.journal-print-composition { position:absolute; inset:-32px 12px -42px; z-index:0; pointer-events:none; }
+.journal-print-composition > span { position:absolute; display:block; }
+.journal-print-disc { top:0; left:4%; width:47%; aspect-ratio:1; border-radius:50%; background:var(--journal-red); }
+.journal-print-paper { right:2%; bottom:0; width:74%; height:86%; background:var(--journal-clay); transform:rotate(5deg); }
+.journal-print-paper::after {
+  content:''; position:absolute; inset:0;
+  background-image:radial-gradient(circle,var(--journal-brown) .65px,transparent .9px),radial-gradient(circle,var(--paper) .6px,transparent 1px);
+  background-size:4.7px 5.3px,7.3px 6.1px; background-position:0 0,3px 2px; opacity:.28;
+  mask-image:linear-gradient(135deg,transparent 15%,#000);
 }
-.journal-image-reveal::after { background:var(--navy); opacity:.12; }
-.ink-home .journal-meta { color:var(--navy); }
+.journal-print-dots { left:1%; bottom:-1%; width:41%; height:49%; background-image:radial-gradient(circle,var(--journal-brown) 1.1px,transparent 1.5px); background-size:6px 6px; mask-image:linear-gradient(135deg,transparent,#000 65%); }
+.journal-print-bar { right:3%; bottom:-2%; width:17%; height:12%; background:var(--journal-brown); }
+.ink-home #journal .journal-image-reveal { z-index:1; box-shadow:0 0 0 5px var(--paper),-14px 24px 28px -12px #64443345; }
+.ink-home #journal .journal-image-reveal :is(img,canvas) { filter:saturate(.85) contrast(.98); }
+.journal-image-reveal::after { background:var(--journal-brown); opacity:.055; mix-blend-mode:multiply; }
+.ink-home .journal-meta { color:var(--journal-brown); }
+.ink-home #journal .journal-thumbnail { filter:saturate(.85); box-shadow:5px 5px 0 var(--journal-clay); }
+.ink-home #journal .journal-entry:nth-child(3n+1) .journal-thumbnail { box-shadow:5px 5px 0 var(--journal-red); }
+.ink-home #journal .journal-entry:nth-child(3n) .journal-thumbnail { box-shadow:5px 5px 0 var(--journal-brown); }
 
 .ink-home.ink-home #contact h2 { position:relative; width:100%; }
 .contact-motif { position:absolute; width:clamp(120px,17vw,250px); height:auto; right:3%; bottom:0; }
