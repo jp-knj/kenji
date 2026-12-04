@@ -19,7 +19,9 @@ const cards = await resolveHomeItems(thingsMade);
             {card.title}
           </h3>
           <div class="work-visual" data-work-visual aria-hidden="true">
-            <WorkArtwork variant={diagnostics ? 'diagnostics' : 'water'} />
+            <div class="work-float-card" data-work-float-card>
+              <WorkArtwork variant={diagnostics ? 'diagnostics' : 'water'} />
+            </div>
           </div>
           <div class="work-caption">
             {card.description && <p>{card.description}</p>}
