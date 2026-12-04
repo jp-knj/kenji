@@ -1,0 +1,21 @@
+/* The texture changes pigment density; content never follows a deformation. */
+[data-ink-depth] { position:relative; isolation:isolate; }
+.ink-depth-canvas { position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; visibility:hidden; }
+[data-depth-ready='true'] > .ink-depth-canvas { visibility:visible; }
+.ink-home .ink-hero-field[data-ink-depth]::after {
+  visibility:visible; z-index:2;
+  background:linear-gradient(0deg,var(--blue) 0%,#2f57d8ed 14%,#2f57d800 42%);
+}
+.ink-hero-field[data-depth-ready='true'] > :is(.ink-water-source,.ink-water-canvas) { visibility:hidden; }
+.ink-hero-field[data-ink-depth] .hero-graphic-field { z-index:3; }
+#about.about-material-board .about-title-band { position:relative; isolation:isolate; }
+#about.about-material-board .about-title-band h2 { position:relative; z-index:2; }
+#about.about-material-board [data-depth-ready='true'] > .work-art { visibility:hidden; }
+/* Opaque paper plates keep the paragraph area independent of the ink field. */
+#about.about-material-board .about-copy { background:var(--paper); }
+#about.about-material-board::before { opacity:.08; }
+#about.about-material-board .about-statement-band::before { opacity:.045; }
+.ink-home .ink-hero-note::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.045; background:url('/assets/textures/natural-paper.png'); }
+.ink-hero-field[data-ink-depth] { background-image:url('/assets/ink-depth/hero.png'); background-size:100% 100%; }
+.ink-hero-field[data-ink-depth] > :is(.ink-water-source,.ink-water-canvas) { visibility:hidden; }
+#about.about-material-board .about-title-band[data-ink-depth] { background-image:url('/assets/ink-depth/masthead.png'); background-size:100% 100%; }

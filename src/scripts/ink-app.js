@@ -3,16 +3,24 @@ import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksGallery } from './works-gallery.js';
 import { mountWorkCloth } from './work-cloth.js';
+import { mountInkDepth } from './ink-depth.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 try { mountWorksGallery(document.querySelector('[data-works-gallery]')); }
 catch (error) { console.warn('The works gallery is using its static layout.', error); }
 const workCloths = [];
-for (const root of document.querySelectorAll('[data-work-visual], [data-about-cloth]')) {
+for (const root of document.querySelectorAll('[data-work-visual]')) {
   try {
     const cloth = mountWorkCloth(root, { motion: !reduced.matches });
     if (cloth) workCloths.push(cloth);
   } catch (error) { console.warn('The work is using its static artwork.', error); }
+}
+const inkDepths = [];
+for (const root of document.querySelectorAll('[data-ink-depth]')) {
+  try {
+    const depth = mountInkDepth(root, { motion: !reduced.matches });
+    if (depth) inkDepths.push(depth);
+  } catch (error) { console.warn('The ink surface is using its static print.', error); }
 }
 let pageLiquid;
 try { pageLiquid = mountPageLiquid(document.body, { motion: !reduced.matches }); }
@@ -22,7 +30,7 @@ try { journalPreview = mountJournalPreview(document.querySelector('[data-journal
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
 
 // Hero has a printed fallback if WebGL is unavailable.
-for (const root of document.querySelectorAll('[data-ink-field]')) {
+for (const root of document.querySelectorAll('[data-ink-field]:not([data-ink-depth])')) {
   try { mountInkPrintFallback(root, { variant: root.dataset.inkVariant || 'hero' }); }
   catch (error) { console.warn('The ink print is using its photograph.', error); }
 }
@@ -30,6 +38,7 @@ reduced.addEventListener('change', () => {
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);
   workCloths.forEach(cloth => cloth.setMotion(!reduced.matches));
+  inkDepths.forEach(depth => depth.setMotion(!reduced.matches));
 });
 
 const progress = document.querySelector('.reading-progress');

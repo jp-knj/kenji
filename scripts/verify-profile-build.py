@@ -27,6 +27,7 @@ class Page(HTMLParser):
         self.modules = []
         self.metas = []
         self.liquid_regions = []
+        self.ink_depth_regions = []
         self.work_items = []
         self.work_visuals = []
         self.class_scopes = {}
@@ -41,6 +42,8 @@ class Page(HTMLParser):
             self.work_visuals.append(attrs)
         if 'data-liquid-theme' in attrs:
             self.liquid_regions.append(attrs)
+        if 'data-ink-depth' in attrs:
+            self.ink_depth_regions.append(attrs)
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
@@ -225,12 +228,15 @@ for page in production_pages.values():
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'about', 'contact']
-assert len(home.liquid_regions) == 5
-about_liquid = next(region for region in home.liquid_regions if region.get('id') == 'about')
-assert about_liquid['data-liquid-theme'] == 'gray'
-assert about_liquid['data-liquid-bleed'] == '24'
-assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
+assert len(home.liquid_regions) == 1, 'Hero and About must not retain cloth/liquid regions'
+assert home.liquid_regions[0]['id'] == 'contact'
+assert home.liquid_regions[0]['data-liquid-end'] == '.site-footer'
+assert Counter(region['data-ink-depth'] for region in home.ink_depth_regions) == Counter(['hero', 'masthead', 'orange', 'ochre'])
+assert 'data-ink-depth="hero"' in hero_html
+assert 'data-liquid-theme' not in hero_html
+about_html = html.split('id="about"', 1)[1].split('</section>', 1)[0]
+assert 'data-liquid-theme' not in about_html
+assert 'data-about-cloth' not in html, 'About uses pigment depth without cloth deformation'
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]

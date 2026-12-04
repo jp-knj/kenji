@@ -6,3 +6,7 @@ dist/
 .env
 .env.*
 .sites-local/
+
+
+# Reproducible Ink Depth prints generated before dev/build.
+/public/assets/ink-depth/*.png

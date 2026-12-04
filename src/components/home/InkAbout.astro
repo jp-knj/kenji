@@ -3,11 +3,11 @@ import AboutSwatch from './AboutSwatch.astro';
 import workbench from '../../assets/profile/gallery-workbench.webp';
 import forest from '../../assets/profile/gallery-forest.webp';
 ---
-<section class="ink-about about-material-board" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
+<section class="ink-about about-material-board" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
     <p class="about-rail">手を動かす</p>
-    <header class="about-title-band">
+    <header class="about-title-band" data-ink-depth="masthead">
       <h2 id="about-heading">A little about me.</h2>
     </header>
     <div class="about-statement-band">
@@ -15,10 +15,10 @@ import forest from '../../assets/profile/gallery-forest.webp';
     </div>
     <div class="about-mosaic">
       <div class="about-ink-panel" aria-hidden="true">
-        <div class="about-material about-ink" data-about-material="ink" data-about-cloth><div class="work-art"><AboutSwatch variant="ribbon" /></div></div>
+        <div class="about-material about-ink" data-about-material="ink" data-ink-depth="orange"><div class="work-art"><AboutSwatch variant="ribbon" /></div></div>
       </div>
       <div class="about-material-stack" aria-hidden="true">
-        <div class="about-material about-gradient" data-about-material="gradient" data-about-cloth><div class="work-art"><AboutSwatch variant="fold" /></div></div>
+        <div class="about-material about-gradient" data-about-material="gradient" data-ink-depth="ochre"><div class="work-art"><AboutSwatch variant="wash" /></div></div>
         <div class="about-material about-drops" data-about-material="drops"><i></i><i></i><i></i></div>
       </div>
       <figure class="about-paper-panel">

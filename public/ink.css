@@ -19,11 +19,9 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:var(--header-height
 }
 .ink-home[data-liquid-ready='true'] .page-liquid { visibility:visible; }
 /* Only a successful frame replaces the ordinary section backgrounds. */
-.ink-home.ink-home[data-liquid-ready='true'] :is(.ink-hero,.ink-hero-field,.ink-hero-note,.site-footer,#contact) {
+.ink-home.ink-home[data-liquid-ready='true'] :is(.site-footer,#contact) {
   background-color:transparent; box-shadow:none;
 }
-.ink-home[data-liquid-ready='true'] .ink-hero-field :is(.ink-water-source,.ink-water-canvas),
-.ink-home[data-liquid-ready='true'] .ink-hero-field::after { visibility:hidden; }
 .ink-home::before {
   content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.055;
   background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
@@ -416,10 +414,6 @@ html:has(.ink-home) { background:#2f57d8; scroll-padding-top:var(--header-height
   color:var(--ink);
   overflow:visible;
   border:0;
-}
-.ink-home.ink-home[data-liquid-ready='true'] .portfolio-frame #about.ink-about {
-  background-color:transparent;
-  box-shadow:none;
 }
 .ink-about::before {
   content:'';

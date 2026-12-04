@@ -5,14 +5,14 @@ import HeroGraphic from './HeroGraphic.astro';
 interface Props { image: ImageMetadata }
 const { image } = Astro.props;
 ---
-<section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".65">
-  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-liquid-theme="blue-brown" data-liquid-strength="1">
+<section class="ink-hero" id="top" aria-labelledby="hero-heading">
+  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-ink-depth="hero">
     <img class="ink-water-source" src={image.src} alt="" width={image.width} height={image.height} fetchpriority="high" decoding="async" aria-hidden="true" />
     <canvas class="ink-water-canvas" data-ink-water aria-hidden="true"></canvas>
     <HeroGraphic />
     <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   </div>
-  <div class="ink-hero-note" data-liquid-theme="paper" data-liquid-strength=".65">
+  <div class="ink-hero-note">
     <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
     <p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p>
     <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
