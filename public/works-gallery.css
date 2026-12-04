@@ -4,7 +4,7 @@
   padding:clamp(80px,8vw,140px) var(--section-inset) clamp(96px,10vw,160px); border:0;
 }
 .works-heading { margin-bottom:clamp(36px,4vw,64px); }
-.works-heading h2 { margin:0; font:650 var(--section-heading-size)/1.08 var(--display); letter-spacing:-.04em; color:var(--navy); }
+.works-heading h2 { margin:0; font:650 clamp(3.5rem,7vw,7.5rem)/1.04 var(--display); letter-spacing:-.04em; color:var(--navy); }
 .works-grid { display:grid; grid-template-columns:minmax(0,1fr); margin:0; padding:0; list-style:none; border-top:1px solid color-mix(in srgb,var(--navy) 22%,transparent); }
 .work-item { min-width:0; border-bottom:1px solid color-mix(in srgb,var(--navy) 22%,transparent); }
 .work-link {
@@ -16,7 +16,7 @@
 }
 .work-meta { grid-area:meta; display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 20px; margin:0; font:450 .875rem/1.6 var(--sans); color:var(--navy); }
 .work-meta time { font-size:.875rem; }
-.work-title { grid-area:title; min-width:0; margin:0; font:550 clamp(2rem,4vw,4rem)/1.08 var(--display); letter-spacing:-.045em; overflow-wrap:anywhere; color:var(--navy); transition:color 180ms; }
+.work-title { grid-area:title; min-width:0; margin:0; font:550 clamp(1.75rem,3.5vw,3rem)/1.12 var(--display); letter-spacing:-.045em; overflow-wrap:anywhere; color:var(--navy); transition:color 180ms; }
 .work-visual { grid-area:visual; align-self:start; position:relative; isolation:isolate; width:100%; aspect-ratio:4/3; overflow:hidden; background:var(--blue); }
 .work-item--diagnostics .work-visual { background:var(--ochre); }
 .work-art { display:block; width:100%; height:100%; }
@@ -28,7 +28,7 @@
 .work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 @media(max-width:740px) {
   .ink-home.ink-home #works.works-gallery { padding-block:72px 88px; }
-  .works-heading h2 { font-size:clamp(1.875rem,7vw,2.875rem); }
+  .works-heading h2 { font-size:clamp(2.5rem,10vw,3.5rem); }
   .work-link { grid-template-columns:clamp(88px,24vw,144px) minmax(0,1fr); grid-template-areas:'visual meta' 'visual title' 'caption caption' 'open open'; grid-template-rows:auto auto auto auto; gap:12px 18px; padding:28px 0; }
   .work-title { font-size:clamp(1.5rem,4.8vw,2.25rem); }
   .work-meta { gap:2px 12px; }
