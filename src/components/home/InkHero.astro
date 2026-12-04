@@ -5,8 +5,8 @@ import HeroGraphic from './HeroGraphic.astro';
 interface Props { image: ImageMetadata }
 const { image } = Astro.props;
 ---
-<section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".65">
-  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-liquid-theme="blue-brown" data-liquid-strength="1">
+<section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".8">
+  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-liquid-theme="blue-brown" data-liquid-strength=".8">
     <img class="ink-water-source" src={image.src} alt="" width={image.width} height={image.height} fetchpriority="high" decoding="async" aria-hidden="true" />
     <canvas class="ink-water-canvas" data-ink-water aria-hidden="true"></canvas>
     <HeroGraphic />
@@ -21,12 +21,20 @@ const { image } = Astro.props;
 
 <style>
 .ink-hero {
+  --hero-water-base:var(--blue);
   display:grid;
   grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);
   gap:0;
   min-height:0;
-  height:60vh;
+  height:var(--home-hero-height);
 }
+:global(.ink-home) .ink-hero {
+  background:var(--hero-water-base);
+  box-shadow:0 0 0 100vmax var(--hero-water-base);
+}
+:global(.ink-home) .ink-hero-field { background:var(--hero-water-base); }
+.ink-water-source { visibility:hidden; }
+:global(.ink-home) .ink-hero-field:not([data-ready])::after { background:none; }
 :global(.ink-home) .ink-hero-note {
   display:flex;
   min-height:0;

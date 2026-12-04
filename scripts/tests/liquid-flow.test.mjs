@@ -52,3 +52,25 @@ test('static liquid draws opaque pigment for both dark and light source images',
     assert.ok(background.every((value, i) => i % 4 !== 3 || value === 255));
   }
 });
+
+test('Hero fallback keeps a blue base and visible pigment without WebGL', () => {
+  for (const tone of [0, 255]) {
+    let background;
+    const pigments = [];
+    const context = {
+      fillStyle: '',
+      fillRect() { background = this.fillStyle; },
+      beginPath() {},
+      fill() { pigments.push(this.fillStyle); },
+      arc(x, y, radius) { assert.ok([x, y, radius].every(Number.isFinite)); assert.ok(radius > 0); },
+    };
+    drawLiquidStippleStill(context, new Uint8ClampedArray(80 * 60 * 4).fill(tone), 80, 60, 160, 'blue-brown');
+    assert.equal(background, '#2f57d8');
+    assert.ok(pigments.length > 100, 'Both image extremes still have printed dots');
+    for (const pigment of pigments) {
+      const [r, g, b, alpha] = pigment.match(/[\d.]+/g).map(Number);
+      assert.ok(b > g && g > r, 'Pigment remains blue');
+      assert.ok(alpha > 0 && alpha < .5, 'Translucent dots preserve the base color');
+    }
+  }
+});

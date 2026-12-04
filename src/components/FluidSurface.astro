@@ -1,0 +1,24 @@
+---
+interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; }
+const { id, fill = false, triggers, text = false, strength = 1 } = Astro.props;
+const Tag = text ? 'span' : 'div';
+---
+<Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength}>
+  <Tag class="fluid-sheet" data-fluid-content><slot /></Tag>
+  <canvas class="fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+</Tag>
+
+<style>
+.fluid-surface { display:block; position:relative; width:100%; isolation:isolate; }
+.fluid-text { width:auto; padding-block:.18em; margin-block:-.18em; }
+.fill, .fill .fluid-sheet { height:100%; }
+.fluid-sheet { display:block; position:relative; visibility:visible; }
+.fluid-canvas { position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); max-width:none; pointer-events:none; visibility:hidden; }
+.fluid-surface[data-fluid-ready='true'] > .fluid-sheet { visibility:hidden; opacity:0; }
+.fluid-text[data-fluid-ready='true'] > .fluid-sheet { visibility:visible; }
+.fluid-surface[data-fluid-ready='true'] > .fluid-canvas { visibility:visible; }
+@media(prefers-reduced-motion:reduce) {
+  .fluid-sheet { visibility:visible!important; opacity:1!important; }
+  .fluid-canvas { visibility:hidden!important; }
+}
+</style>

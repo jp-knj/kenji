@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mountPageLiquid, liquidRegion } from '../../src/scripts/page-liquid.js';
 
 function fixture(t, { motion = true, failCompile = false } = {}) {
-  const draws = [], clears = [], times = [], frames = new Map();
+  const draws = [], clears = [], times = [], bends = [], pointers = [], frames = new Map();
   let serial = 0, contexts = 0, textures = 0, top = 0, area, theme;
   const methods = {
     texStorage2D() {}, getShaderPrecisionFormat: () => ({ precision: 23 }),
@@ -13,11 +13,12 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
     getShaderInfoLog: () => 'Expected compile failure', getAttribLocation: () => 0,
     getUniformLocation: (_program, name) => name, getError: () => 0, NO_ERROR: 0,
     uniform4f: (_name, ...value) => { area = value; },
-    uniform1f: (name, value) => { if (name === 'u_theme') theme = value; if (name === 'u_time') times.push(value); },
+    uniform1f: (name, value) => { if (name === 'u_theme') theme = value; if (name === 'u_time') times.push(value); if (name === 'u_clothBend') bends.push(value); },
+    uniform3f: (name, ...value) => { if (name === 'u_pointer') pointers.push(value); },
     drawArrays: () => draws.push({ area, theme }), clearColor: (...value) => clears.push(value),
   };
   const gl = new Proxy(methods, { get: (obj, key) => obj[key] ?? (/^[A-Z_0-9]+$/.test(key) ? key : () => {}) });
-  const canvas = Object.assign(new EventTarget(), { getContext() { contexts++; return gl; },
+  const canvas = Object.assign(new EventTarget(), { style: {}, getContext() { contexts++; return gl; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 800 }) });
   const image = Object.assign(new EventTarget(), { complete: true, naturalWidth: 768, naturalHeight: 960 });
   const region = (y, h, theme = 'blue', end) => ({
@@ -32,9 +33,9 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
   const footer = region(4400, 150);
   const root = Object.assign(new EventTarget(), { dataset: {}, querySelector: key => key === '[data-page-liquid]' ? canvas : image,
     querySelectorAll: () => [hero, note, about, ending] });
-  const document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => footer });
+  const document = Object.assign(new EventTarget(), { hidden: false, documentElement: {scrollHeight:4550}, querySelector: () => footer });
   [hero, note, about, ending].forEach(element => { element.ownerDocument = document; });
-  const window = new EventTarget();
+  const window = Object.assign(new EventTarget(), {scrollY:0});
   const globals = { document, window, devicePixelRatio: 1,
     ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++serial, fn); return serial; },
@@ -50,10 +51,24 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
   const instance = mountPageLiquid(root, { motion });
   t.after(() => { instance?.destroy(); restoreGlobals.forEach(restore => restore()); console.warn = originalWarn; });
   function advance(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
-  return { root, canvas, document, window, instance, frames, draws, clears, times, advance,
+  return { root, canvas, document, window, instance, frames, draws, clears, times, bends, pointers, advance,
     contexts: () => contexts, textures: () => textures,
-    scroll(value) { top = value; window.dispatchEvent(new Event('scroll')); } };
+    scroll(value) { top = value; window.scrollY = value; window.dispatchEvent(new Event('scroll')); } };
 }
+
+test('Hero cloth responds to scrolling and pointer movement, then respects reduced motion', t => {
+  const f = fixture(t); f.advance(0);
+  f.scroll(60); f.advance(34); f.advance(68);
+  assert.ok(f.bends.at(-1) > 0 && f.bends.at(-1) <= 1.5);
+  f.root.dispatchEvent(Object.assign(new Event('pointermove'), {clientX:300,clientY:300,pointerType:'mouse'}));
+  for (let n=3;n<90;n++) f.advance(n*34);
+  assert.ok(f.pointers.at(-1)[2] > .5);
+  assert.ok(Math.abs(f.bends.at(-1)) < .001, 'Scroll folds settle without continuing input');
+  f.instance.setMotion(false); f.scroll(20); f.advance(3100);
+  assert.equal(f.bends.at(-1),0);
+  assert.equal(f.pointers.at(-1)[2],0);
+  assert.equal(f.frames.size,0);
+});
 
 test('Hero, About and the ending share one GPU context while Works and Journal remain still', t => {
   const f = fixture(t);
@@ -76,6 +91,27 @@ test('Hero, About and the ending share one GPU context while Works and Journal r
   assert.deepEqual(f.draws.at(-1).area, [0, 300, 1200, 650], 'Contact and Footer form one uninterrupted field');
   assert.equal(f.draws.at(-1).theme, 4, 'Contact and Footer use the vermilion palette');
   assert.ok(f.frames.size > 0);
+});
+
+for (const motion of [true, false]) test(`fast scrolling keeps the previous background in its document region (motion: ${motion})`, t => {
+  const f = fixture(t, {motion});
+  const canvasTop = () => Number(f.canvas.style.transform.match(/[-\d.]+/)[0]);
+  f.advance(0);
+  const draws = f.draws.length;
+  f.scroll(3600);
+  assert.equal(canvasTop(), 0, 'The cached Hero frame scrolls away before the next paint');
+  assert.equal(f.draws.length, draws);
+  f.advance(16);
+  assert.equal(canvasTop(), 3600);
+  assert.equal(f.draws.at(-1).theme, 4);
+  assert.equal(canvasTop() + f.draws.at(-1).area[1], 3900, 'Footer pigment is anchored at the document position');
+  f.scroll(3750);
+  assert.equal(canvasTop() + f.draws.at(-1).area[1], 3900, 'Another fast scroll cannot move the cached color into a different section');
+  f.advance(20);
+  assert.equal(canvasTop() + 800, 4550, 'The canvas ends at the page bottom');
+  f.scroll(3900); f.advance(34);
+  assert.equal(canvasTop(), 3750, 'Overscroll cannot extend the page with an oversized background');
+  assert.equal(canvasTop() + f.draws.at(-1).area[1], 3900);
 });
 
 test('reduced motion, hidden tabs and BFCache suspend the render loop', t => {

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="about-fold-paper" width="43" height="47" patternUnits="userSpaceOnUse">
+      <g fill="#091D70" opacity=".11">
+        <circle cx="3.2" cy="6.1" r=".35"></circle><circle cx="14.5" cy="22.8" r=".42"></circle><circle cx="35.1" cy="12.6" r=".3"></circle>
+        <circle cx="25.7" cy="40.2" r=".55"></circle><circle cx="7.3" cy="35.1" r=".28"></circle><circle cx="40.1" cy="31.6" r=".4"></circle>
+        <path d="m18 6 1.4.5m12 21 1-.5M3 19l.8.7M16 43l1.7-.4" stroke="#091D70" stroke-width=".35"></path>
+      </g>
+      <g fill="#F6F3EA" opacity=".44">
+        <circle cx="28.2" cy="9.6" r=".65"></circle><circle cx="12.6" cy="13.2" r=".4"></circle><circle cx="34.4" cy="37.1" r=".6"></circle>
+        <circle cx="20.3" cy="30.8" r=".3"></circle><circle cx="4.8" cy="43.2" r=".48"></circle>
+      </g>
+    </pattern>
+    <pattern id="about-fold-grain" width="17" height="19" patternUnits="userSpaceOnUse">
+      <g fill="#F6F3EA">
+        <circle cx="2" cy="2.5" r=".65" opacity=".3"></circle><circle cx="10.6" cy="6.8" r=".8" opacity=".24"></circle>
+        <circle cx="5.2" cy="14.1" r=".4" opacity=".65"></circle><circle cx="14.7" cy="16.4" r=".55" opacity=".32"></circle>
+      </g>
+      <g fill="#091D70">
+        <circle cx="7.2" cy="5" r=".45" opacity=".22"></circle><circle cx="13.1" cy="12.3" r=".65" opacity=".19"></circle>
+        <circle cx="2.3" cy="9.4" r=".35" opacity=".29"></circle>
+      </g>
+    </pattern>
+    <pattern id="about-fold-dots" width="5.4" height="5.1" patternUnits="userSpaceOnUse" patternTransform="rotate(13)">
+      <circle cx="1.8" cy="1.6" r=".85" fill="#F6F3EA"></circle>
+      <circle cx="4.1" cy="4.2" r=".32" fill="#F6F3EA" opacity=".8"></circle>
+    </pattern>
+
+      <linearGradient id="about-fold-cloth" x1=".12" y1="0" x2=".73" y2="1">
+        <stop offset="0" stop-color="#B58B4B"></stop>
+        <stop offset=".32" stop-color="#B58B4B"></stop>
+        <stop offset=".45" stop-color="#F6F3EA"></stop>
+        <stop offset=".54" stop-color="#B58B4B"></stop>
+        <stop offset="1" stop-color="#091D70"></stop>
+      </linearGradient>
+      <linearGradient id="about-fold-blue" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#091D70"></stop><stop offset=".57" stop-color="#2F57D8"></stop><stop offset="1" stop-color="#2F57D8"></stop>
+      </linearGradient>
+      <linearGradient id="about-fold-glint" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F6F3EA" stop-opacity="0"></stop>
+        <stop offset=".48" stop-color="#F6F3EA" stop-opacity=".62"></stop>
+        <stop offset="1" stop-color="#F6F3EA" stop-opacity=".08"></stop>
+      </linearGradient>
+
+  </defs>
+
+    <rect width="300" height="300" fill="#091D70"></rect>
+    <path d="M-32-30H332V328H228C224 270 192 237 137 215 52 180 7 154-10 96Z" fill="url(#about-fold-blue)"></path>
+    <path d="M-24-42H324V321H285C285 250 236 208 155 168 74 128 31 112 10 59Z" fill="url(#about-fold-cloth)"></path>
+    <path d="M-12-28C23 55 57 86 137 123 224 164 286 213 320 293" fill="none" stroke="url(#about-fold-glint)" stroke-width="13"></path>
+    <path d="M-18 29C21 121 66 146 150 181 224 212 264 251 268 310" fill="none" stroke="#2F57D8" stroke-width="4" opacity=".6"></path>
+    <rect width="300" height="300" fill="url(#about-fold-grain)"></rect>
+    <rect width="300" height="300" fill="url(#about-fold-paper)"></rect>
+
+</svg>

@@ -36,6 +36,11 @@ import { siteIdentity } from '../data/site';
 </BaseLayout>
 
 <style>
+.page-liquid {
+  position:absolute; inset:0 0 auto; z-index:-1; display:block;
+  width:100%; height:100vh; height:100dvh; pointer-events:none; visibility:hidden;
+}
+:global(.ink-home[data-liquid-ready='true']) .page-liquid { visibility:visible; }
 .reading-progress { z-index:80; }
 .portfolio-frame :global(section[id]) { scroll-margin-top:24px; }
 </style>

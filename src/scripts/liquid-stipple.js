@@ -85,11 +85,36 @@ const hash = seed => {
 
 /** Static pigment layers for browsers without WebGL; no animation loop or filters. */
 export function drawLiquidStippleStill(context, source, width, height, cssWidth, theme = 'blue') {
+  if (theme === 'blue-brown') {
+    // Keep the blue paper and two pigment depths when WebGL is unavailable.
+    context.fillStyle = '#2f57d8';
+    context.fillRect(0, 0, width, height);
+    const scale = width / cssWidth;
+    for (const layer of [
+      {spacing: 10.8, depth: .9, seed: 37, color: [83, 115, 219], opacity: .24},
+      {spacing: 6.2, depth: .15, seed: 173, color: [150, 168, 225], opacity: .30},
+    ]) {
+      const spacing = layer.spacing * scale;
+      for (let y = 0, row = 0; y < height; y += spacing, row++) for (let x = 0, col = 0; x < width; x += spacing, col++) {
+        const seed = Math.imul(col, 19349663) ^ Math.imul(row, 73856093) ^ layer.seed;
+        const px = x + spacing * (.28 + hash(seed) * .44);
+        const py = y + spacing * (.28 + hash(seed + 71) * .44);
+        const i = (clamp(Math.round(py), 0, height - 1) * width + clamp(Math.round(px), 0, width - 1)) * 4;
+        const light = clamp((source[i] * .2126 + source[i + 1] * .7152 + source[i + 2] * .0722) / 255 * .6 + .285);
+        const radius = spacing * (.055 + light * .15 + hash(seed + 19) * .075);
+        const alpha = layer.opacity * .8 * 1.95 * (.91 - layer.depth * .47) * (.65 + hash(seed + 42) * .35);
+        context.fillStyle = `rgba(${layer.color.join(',')},${alpha})`;
+        context.beginPath(); context.arc(px, py, radius, 0, Math.PI * 2); context.fill();
+        if (layer.depth > .5) {
+          context.fillStyle = `rgba(${layer.color.join(',')},${alpha * .15})`;
+          context.beginPath(); context.arc(px, py, radius + spacing * .15, 0, Math.PI * 2); context.fill();
+        }
+      }
+    }
+    return;
+  }
   const output = context.createImageData(width, height);
-  const warmShadows = theme === 'blue-brown';
-  const [base, deep, pale] = warmShadows
-    ? [[47, 87, 216], [96, 57, 34], [135, 179, 219]]
-    : [[47, 87, 216], [16, 33, 79], [135, 179, 219]];
+  const [base, deep, pale] = [[47, 87, 216], [16, 33, 79], [135, 179, 219]];
   const sample = (x, y) => {
     const i = (clamp(Math.round(y), 0, height - 1) * width + clamp(Math.round(x), 0, width - 1)) * 4;
     return (source[i] * .2126 + source[i + 1] * .7152 + source[i + 2] * .0722) / 255;
@@ -99,7 +124,7 @@ export function drawLiquidStippleStill(context, source, width, height, cssWidth,
     const presence = smooth(.13, .70, y / height);
     const wash = smooth(.38, .9, light) * presence * .22;
     for (let channel = 0; channel < 3; channel++) {
-      const tone = warmShadows ? smooth(.08, .68, light) : .62 + light * .27;
+      const tone = .62 + light * .27;
       const medium = deep[channel] + (base[channel] - deep[channel]) * tone;
       output.data[i + channel] = medium + (pale[channel] - medium) * wash;
     }

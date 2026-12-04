@@ -121,7 +121,7 @@ assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.se
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Kenjiです。', '山口出身。', 'Astro Japan', 'GitHub', '新しいタブで開く'):
+for text in ('Kenjiです。', '山口出身。', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
@@ -162,7 +162,7 @@ assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener n
 assert html.count('data-journal-preview-image') == 1
 assert html.count('data-journal-ink-transition') == 1
 assert 'data-journal-cursor' not in html
-assert html.count('data-ink-preview-trigger') == 5, 'All five articles select the adjacent preview'
+assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
@@ -177,11 +177,8 @@ for page in content_pages.values():
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'about', 'contact']
-assert len(home.liquid_regions) == 5
-about_liquid = next(region for region in home.liquid_regions if region.get('id') == 'about')
-assert about_liquid['data-liquid-theme'] == 'gray'
-assert about_liquid['data-liquid-bleed'] == '24'
+assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'contact']
+assert len(home.liquid_regions) == 4
 assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
@@ -247,6 +244,9 @@ while pending:
         text = path.read_text()
         css_refs = [next(value for value in match.groups() if value is not None)
                     for match in css_url.finditer(text)]
+        # Runtime CSS URLs (for example an embedded SVG font data URL) are not
+        # literal files. Their static fetch sources are checked separately.
+        css_refs = [ref for ref in css_refs if '${' not in ref]
         pending.extend((path, ref) for ref in quoted_asset.findall(text) + css_refs)
 
 public = ROOT / 'public'

@@ -1,15 +1,23 @@
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { readInteractionChoice } from './interaction-notice.js';
+import { mountFluidSurfaces } from './fluid-surfaces.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let interactionEnabled = readInteractionChoice() !== 'off';
+let fluidSurfaces;
+try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches && interactionEnabled }); }
+catch (error) { console.warn('Images are using their static surfaces.', error); }
 let journalPreview;
 try {
   journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), {
     motion: !reduced.matches && interactionEnabled,
   });
 } catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
-const syncMotion = () => journalPreview?.setMotion(!reduced.matches && interactionEnabled);
+const syncMotion = () => {
+  const motion = !reduced.matches && interactionEnabled;
+  journalPreview?.setMotion(motion);
+  fluidSurfaces?.setMotion(motion);
+};
 reduced.addEventListener('change', syncMotion);
 addEventListener('siteinteractionchange', event => {
   interactionEnabled = event.detail?.enabled === true;

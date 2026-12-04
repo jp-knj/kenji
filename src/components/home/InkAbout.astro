@@ -1,24 +1,34 @@
 ---
 import workbench from '../../assets/profile/gallery-workbench.webp';
 import forest from '../../assets/profile/gallery-forest.webp';
+import ribbon from '../../assets/profile/about-ribbon.svg?url';
+import fold from '../../assets/profile/about-fold.svg?url';
 ---
-<section class="ink-about" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
+<section class="ink-about" id="about" aria-labelledby="about-heading">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
+    <p class="about-rail">手を動かす</p>
     <header class="about-title-band">
       <h2 id="about-heading">A little about me.</h2>
     </header>
-    <div class="about-collage" aria-label="インク、紙、制作風景と水辺のコラージュ">
-      <figure class="about-ink-panel">
-        <div class="about-material about-ink" data-about-material="ink" aria-hidden="true"></div>
-      </figure>
+    <div class="about-color-band" aria-hidden="true"></div>
+    <div class="about-mosaic">
+      <div class="about-ink-panel" aria-hidden="true">
+        <div class="about-material about-ink" data-about-material="ink">
+          <img src={ribbon} alt="" width="300" height="700" loading="lazy" decoding="async" />
+        </div>
+      </div>
       <div class="about-material-stack" aria-hidden="true">
-        <div class="about-material about-gradient" data-about-material="gradient"></div>
+        <div class="about-material about-gradient" data-about-material="gradient">
+          <img src={fold} alt="" width="300" height="300" loading="lazy" decoding="async" />
+        </div>
         <div class="about-material about-drops" data-about-material="drops"><i></i><i></i><i></i></div>
       </div>
       <figure class="about-paper-panel">
         <div class="about-material about-paper-photo" data-about-material="paper">
-          <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+          <div class="about-photo-sheet">
+            <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+          </div>
         </div>
       </figure>
       <figure class="about-landscape-panel">
@@ -26,17 +36,168 @@ import forest from '../../assets/profile/gallery-forest.webp';
           <img src={forest.src} alt="水辺に広がる木立と、水面に映る光。" width={forest.width} height={forest.height} loading="lazy" decoding="async" />
         </div>
       </figure>
-    </div>
-    <div class="about-story">
-      <p class="about-lead">見た目を考え、<br />コードを書き、<br />動かして確かめる。</p>
-      <div class="about-copy">
-        <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
-        <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
-        <nav class="about-links" aria-label="自己紹介の関連リンク">
-          <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
-          <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
-        </nav>
+      <div class="about-copy about-copy--practice">
+        <p>Kenjiです。ウェブのデザインと実装をしています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
+      </div>
+      <div class="about-copy about-copy--places">
+        <p>山口出身。マニラで働いた経験があり、現在は杭州と東京で暮らしています。場所やことばの違いから得た気づきを、制作につなげています。</p>
       </div>
     </div>
   </div>
 </section>
+
+<style>
+.ink-about {
+  --about-paper:#f6f3ea;
+  --about-navy:#091d70;
+  --about-orange:#f0522b;
+  --about-ochre:#b58b4b;
+  position:relative;
+  isolation:isolate;
+  margin:0;
+  padding:0;
+  background:var(--about-paper);
+  box-shadow:0 0 0 100vmax var(--about-paper);
+  clip-path:inset(0 -100vmax);
+  color:var(--about-navy);
+}
+.ink-about::before {
+  content:'';
+  position:absolute;
+  inset:0 calc(50% - 50vw);
+  z-index:0;
+  pointer-events:none;
+  background:url('/assets/textures/natural-paper.png') repeat;
+  background-size:523px 384px;
+  mix-blend-mode:multiply;
+  filter:grayscale(1);
+  opacity:.3;
+}
+.about-anchor { position:absolute; top:0; }
+.about-sheet {
+  position:relative;
+  z-index:1;
+  display:grid;
+  grid-template-columns:clamp(36px,4vw,64px) minmax(0,1fr);
+  gap:0;
+  min-width:0;
+  margin:0;
+  border-block:2px solid color-mix(in srgb,var(--blue) 28%,transparent);
+}
+.about-rail {
+  grid-column:1;
+  grid-row:1/4;
+  justify-self:center;
+  align-self:start;
+  position:sticky;
+  top:calc(var(--header-height) + 24px);
+  margin:24px 0;
+  writing-mode:vertical-rl;
+  color:var(--blue);
+  font:500 .875rem/1.5 var(--sans);
+  letter-spacing:.16em;
+}
+.about-title-band,.about-color-band,.about-mosaic { grid-column:2; }
+.about-title-band {
+  display:flex;
+  align-items:flex-end;
+  min-height:clamp(170px,16vw,270px);
+  padding:clamp(32px,4vw,64px) clamp(28px,3.2vw,54px) 26px;
+  overflow:hidden;
+  background:var(--blue);
+}
+.about-title-band h2 {
+  margin:0;
+  max-width:100%;
+  color:var(--about-paper);
+  font:550 clamp(56px,7.1vw,128px)/.98 var(--display);
+  letter-spacing:-.055em;
+  text-wrap:balance;
+}
+.about-color-band {
+  min-height:clamp(96px,9vw,176px);
+  background:var(--about-ochre);
+}
+.about-mosaic {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:clamp(250px,24vw,380px) auto auto;
+  min-width:0;
+  overflow:hidden;
+}
+.about-mosaic > figure,.about-ink-panel { position:relative; min-width:0; min-height:0; margin:0; overflow:hidden; }
+.about-ink-panel { grid-column:1; grid-row:1/4; }
+.about-material-stack {
+  grid-column:2;
+  grid-row:1/4;
+  display:grid;
+  grid-template-rows:clamp(250px,24vw,380px) minmax(0,1fr);
+  min-width:0;
+  min-height:0;
+}
+.about-paper-panel { grid-column:3; grid-row:1/4; }
+.about-landscape-panel { grid-column:4; grid-row:1/4; }
+.about-material { position:relative; isolation:isolate; width:100%; height:100%; min-height:0; overflow:hidden; }
+.about-material img { display:block; width:100%; height:100%; object-fit:cover; }
+.about-ink,.about-gradient { background:var(--about-paper); }
+.about-drops { background:var(--about-orange); }
+.about-drops i { position:absolute; display:block; background:var(--about-paper); border-radius:50%; }
+.about-drops i:first-child { width:24%; height:13%; left:54%; top:66%; border-radius:60% 40% 64% 36%; transform:rotate(-28deg); }
+.about-drops i:nth-child(2) { width:9%; aspect-ratio:1; right:52%; top:70%; }
+.about-drops i:nth-child(3) { width:6%; aspect-ratio:1; left:18%; top:85%; background:var(--about-navy); }
+.about-paper-photo {
+  padding:clamp(40px,4.8vw,80px) clamp(18px,2vw,32px);
+  background:linear-gradient(90deg,#b58b4b25 0 49.8%,#b58b4b48 50% 100%),url('/assets/textures/natural-paper.png'),var(--about-paper);
+}
+.about-photo-sheet { height:clamp(320px,32vw,500px); transform:rotate(-2deg); }
+.about-paper-photo img { object-position:52% 50%; filter:contrast(1.04) drop-shadow(1px 3px 3px #091d701c); }
+.about-halftone { background:var(--blue); }
+.about-halftone img { filter:grayscale(1) contrast(2.1); mix-blend-mode:screen; opacity:.8; object-position:42% 50%; }
+.about-halftone::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.68;
+  background:radial-gradient(circle,var(--blue) .8px,transparent 1.25px);
+  background-size:3.5px 3.5px;
+  mask-image:linear-gradient(0deg,#000 20%,#0007 90%);
+}
+.about-copy {
+  position:relative;
+  z-index:3;
+  min-width:0;
+  padding:clamp(30px,3.5vw,58px);
+  background:var(--about-paper);
+}
+.about-copy--practice { grid-column:1/3; grid-row:2; }
+.about-copy--places { grid-column:3/5; grid-row:3; }
+.about-copy p { margin:0; font:400 clamp(1.25rem,1.55vw,1.5rem)/1.95 var(--sans); letter-spacing:.015em; line-break:strict; overflow-wrap:anywhere; }
+@media(max-width:1000px) {
+  .about-mosaic { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:320px auto 420px auto; }
+  .about-ink-panel { grid-column:1; grid-row:1; }
+  .about-material-stack { grid-column:2; grid-row:1; grid-template-rows:2fr 1fr; }
+  .about-copy--practice { grid-column:1/-1; grid-row:2; }
+  .about-paper-panel { grid-column:1; grid-row:3; }
+  .about-landscape-panel { grid-column:2; grid-row:3; }
+  .about-copy--places { grid-column:1/-1; grid-row:4; }
+  .about-paper-photo { padding:40px 28px; }
+  .about-photo-sheet { height:100%; }
+  .about-drops i:first-child { top:28%; height:48%; width:18%; }
+  .about-drops i:nth-child(2) { top:42%; }
+  .about-drops i:nth-child(3) { top:20%; }
+}
+@media(max-width:600px) {
+  .about-sheet { grid-template-columns:minmax(0,1fr); }
+  .about-rail { grid-column:1; grid-row:auto; position:static; justify-self:start; writing-mode:horizontal-tb; margin:16px 22px; }
+  .about-title-band,.about-color-band,.about-mosaic { grid-column:1; }
+  .about-title-band { min-height:180px; padding:30px 22px 24px; }
+  .about-title-band h2 { max-width:11ch; font-size:clamp(48px,13vw,76px); line-height:1; }
+  .about-mosaic { grid-template-rows:240px auto 310px auto; }
+  .about-copy { padding:30px 22px; }
+  .about-copy p { font-size:1.125rem; }
+  .about-paper-photo { padding:34px 16px; }
+}
+</style>

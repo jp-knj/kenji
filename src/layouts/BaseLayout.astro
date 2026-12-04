@@ -48,13 +48,18 @@ html:root {
   --section-space:clamp(180px,16vw,280px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
   --section-heading-size:clamp(32px,5vw,80px); --closing-heading-size:clamp(44px,8vw,128px);
   --content-max-width:1800px; --display-weight:650; --header-height:76px;
+  --home-hero-height:70vh;
   --label:var(--sans);
   background:var(--paper);
   scroll-padding-top:var(--header-height);
 }
 html:root:has(.ink-home) { background:var(--blue); }
 body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); }
-body.ink-home { background:var(--blue); color:var(--paper); }
+body.ink-home {
+  /* Document-aligned colors remain visible while the GPU catches up to scrolling. */
+  background:linear-gradient(var(--blue),var(--blue)) top / 100% var(--home-hero-height) no-repeat var(--footer-paper);
+  color:var(--paper);
+}
 body::before {
   content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.055;
   background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");

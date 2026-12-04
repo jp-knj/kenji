@@ -1,5 +1,6 @@
 ---
 import WorkArtwork from './WorkArtwork.astro';
+import FluidSurface from '../FluidSurface.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
@@ -17,20 +18,22 @@ const cards = await resolveHomeItems(thingsMade);
         return (
           <li class:list={['work-item', `work-item--${variant}`]} data-floating-card data-card-id={card.id}>
             <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
-              <div class="work-meta">
+              <FluidSurface id={`work-meta-${card.id}`} text strength={.65}><span class="work-meta">
                 <span>{card.source}</span>
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
-              </div>
+              </span></FluidSurface>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
-                {card.id === 'journal-water-field' ? <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
-                  : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
+                <FluidSurface id={`work-title-${card.id}`} text strength={.65}>
+                  {card.id === 'journal-water-field' ? <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
+                    : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
+                </FluidSurface>
               </h3>
               <div class="work-visual" aria-hidden="true">
-                <WorkArtwork variant={variant} />
+                <FluidSurface id={`work-${card.id}`} fill strength={.65}><WorkArtwork variant={variant} /></FluidSurface>
                 <span class="work-open">{card.external ? 'View on GitHub' : 'View project'}</span>
               </div>
               {card.description && <div class="work-caption">
-                <p>{card.description}</p>
+                <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>
               </div>}
               {card.external && <span class="work-sr-only">（新しいタブで開く）</span>}
             </a>
@@ -46,6 +49,7 @@ const cards = await resolveHomeItems(thingsMade);
   --work-navy:#091d70;
   --work-orange:#f0522b;
   --work-ochre:#b58b4b;
+  --works-heading-size:clamp(3.5rem,7vw,7.5rem);
   position:relative;
   isolation:isolate;
   background:var(--paper);
@@ -53,13 +57,14 @@ const cards = await resolveHomeItems(thingsMade);
   padding:clamp(100px,10vw,180px) var(--section-inset) clamp(140px,13vw,230px);
 }
 .works-heading { margin-bottom:clamp(90px,9vw,155px); }
-.works-heading h2 { font:650 var(--section-heading-size)/1.08 var(--display); letter-spacing:-.04em; }
+.works-heading h2 { font:650 var(--works-heading-size)/1.04 var(--display); letter-spacing:-.04em; }
 .works-composition { position:relative; isolation:isolate; min-width:0; touch-action:pan-y; }
 .works-grid {
+  --works-column-gap:clamp(18px,2vw,36px);
   position:relative;
   display:grid;
   grid-template-columns:repeat(12,minmax(0,1fr));
-  column-gap:clamp(18px,2vw,36px);
+  column-gap:var(--works-column-gap);
   row-gap:100px;
   margin:0;
   padding:0;
@@ -76,7 +81,12 @@ const cards = await resolveHomeItems(thingsMade);
 }
 .work-item { min-width:0; align-self:start; container-type:inline-size; touch-action:pan-y; }
 .work-item--water { grid-column:2 / span 4; }
-.work-item--diagnostics { grid-column:6 / -1; margin-top:clamp(160px,19vw,310px); }
+.work-item--diagnostics {
+  grid-column:6 / -1;
+  /* Half a track and gutter within this seven-column span. */
+  margin-left:calc((100% + var(--works-column-gap)) / 14);
+  margin-top:clamp(160px,19vw,310px);
+}
 .work-link { display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
 .work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-bottom:24px; font:450 .875rem/1.6 var(--sans); }
 .work-meta time { font-size:.8125rem; }
@@ -86,14 +96,14 @@ const cards = await resolveHomeItems(thingsMade);
   width:max-content;
   max-width:100%;
   margin:0 0 -.12em -.045em;
-  font:550 clamp(3.25rem,32cqw,9.375rem)/.9 var(--display);
+  font:550 calc(var(--works-heading-size) * .85)/1.12 var(--display);
   letter-spacing:-.065em;
   transition:color 220ms;
 }
-.work-item--diagnostics .work-title { font-size:clamp(2.5rem,16cqw,7.625rem); }
+.work-item--water .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
 .work-title-dot { color:var(--work-orange); }
-.work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:hidden; background:var(--blue); border-radius:3px; }
-.work-item--diagnostics .work-visual { aspect-ratio:1.48; background:var(--work-ochre); }
+.work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:visible; background:transparent; }
+.work-item--diagnostics .work-visual { aspect-ratio:1.48; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 1rem/1.9 var(--sans); }
 .work-open {
@@ -125,20 +135,16 @@ const cards = await resolveHomeItems(thingsMade);
 [data-works-motion='on'] .work-item { will-change:transform; }
 @media(max-width:1100px) {
   .work-item--water { grid-column:1 / span 5; }
-  .work-item--diagnostics { grid-column:6 / -1; margin-top:180px; }
-  .work-title { font-size:clamp(3.25rem,29cqw,6.875rem); }
+  .work-item--diagnostics { margin-top:180px; }
 }
 @media(max-width:740px) {
-  .works-gallery { padding-block:88px 110px; }
+  .works-gallery { --works-heading-size:clamp(2.5rem,10vw,3.5rem); padding-block:88px 110px; }
   .works-heading { margin-bottom:72px; }
-  .works-heading h2 { font-size:clamp(1.75rem,7vw,2.875rem); }
   .works-grid { grid-template-columns:minmax(0,1fr); row-gap:96px; }
   .works-grid::before { display:none; }
   .work-item--water,.work-item--diagnostics { grid-column:1; margin-top:0; }
   .work-item--water { margin-right:12%; }
   .work-item--diagnostics { margin-left:5%; }
-  .work-title { font-size:clamp(3rem,27cqw,7rem); }
-  .work-item--diagnostics .work-title { font-size:clamp(1.75rem,15.2cqw,5rem); }
   .work-meta { margin-bottom:20px; }
   .work-visual { aspect-ratio:4/4.8; }
   .work-item--diagnostics .work-visual { aspect-ratio:1.12; }

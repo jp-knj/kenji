@@ -2,8 +2,12 @@ import { mountInkPrintFallback } from './ink-print-fallback.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksWaterMotion } from './works-water-motion.js';
+import { mountFluidSurfaces } from './fluid-surfaces.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let fluidSurfaces;
+try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
+catch (error) { console.warn('Images are using their static surfaces.', error); }
 let pageLiquid;
 try { pageLiquid = mountPageLiquid(document.body, { motion: !reduced.matches }); }
 catch (error) { console.warn('The page is using its static backgrounds.', error); }
@@ -20,6 +24,7 @@ for (const root of document.querySelectorAll('[data-ink-field]')) {
   catch (error) { console.warn('The ink print is using its photograph.', error); }
 }
 reduced.addEventListener('change', () => {
+  fluidSurfaces?.setMotion(!reduced.matches);
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);
   worksWater?.setMotion(!reduced.matches);

@@ -1,10 +1,5 @@
-.page-liquid {
-  position:fixed; inset:0; z-index:-1; display:block;
-  width:100%; height:100%; pointer-events:none; visibility:hidden;
-}
-.ink-home[data-liquid-ready='true'] .page-liquid { visibility:visible; }
 /* Only a successful frame replaces the ordinary section backgrounds. */
-.ink-home.ink-home[data-liquid-ready='true'] :is(.ink-hero,.ink-hero-field,.ink-hero-note,.site-footer,#contact) {
+.ink-home.ink-home[data-liquid-ready='true'] :is(.ink-hero,.ink-hero-field,.ink-hero-note,#contact) {
   background-color:transparent; box-shadow:none;
 }
 .ink-home[data-liquid-ready='true'] .ink-hero-field :is(.ink-water-source,.ink-water-canvas),
@@ -263,90 +258,8 @@
 .ink-home.ink-home #works .fc-card:first-child .fc-image canvas { z-index:0; }
 .ink-home.ink-home #works .fc-diagnostics { background:#b09469; }
 .ink-home.ink-home #works .tool-sources>span { border-color:#3e3d3f70; }
-.ink-home.ink-home #about { border-block:1px solid #f6f3ea; }
-
-.ink-home.ink-home .portfolio-frame #about.ink-about {
-  --paper:var(--cool-paper);
-  --about-mat:#cbd1d7;
-  --about-gap:var(--content-gap);
-  position:relative;
-  isolation:isolate;
-  display:block;
-  margin:0;
-  padding:var(--section-space) var(--section-inset);
-  background:var(--paper);
-  /* Carry the paper across the viewport gutters and the adjoining section gap. */
-  box-shadow:0 0 0 100vmax var(--paper);
-  clip-path:inset(-24px -100vmax);
-  color:var(--ink);
-  overflow:visible;
-  border:0;
-}
-.ink-home.ink-home[data-liquid-ready='true'] .portfolio-frame #about.ink-about {
-  background-color:transparent;
-  box-shadow:none;
-}
-.ink-about::before {
-  content:'';
-  position:absolute;
-  /* Match the full-width color wash, including its 24px vertical bleed. */
-  inset:-24px calc(50% - 50vw);
-  z-index:0;
-  pointer-events:none;
-  background-image:url('/assets/textures/natural-paper.png');
-  background-size:523px 384px;
-  mix-blend-mode:multiply;
-  filter:grayscale(1);
-  opacity:.3;
-}
-.about-cloth { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; visibility:hidden; }
-.ink-about[data-paper-cloth-ready='true'] .about-cloth { visibility:visible; }
-.ink-about[data-paper-cloth-ready='true']::before { visibility:hidden; }
-.about-sheet { position:relative; z-index:1; display:grid; gap:var(--section-gap); min-width:0; }
-.about-title-band { background:transparent; color:var(--blue); }
-.ink-home #about.ink-about .about-title-band h2 { margin:0; color:var(--blue); font:650 var(--section-heading-size)/1.12 var(--display); letter-spacing:-.035em; text-wrap:balance; }
-.about-collage { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--about-gap); height:clamp(390px,34vw,530px); }
-.about-collage figure { position:relative; min-width:0; height:100%; margin:0; overflow:hidden; }
-.about-material { position:relative; isolation:isolate; overflow:hidden; width:100%; height:100%; }
-.about-material canvas { position:absolute!important; inset:0; width:100%!important; height:100%!important; z-index:1; pointer-events:none; }
-.about-material img { display:block; width:100%; height:100%; object-fit:cover; }
-.about-material[data-ready='true'] > img,.about-material[data-ready='true'] > i { visibility:hidden; }
-.about-material-stack { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); gap:var(--about-gap); min-width:0; min-height:0; }
-.about-ink { background:radial-gradient(ellipse 90% 70% at 120% 22%,var(--paper) 50%,transparent 62%),radial-gradient(ellipse 70% 85% at -22% 98%,var(--paper) 50%,transparent 65%),linear-gradient(116deg,#3e3d3f 0%,#7b542f 22%,#b09469 45%,#d3b98f 52%,#775537 70%,var(--paper) 90%); }
-.about-gradient { background:linear-gradient(125deg,#2f57d8 6%,#2f57d8 19%,#b09469 31%,var(--paper) 42%,#b09469 47%,#3e3d3f 59%,#2f57d8 85%); }
-.about-drops { background:var(--paper); }
-.about-drops i { position:absolute; display:block; background:var(--blue); }
-.about-drops i:first-child { width:35%; height:38%; left:23%; top:40%; border-radius:45% 55% 68% 32% / 32% 49% 51% 68%; transform:rotate(-16deg); }
-.about-drops i:nth-child(2) { width:13%; aspect-ratio:1; right:18%; top:18%; border-radius:43% 57% 58% 42%; transform:rotate(30deg); }
-.about-drops i:nth-child(3) { width:7%; aspect-ratio:1; left:20%; top:23%; border-radius:50%; }
-.about-paper-panel { background:var(--about-mat); }
-.about-paper-photo { background:var(--paper); }
-.about-paper-photo img { filter:saturate(.72) contrast(1.05); }
-.about-landscape-panel { background:var(--paper); }
-.about-halftone img { filter:grayscale(1) contrast(1.8); mix-blend-mode:screen; opacity:.75; }
-.about-halftone { background:var(--blue); }
-.about-story { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--about-gap); }
-.ink-home #about.ink-about .about-lead { margin:0; color:var(--blue); font:600 clamp(20px,2.1vw,30px)/1.7 var(--sans); letter-spacing:-.03em; }
-.about-copy { min-width:0; max-width:44em; }
-.ink-home #about.ink-about .about-copy p { margin:0 0 22px; color:var(--ink); font:400 14px/2.1 var(--sans); letter-spacing:.015em; }
-.about-links { display:flex; gap:28px; margin-top:26px; font:600 13px/1.5 var(--display); color:var(--blue); }
-.about-links a { display:inline-flex; align-items:center; gap:24px; min-height:44px; border-bottom:1px solid #2f57d855; text-decoration:none; }
-.about-links a:hover { border-bottom-color:var(--blue); }
-.ink-home .about-links { color:#2443b1; }
-.ink-about :is(a,button):focus-visible { outline:2px solid var(--blue); outline-offset:4px; }
-@media(max-width:900px) {
-  .about-collage { grid-template-columns:repeat(2,minmax(0,1fr)); height:760px; grid-template-rows:repeat(2,minmax(0,1fr)); }
-  .ink-home #about.ink-about .about-copy p { font-size:13px; }
-}
-@media(max-width:600px) {
-  .about-collage { height:580px; }
-  .about-story { grid-template-columns:minmax(0,1fr); gap:24px; }
-  .ink-home #about.ink-about .about-copy p { font-size:13px; line-height:2.1; }
-  .about-links { margin-top:18px; gap:24px; }
-}
 
 /* Rebalance the empty label areas while keeping the reference's main type. */
-.ink-home .about-anchor { position:absolute; top:0; }
 .ink-home .ink-note-signoff { justify-content:flex-end; }
 .ink-home .ink-hero-note .hero-thought { margin-top:30px; }
 .ink-home #works .fc-meta { margin-bottom:16px; font-size:10px; }

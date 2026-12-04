@@ -4,14 +4,14 @@ import { pageLiquidShaders } from './page-liquid-shaders.js';
 const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3, vermilion: 4 };
 const motionRate = .3;
 
-/** Hero, About and the ending share one renderer; Works and Journal stay still. */
-export function liquidRegion(element, width, height) {
+/** Hero and the ending share one renderer; content sections stay still. */
+export function liquidRegion(element, width, height, viewportTop = 0) {
   const box = element.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   const bleed = element.dataset.liquidBleed;
   const inset = bleed === undefined ? 0 : Number(bleed) || 0;
   const left = bleed === undefined ? box.left : 0;
-  const top = box.top - inset;
+  const top = box.top - inset - viewportTop;
   const regionWidth = bleed === undefined ? box.width : width;
   const end = element.dataset.liquidEnd && element.ownerDocument.querySelector(element.dataset.liquidEnd)?.getBoundingClientRect();
   const regionHeight = Math.max(box.height, end ? end.bottom - box.top : 0) + inset * 2;
@@ -46,7 +46,9 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   let program, buffer, imageTexture, flowTexture, flow, shaders = [], uniforms = {};
   let enabled = Boolean(motion), destroyed = false, lost = false, failed = false, uploaded = false, ready = false;
   let width = 0, height = 0, dpr = 1, frame = 0, lastPaint = null, time = 0;
+  let canvasViewportTop = 0;
   let pageActive = true, layoutDirty = true, regions = [];
+  let lastScroll = window.scrollY || 0, clothBend = 0, clothVelocity = 0;
   const pointer = { x: .5, y: .5, strength: 0, targetX: .5, targetY: .5, targetStrength: 0 };
   const cleanups = [];
 
@@ -57,6 +59,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   function stop() {
     cancelAnimationFrame(frame); frame = 0; lastPaint = null;
     pointer.targetStrength = 0; pointer.strength = 0; flow?.resetPointer();
+    clothBend = clothVelocity = 0; lastScroll = window.scrollY || 0;
   }
   function markReady(value) {
     ready = value;
@@ -110,7 +113,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     const position = gl.getAttribLocation(program, 'a_position');
     gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     imageTexture = texture(gl.TEXTURE0); flowTexture = texture(gl.TEXTURE1);
-    uniforms = Object.fromEntries(['image', 'flow', 'imageSize', 'view', 'region', 'time', 'dpr', 'theme', 'strength']
+    uniforms = Object.fromEntries(['image', 'flow', 'imageSize', 'view', 'region', 'time', 'dpr', 'theme', 'strength', 'pointer', 'clothBend']
       .map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
     gl.uniform1i(uniforms.image, 0); gl.uniform1i(uniforms.flow, 1);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
@@ -136,7 +139,13 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, flow.width, flow.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.data);
     }
-    regions = elements.map(element => liquidRegion(element, width, height)).filter(Boolean);
+    // Scroll the last rendered frame with its document region, never over another section.
+    const scrollY = window.scrollY || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - height);
+    const canvasTop = Math.max(0, Math.min(scrollY, maxScroll));
+    canvas.style.transform = `translateY(${canvasTop}px)`;
+    canvasViewportTop = canvasTop - scrollY;
+    regions = elements.map(element => liquidRegion(element, width, height, canvasViewportTop)).filter(Boolean);
     layoutDirty = false;
   }
   function drawRegion(region) {
@@ -160,6 +169,8 @@ export function mountPageLiquid(root, { motion = true } = {}) {
         pointer.x += (pointer.targetX - pointer.x) * ease;
         pointer.y += (pointer.targetY - pointer.y) * ease;
         pointer.strength += (pointer.targetStrength - pointer.strength) * ease;
+        clothVelocity += (-clothBend * 65 - clothVelocity * 12) * dt;
+        clothBend = Math.max(-1.5, Math.min(1.5, clothBend + clothVelocity * dt));
         flow.step(dt * motionRate, time, pointer);
       }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, flowTexture);
@@ -169,6 +180,8 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       gl.uniform2f(uniforms.view, width, height);
       gl.uniform1f(uniforms.time, time);
       gl.uniform1f(uniforms.dpr, canvas.width / width);
+      gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.strength);
+      gl.uniform1f(uniforms.clothBend, clothBend);
       gl.disable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.SCISSOR_TEST);
@@ -211,15 +224,24 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   const resizeObserver = new ResizeObserver(invalidate);
   resizeObserver.observe(canvas); resizeObserver.observe(root);
   elements.forEach(element => resizeObserver.observe(element));
-  listen(window, 'scroll', invalidate, { passive: true });
+  listen(window, 'scroll', () => {
+    const y = window.scrollY || 0;
+    const delta = Math.max(-180, Math.min(180, y - lastScroll));
+    lastScroll = y;
+    if (enabled && pageActive && !document.hidden && regions.some(region => region.theme === 3)) {
+      clothVelocity = Math.max(-12, Math.min(12, clothVelocity + delta * .045));
+    }
+    invalidate();
+  }, { passive: true });
   listen(window, 'resize', invalidate, { passive: true });
   listen(root, 'pointermove', event => {
     if (!enabled || event.pointerType === 'touch') return;
+    const pointerY = event.clientY - canvasViewportTop;
     const inside = regions.some(({ clip: [x, y, w, h] }) =>
-      event.clientX >= x && event.clientX <= x + w && event.clientY >= y && event.clientY <= y + h);
+      event.clientX >= x && event.clientX <= x + w && pointerY >= y && pointerY <= y + h);
     if (!inside) { pointer.targetStrength = 0; return; }
     pointer.targetX = Math.max(0, Math.min(1, event.clientX / Math.max(width, 1)));
-    pointer.targetY = Math.max(0, Math.min(1, event.clientY / Math.max(height, 1)));
+    pointer.targetY = Math.max(0, Math.min(1, pointerY / Math.max(height, 1)));
     pointer.targetStrength = .65;
   }, { passive: true });
   listen(root, 'pointerleave', () => { pointer.targetStrength = 0; });

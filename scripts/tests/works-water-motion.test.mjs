@@ -83,15 +83,15 @@ test('cards drift independently within desktop bounds; touch amplitude is half a
     f.step();
     for (const p of f.positions()) { maxX = Math.max(maxX, Math.abs(p.x)); maxY = Math.max(maxY, Math.abs(p.y)); }
   }
-  assert.ok(maxX > 7 && maxX <= 10);
-  assert.ok(maxY > 11 && maxY <= 16);
+  assert.ok(maxX > 4.5 && maxX <= 6.5);
+  assert.ok(maxY > 7 && maxY <= 10.4);
   assert.notDeepEqual(f.positions()[0], f.positions()[1]);
   assert.ok(f.drawing.paints <= 35 * 30 + 2);
   assert.equal(f.canvas.width, (800 + 48) * 1.5);
   f.touch.matches = true; f.event(f.touch, 'change');
   for (let i = 0; i < 60 * 30; i++) {
     f.step();
-    for (const p of f.positions()) { assert.ok(Math.abs(p.x) <= 5); assert.ok(Math.abs(p.y) <= 8); }
+    for (const p of f.positions()) { assert.ok(Math.abs(p.x) <= 3.25); assert.ok(Math.abs(p.y) <= 5.2); }
   }
 });
 
@@ -191,3 +191,18 @@ for (const config of [{ noCanvas: true }, { brokenCanvas: true }]) {
     assert.equal(f.cards[1].link.href, 'https://github.com/jp-knj/astro-diagnostics');
   });
 }
+
+test('scrolling adds bounded card inertia and ripples while focused links stay still', t => {
+  const f = fixture(t); f.run(1);
+  const before = f.positions();
+  f.win.scrollY = 120;
+  assert.equal(f.event(f.win, 'scroll').defaultPrevented, false);
+  f.run(.2);
+  assert.ok(f.positions()[0].y > before[0].y + 2);
+  assert.ok(f.drawing.arcs.length > 0);
+  f.event(f.cards[0], 'focusin');
+  const focused = f.positions()[0];
+  f.win.scrollY = 400; f.event(f.win, 'scroll'); f.run(.3);
+  assert.deepEqual(f.positions()[0], focused);
+  assert.ok(f.positions().every(p => Math.abs(p.y) <= 15.6));
+});

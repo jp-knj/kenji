@@ -38,6 +38,7 @@ async function fixture({reducedMotion = false, noHeroCanvas = false, choice = 'o
     getDotAppearance(value) { assert.equal(value, renderedFrame); return appearance; }};
   let cloth;
   const dependencies = {
+    './fluid-surfaces.js': { mountFluidSurfaces: () => ({ setMotion() {} }) },
     './hero-stipple.js': {createHeroStippleSurface: () => ({
       render(value, sampled) { assert.equal(value, renderedFrame); assert.equal(sampled, appearance); }, destroy() {},
     })},

@@ -1,6 +1,7 @@
 ---
 import { dateLabel } from '../lib/content';
 import type { HomeCard } from '../lib/home';
+import FluidSurface from './FluidSurface.astro';
 interface Props {
   cards: HomeCard[];
   headingTag: 'h2' | 'h3';
@@ -17,8 +18,11 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
               data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
-              {card.visual.kind === 'image' && <img class="journal-thumbnail" src={card.visual.image.src}
-                width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />}
+              {card.visual.kind === 'image' && <div class="journal-thumbnail">
+                <FluidSurface id={`journal-thumb-${card.id}`}>
+                  <img src={card.visual.image.src} width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />
+                </FluidSurface>
+              </div>}
               <div class="journal-entry-copy">
                 <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
                 <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}>{card.title}</Heading>
@@ -33,9 +37,11 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
       <div class="journal-preview-rail" aria-hidden="true">
         <div class="journal-preview-stage">
           <div class="journal-image-reveal" data-ink-reveal>
+            <FluidSurface id="journal-preview" triggers="[data-ink-preview-trigger]">
             {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
+            </FluidSurface>
           </div>
         </div>
       </div>
@@ -52,9 +58,10 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 .journal-entry-link {
   position:relative; display:grid; grid-template-columns:clamp(100px,14vw,180px) minmax(0,1fr);
   align-items:center; gap:clamp(24px,4vw,56px); min-height:96px;
-  padding:28px 0; color:var(--ink); text-decoration:none;
+  padding:28px var(--journal-content-inset,0); color:var(--ink); text-decoration:none;
 }
-.journal-thumbnail { display:block; width:100%; height:auto; aspect-ratio:1.32; object-fit:cover; filter:saturate(.65); }
+.journal-thumbnail { display:block; width:100%; min-width:0; }
+.journal-thumbnail img { display:block; width:100%; height:auto; aspect-ratio:1.32; object-fit:cover; filter:saturate(.65); }
 .journal-entry-copy { min-width:0; }
 .journal-meta { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 12px; color:var(--blue); font:500 14px/1.5 var(--sans); }
 .journal-title { margin:0; font:500 clamp(20px,2.05vw,30px)/1.65 var(--sans); letter-spacing:.01em; overflow-wrap:anywhere; }
@@ -65,12 +72,13 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 .journal-sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .journal-preview-rail { display:none; min-width:0; container-type:inline-size; pointer-events:none; }
 .journal-preview-stage {
-  --preview-inset:clamp(20px,2vw,32px);
+  --preview-inset:var(--journal-content-inset,clamp(20px,2vw,32px));
   --preview-offset:clamp(8px,1vw,16px);
+  --preview-height-scale:1.18;
   /* Retain the former 40% stage inside the new 30% column, including its border. */
   --preview-width:calc((100cqw + 1px) * 4 / 3 - 1px);
-  /* Match the 32:15 photograph and its padding so only the compact stage sticks. */
-  --preview-height:calc((var(--preview-width) - 2 * var(--preview-inset)) * 15 / 32 + 2 * var(--preview-inset));
+  /* Include the taller photograph and its padding in the sticky position. */
+  --preview-height:calc((var(--preview-width) - 2 * var(--preview-inset)) * 15 / 32 * var(--preview-height-scale) + 2 * var(--preview-inset));
   position:sticky; top:max(calc(var(--header-height) + 24px),calc((100svh - var(--preview-height)) / 2));
   width:var(--preview-width); margin-inline-start:calc(100% - var(--preview-width));
   display:grid; place-items:center; padding:var(--preview-inset);
@@ -79,9 +87,8 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 }
 .journal-image-reveal {
   position:relative; width:100%; transform:rotate(4deg); background:var(--paper);
-  box-shadow:-20px 28px 32px -12px #37332b38,-5px 8px 14px #37332b1a;
 }
-.journal-image-reveal img { display:block; width:100%; height:auto; aspect-ratio:32/15; object-fit:cover; }
+.journal-image-reveal img { display:block; width:100%; height:auto; aspect-ratio:32 / calc(15 * var(--preview-height-scale)); object-fit:cover; }
 .journal-image-reveal :is(img,canvas) { filter:saturate(.6) contrast(.94); }
 .journal-image-reveal::after {
   content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
@@ -93,7 +100,7 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
   .journal-collection { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); container-type:inline-size; border-block:1px solid var(--grid-line); }
   .journal-list { border-top:0; }
   /* Keep text and native link targets clear of the photograph's preserved footprint. */
-  .journal-entry-link { width:calc(100% - 10cqw); min-height:180px; padding:32px clamp(24px,2.7vw,48px); gap:20px; }
+  .journal-entry-link { width:calc(100% - 10cqw); min-height:180px; padding:32px var(--journal-content-inset,clamp(24px,2.7vw,48px)); gap:20px; }
   .journal-title { font-size:clamp(22px,2.05vw,32px); }
   .journal-entry-link[data-active='true'] .journal-title { color:var(--blue); }
   .journal-entry-arrow {
@@ -116,8 +123,9 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
   }
 }
 @media(max-width:700px) {
-  .journal-entry-link { grid-template-columns:78px minmax(0,1fr); gap:18px; padding:26px 0; }
-  .journal-thumbnail { aspect-ratio:1; align-self:start; }
+  .journal-entry-link { grid-template-columns:78px minmax(0,1fr); gap:18px; padding:26px var(--journal-content-inset,0); }
+  .journal-thumbnail { align-self:start; }
+  .journal-thumbnail img { aspect-ratio:1; }
   .journal-title { font-size:18px; line-height:1.6; }
   .journal-meta { gap:4px 10px; }
 }

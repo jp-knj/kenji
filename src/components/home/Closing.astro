@@ -15,7 +15,10 @@ import { profiles } from '../../data/profiles';
   </div>
 </section>
 <style>
-.closing { position:relative; isolation:isolate; background:var(--paper); color:var(--blue); }
+.closing {
+  --footer-ink:var(--blue);
+  position:relative; isolation:isolate; background:var(--footer-paper); color:var(--footer-ink);
+}
 .closing-inner {
   position:relative;
   z-index:1;

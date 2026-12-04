@@ -12,6 +12,7 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
   const journalRoot = {};
   const worksRoot = {}, works = { motion: undefined, setMotion(value) { this.motion = value; } };
   const dependencies = {
+    './fluid-surfaces.js': { mountFluidSurfaces: () => ({ setMotion() {} }) },
     './works-water-motion.js': { mountWorksWaterMotion(root, options) {
       assert.equal(root, worksRoot);
       if (failedWorks) throw new Error('Motion unavailable');

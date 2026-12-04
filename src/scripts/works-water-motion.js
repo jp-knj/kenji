@@ -27,6 +27,7 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
   let enabled = Boolean(motion), destroyed = false, pageActive = true, visible = false;
   let width = 0, height = 0, dpr = 1, frame = 0, previous = null, time = 0;
   let lastPaint = -Infinity, lastPulse = -Infinity, ripples = [];
+  let scrollPush = 0, lastScroll = window.scrollY || 0;
   const held = card => card.hovered || card.focused || card.pointers.size > 0;
   const active = () => enabled && !reduced.matches && visible && !document.hidden
     && pageActive && !destroyed && width > 0 && height > 0;
@@ -116,7 +117,7 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
     previous = now; time += dt;
     waves.advance(time);
     ripples = ripples.filter(ripple => time - ripple.born < WATER_RIPPLE_LIFETIME);
-    const gain = coarse.matches ? .5 : 1;
+    const gain = (coarse.matches ? .5 : 1) * .65;
     const blend = 1 - Math.exp(-dt * 8); // About 0.6s to settle after releasing a held card.
     for (const card of cards) {
       if (held(card)) continue;
@@ -126,9 +127,10 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
       const y = drift.y + Math.cos(card.point.floatPhase) * card.point.floatY;
       const ripple = waves.sample(card.box.x + card.box.width / 2, card.box.y + card.box.height / 2);
       card.x += (clamp(x + ripple.x, 10) * gain - card.x) * blend;
-      card.y += (clamp(y + ripple.y, 16) * gain - card.y) * blend;
+      card.y += (clamp(clamp(y + ripple.y, 16) + scrollPush * (1 + card.point.floatPhase * .08), 24) * gain - card.y) * blend;
       place(card);
     }
+    scrollPush *= Math.exp(-dt * 5);
     if (now - lastPaint >= 1000 / 30) { paint(); lastPaint = now; }
     schedule();
   }
@@ -147,6 +149,7 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
   }
   function reset() {
     waves.clear(); ripples = []; time = 0; lastPulse = -Infinity;
+    scrollPush = 0; lastScroll = window.scrollY || 0;
     for (const card of cards) { card.x = card.y = 0; place(card); }
     clearCanvas();
   }
@@ -169,12 +172,27 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
   });
   listen(root, 'pointermove', event => { if (event.pointerType !== 'touch' && !event.buttons) pulse(event); }, { passive: true });
   listen(root, 'pointerdown', pulse, { passive: true });
+  listen(window, 'scroll', () => {
+    const position = window.scrollY || 0, delta = clamp(position - lastScroll, 180);
+    lastScroll = position;
+    if (!active() || Math.abs(delta) < 1) return;
+    scrollPush = clamp(scrollPush + delta * .12, 18);
+    const now = performance.now();
+    if (now - lastPulse < 160) return;
+    lastPulse = now;
+    const bounds = root.getBoundingClientRect();
+    const x = width * .5, y = Math.max(0, Math.min(height, innerHeight * .6 - bounds.top));
+    const strength = Math.min(.9, Math.abs(delta) / 100 + .25);
+    waves.add(x, y, time, strength);
+    if (ripples.length === 5) ripples.shift();
+    ripples.push({ x, y, born: time, strength });
+  }, { passive: true });
   listen(reduced, 'change', syncMotion);
   listen(coarse, 'change', () => { reset(); schedule(); });
   listen(document, 'visibilitychange', schedule);
   listen(window, 'resize', measure, { passive: true });
   listen(window, 'pagehide', event => { if (event.persisted) { pageActive = false; stop(); } else destroy(); });
-  listen(window, 'pageshow', () => { pageActive = true; measure(); });
+  listen(window, 'pageshow', () => { pageActive = true; scrollPush = 0; lastScroll = window.scrollY || 0; measure(); });
   const resize = new ResizeObserver(measure);
   resize.observe(root); cards.forEach(card => resize.observe(card.element));
   const intersection = new IntersectionObserver(entries => {
