@@ -12,7 +12,7 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
   const depthRoots = [hero, ...about];
   const workRoots = [{ name: 'water-field' }, { name: 'diagnostics' }];
   const legacyRoots = [{ dataset: {} }, { dataset: { inkVariant: 'art' } }];
-  const print = [], inkDepths = [], inkAttempts = [], workCloths = [];
+  const print = [], inkDepths = [], inkAttempts = [], workFloats = [];
   const liquid = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journal = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journalRoot = {}, galleryRoot = {}, body = {};
@@ -25,11 +25,11 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
       inkDepths.push(depth);
       return depth;
     } },
-    './work-cloth.js': { mountWorkCloth(root, options) {
-      if (root.name === failedWork) throw new Error('Work canvas unavailable');
-      const cloth = { root, motion: options.motion, setMotion(value) { this.motion = value; } };
-      workCloths.push(cloth);
-      return cloth;
+    './work-float.js': { mountWorkFloat(root, options) {
+      if (root.name === failedWork) throw new Error('Work motion unavailable');
+      const floating = { root, motion: options.motion, setMotion(value) { this.motion = value; } };
+      workFloats.push(floating);
+      return floating;
     } },
     './works-gallery.js': { mountWorksGallery(root) { assert.equal(root, galleryRoot); return null; } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
@@ -77,23 +77,23 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
     for (const [key, value] of Object.entries(dependencies[specifier])) this.setExport(key, value);
   }, { context }));
   await module.evaluate();
-  return { progress, print, liquid, journal, reduced, workCloths, inkDepths, inkAttempts, depthRoots, workRoots, legacyRoots };
+  return { progress, print, liquid, journal, reduced, workFloats, inkDepths, inkAttempts, depthRoots, workRoots, legacyRoots };
 }
 
-test('Hero and About share Ink Depth while only work artwork receives cloth', async () => {
+test('Hero and About share Ink Depth while only work cards float as a whole', async () => {
   const f = await fixture();
   assert.deepEqual(f.inkDepths.map(surface => surface.root), f.depthRoots);
-  assert.deepEqual(f.workCloths.map(surface => surface.root), f.workRoots);
+  assert.deepEqual(f.workFloats.map(surface => surface.root), f.workRoots);
   assert.deepEqual(f.print.map(surface => surface.root), f.legacyRoots, 'the Hero must not receive the old folded print fallback');
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
-  assert.ok([...f.inkDepths, ...f.workCloths].every(surface => surface.motion));
+  assert.ok([...f.inkDepths, ...f.workFloats].every(surface => surface.motion));
   assert.equal(f.progress.style.width, '25%');
 });
 
 test('OS reduced motion starts every surface still and updates each independent renderer', async () => {
   const f = await fixture({ reducedMotion: true });
-  const surfaces = [f.liquid, f.journal, ...f.inkDepths, ...f.workCloths];
+  const surfaces = [f.liquid, f.journal, ...f.inkDepths, ...f.workFloats];
   assert.ok(surfaces.every(surface => surface.motion === false));
   f.reduced.matches = false;
   f.reduced.dispatchEvent(new Event('change'));
@@ -107,7 +107,7 @@ test('a failed or unsupported Ink Depth surface does not prevent the other secti
   const f = await fixture({ failedInk: 'hero', unavailableInk: 'orange' });
   assert.deepEqual(f.inkAttempts, f.depthRoots, 'mounting continues after a renderer throws');
   assert.deepEqual(f.inkDepths.map(surface => surface.root.dataset.inkDepth), ['masthead', 'ochre']);
-  assert.deepEqual(f.workCloths.map(surface => surface.root), f.workRoots);
+  assert.deepEqual(f.workFloats.map(surface => surface.root), f.workRoots);
   assert.deepEqual(f.print.map(surface => surface.root), f.legacyRoots);
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
@@ -120,9 +120,9 @@ test('a failed or unsupported Ink Depth surface does not prevent the other secti
 test('independent legacy failures preserve Ink Depth, remaining works, and reading progress', async () => {
   const f = await fixture({ failedLiquid: true, failedPrint: true, failedWork: 'water-field', failedJournal: true });
   assert.deepEqual(f.inkDepths.map(surface => surface.root), f.depthRoots);
-  assert.deepEqual(f.workCloths.map(surface => surface.root), [f.workRoots[1]]);
+  assert.deepEqual(f.workFloats.map(surface => surface.root), [f.workRoots[1]]);
   assert.equal(f.progress.style.width, '25%');
   f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));
-  assert.ok([...f.inkDepths, ...f.workCloths].every(surface => surface.motion === false));
+  assert.ok([...f.inkDepths, ...f.workFloats].every(surface => surface.motion === false));
 });
