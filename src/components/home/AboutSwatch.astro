@@ -1,0 +1,126 @@
+---
+interface Props { variant: 'ribbon' | 'fold' }
+const { variant } = Astro.props;
+const ribbon = variant === 'ribbon';
+const prefix = `about-${variant}`;
+const palette = { blue: '#2F57D8', paper: '#F6F3EA', navy: '#091D70', orange: '#F0522B', ochre: '#B58B4B' };
+const random = (n: number) => {
+  const value = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+const center = (y: number) => 145 + 68 * Math.sin(y / 112 - .55);
+const width = (y: number) => 57 + 15 * Math.cos(y / 139);
+const edge = (y: number, side: number, inset = 0) => center(y) + side * (width(y) - inset) + Math.sin(y * .22) * 1.15;
+const shape = (inset = 0) => {
+  const left = Array.from({ length: 63 }, (_, i) => {
+    const y = -22 + i * 12;
+    return `${edge(y, -1, inset).toFixed(1)},${y}`;
+  });
+  const right = Array.from({ length: 63 }, (_, i) => {
+    const y = 722 - i * 12;
+    return `${edge(y, 1, inset).toFixed(1)},${y}`;
+  });
+  return `M${left.join('L')}L${right.join('L')}Z`;
+};
+// Fixed irregular dots collect at the edge of the printed ribbon. No animation
+// lives here: the containing cloth renderer moves this entire SVG as one sheet.
+const edgeDots = Array.from({ length: 176 }, (_, i) => {
+  const y = random(i + 2) * 700;
+  const side = i % 2 ? 1 : -1;
+  const spread = random(i + 900) * 19 - 6;
+  return {
+    x: (edge(y, side) + side * spread).toFixed(1), y: y.toFixed(1),
+    r: (.35 + random(i + 400) * 1.65).toFixed(2),
+    opacity: (.13 + random(i + 111) * .44).toFixed(2),
+    fill: i % 5 === 0 ? palette.orange : i % 3 === 0 ? palette.ochre : palette.navy,
+  };
+});
+---
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox={ribbon ? '0 0 300 700' : '0 0 300 300'} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={`${prefix}-paper`} width="43" height="47" patternUnits="userSpaceOnUse">
+      <g fill={palette.navy} opacity=".11">
+        <circle cx="3.2" cy="6.1" r=".35" /><circle cx="14.5" cy="22.8" r=".42" /><circle cx="35.1" cy="12.6" r=".3" />
+        <circle cx="25.7" cy="40.2" r=".55" /><circle cx="7.3" cy="35.1" r=".28" /><circle cx="40.1" cy="31.6" r=".4" />
+        <path d="m18 6 1.4.5m12 21 1-.5M3 19l.8.7M16 43l1.7-.4" stroke={palette.navy} stroke-width=".35" />
+      </g>
+      <g fill={palette.paper} opacity=".44">
+        <circle cx="28.2" cy="9.6" r=".65" /><circle cx="12.6" cy="13.2" r=".4" /><circle cx="34.4" cy="37.1" r=".6" />
+        <circle cx="20.3" cy="30.8" r=".3" /><circle cx="4.8" cy="43.2" r=".48" />
+      </g>
+    </pattern>
+    <pattern id={`${prefix}-grain`} width="17" height="19" patternUnits="userSpaceOnUse">
+      <g fill={palette.paper}>
+        <circle cx="2" cy="2.5" r=".65" opacity=".3" /><circle cx="10.6" cy="6.8" r=".8" opacity=".24" />
+        <circle cx="5.2" cy="14.1" r=".4" opacity=".65" /><circle cx="14.7" cy="16.4" r=".55" opacity=".32" />
+      </g>
+      <g fill={palette.navy}>
+        <circle cx="7.2" cy="5" r=".45" opacity=".22" /><circle cx="13.1" cy="12.3" r=".65" opacity=".19" />
+        <circle cx="2.3" cy="9.4" r=".35" opacity=".29" />
+      </g>
+    </pattern>
+    <pattern id={`${prefix}-dots`} width="5.4" height="5.1" patternUnits="userSpaceOnUse" patternTransform="rotate(13)">
+      <circle cx="1.8" cy="1.6" r=".85" fill={palette.paper} />
+      <circle cx="4.1" cy="4.2" r=".32" fill={palette.paper} opacity=".8" />
+    </pattern>
+    {ribbon ? <>
+      <linearGradient id={`${prefix}-ink`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color={palette.navy} />
+        <stop offset=".12" stop-color={palette.ochre} />
+        <stop offset=".3" stop-color={palette.orange} />
+        <stop offset=".7" stop-color={palette.orange} />
+        <stop offset=".9" stop-color={palette.ochre} />
+        <stop offset="1" stop-color={palette.navy} />
+      </linearGradient>
+      <linearGradient id={`${prefix}-light`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color={palette.orange} stop-opacity=".05" />
+        <stop offset=".33" stop-color={palette.orange} />
+        <stop offset=".58" stop-color={palette.orange} />
+        <stop offset=".77" stop-color={palette.paper} stop-opacity=".35" />
+        <stop offset="1" stop-color={palette.orange} stop-opacity=".1" />
+      </linearGradient>
+      <linearGradient id={`${prefix}-fade`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="white" /><stop offset=".45" stop-color="white" stop-opacity=".12" /><stop offset="1" stop-color="white" stop-opacity=".72" />
+      </linearGradient>
+      <clipPath id={`${prefix}-clip`}><path d={shape()} /></clipPath>
+      <mask id={`${prefix}-dot-mask`}><rect width="300" height="700" fill={`url(#${prefix}-fade)`} /></mask>
+    </> : <>
+      <linearGradient id={`${prefix}-cloth`} x1=".12" y1="0" x2=".73" y2="1">
+        <stop offset="0" stop-color={palette.ochre} />
+        <stop offset=".32" stop-color={palette.ochre} />
+        <stop offset=".45" stop-color={palette.paper} />
+        <stop offset=".54" stop-color={palette.ochre} />
+        <stop offset="1" stop-color={palette.navy} />
+      </linearGradient>
+      <linearGradient id={`${prefix}-blue`} x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color={palette.navy} /><stop offset=".57" stop-color={palette.blue} /><stop offset="1" stop-color={palette.blue} />
+      </linearGradient>
+      <linearGradient id={`${prefix}-glint`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color={palette.paper} stop-opacity="0" />
+        <stop offset=".48" stop-color={palette.paper} stop-opacity=".62" />
+        <stop offset="1" stop-color={palette.paper} stop-opacity=".08" />
+      </linearGradient>
+    </>}
+  </defs>
+  {ribbon ? <>
+    <rect width="300" height="700" fill={palette.paper} />
+    <path d={shape()} fill={`url(#${prefix}-ink)`} />
+    <path d={shape(13)} fill={`url(#${prefix}-light)`} />
+    <g clip-path={`url(#${prefix}-clip)`}>
+      <rect width="300" height="700" fill={`url(#${prefix}-dots)`} mask={`url(#${prefix}-dot-mask)`} opacity=".7" />
+      <rect width="300" height="700" fill={`url(#${prefix}-grain)`} />
+      <path d="M152-20C251 105 207 209 136 303S54 483 107 580s103 90 84 151" fill="none" stroke={palette.orange} stroke-width="17" opacity=".23" />
+    </g>
+    {edgeDots.map(dot => <circle cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} opacity={dot.opacity} />)}
+    <rect width="300" height="700" fill={`url(#${prefix}-paper)`} />
+  </> : <>
+    <rect width="300" height="300" fill={palette.navy} />
+    <path d="M-32-30H332V328H228C224 270 192 237 137 215 52 180 7 154-10 96Z" fill={`url(#${prefix}-blue)`} />
+    <path d="M-24-42H324V321H285C285 250 236 208 155 168 74 128 31 112 10 59Z" fill={`url(#${prefix}-cloth)`} />
+    <path d="M-12-28C23 55 57 86 137 123 224 164 286 213 320 293" fill="none" stroke={`url(#${prefix}-glint)`} stroke-width="13" />
+    <path d="M-18 29C21 121 66 146 150 181 224 212 264 251 268 310" fill="none" stroke={palette.blue} stroke-width="4" opacity=".6" />
+    <rect width="300" height="300" fill={`url(#${prefix}-grain)`} />
+    <rect width="300" height="300" fill={`url(#${prefix}-paper)`} />
+  </>}
+</svg>

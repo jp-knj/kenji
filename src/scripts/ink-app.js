@@ -8,7 +8,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 try { mountWorksGallery(document.querySelector('[data-works-gallery]')); }
 catch (error) { console.warn('The works gallery is using its static layout.', error); }
 const workCloths = [];
-for (const root of document.querySelectorAll('[data-work-visual]')) {
+for (const root of document.querySelectorAll('[data-work-visual], [data-about-cloth]')) {
   try {
     const cloth = mountWorkCloth(root, { motion: !reduced.matches });
     if (cloth) workCloths.push(cloth);

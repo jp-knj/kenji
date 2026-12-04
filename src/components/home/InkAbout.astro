@@ -1,22 +1,24 @@
 ---
-import InkMotif from './InkMotif.astro';
+import AboutSwatch from './AboutSwatch.astro';
 import workbench from '../../assets/profile/gallery-workbench.webp';
 import forest from '../../assets/profile/gallery-forest.webp';
 ---
-<section class="ink-about" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
+<section class="ink-about about-material-board" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
+    <p class="about-rail">手を動かす</p>
     <header class="about-title-band">
       <h2 id="about-heading">A little about me.</h2>
-      <InkMotif variant="fold" class="section-motif" />
     </header>
-    <div class="about-collage" aria-label="インク、紙、制作風景と水辺のコラージュ">
-      <figure class="about-ink-panel">
-        <div class="about-material about-ink" data-about-material="ink" aria-hidden="true"></div>
-        <figcaption>手を動かす</figcaption>
-      </figure>
+    <div class="about-statement-band">
+      <p class="about-lead"><span>見た目を考え、</span><br /><span>コードを書き、</span><br /><span>動かして確かめる。</span></p>
+    </div>
+    <div class="about-mosaic">
+      <div class="about-ink-panel" aria-hidden="true">
+        <div class="about-material about-ink" data-about-material="ink" data-about-cloth><div class="work-art"><AboutSwatch variant="ribbon" /></div></div>
+      </div>
       <div class="about-material-stack" aria-hidden="true">
-        <div class="about-material about-gradient" data-about-material="gradient"></div>
+        <div class="about-material about-gradient" data-about-material="gradient" data-about-cloth><div class="work-art"><AboutSwatch variant="fold" /></div></div>
         <div class="about-material about-drops" data-about-material="drops"><i></i><i></i><i></i></div>
       </div>
       <figure class="about-paper-panel">
@@ -31,11 +33,10 @@ import forest from '../../assets/profile/gallery-forest.webp';
         </div>
         <figcaption>見方をひろげる</figcaption>
       </figure>
-    </div>
-    <div class="about-story">
-      <p class="about-lead">見た目を考え、<br />コードを書き、<br />動かして確かめる。</p>
-      <div class="about-copy">
+      <div class="about-copy about-copy--practice">
         <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
+      </div>
+      <div class="about-copy about-copy--places">
         <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
         <nav class="about-links" aria-label="自己紹介の関連リンク">
           <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
@@ -52,3 +53,4 @@ import forest from '../../assets/profile/gallery-forest.webp';
     </footer>
   </div>
 </section>
+
