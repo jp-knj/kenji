@@ -33,6 +33,12 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
       </ul>
       <div class="journal-preview-rail" aria-hidden="true">
         <div class="journal-preview-stage">
+          <div class="journal-print-composition">
+            <span class="journal-print-disc"></span>
+            <span class="journal-print-paper"></span>
+            <span class="journal-print-dots"></span>
+            <span class="journal-print-bar"></span>
+          </div>
           <div class="journal-image-reveal" data-ink-reveal>
             {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
@@ -43,3 +49,4 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
     </div>
   </div>
 </section>
+
