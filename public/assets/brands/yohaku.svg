@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="220" viewBox="0 0 1300 220" fill="#2F57D8" role="img" aria-labelledby="yohaku-title yohaku-description">
+  <title id="yohaku-title">Yohaku</title>
+  <desc id="yohaku-description">A geometric Yohaku wordmark in blue, navy, orange and ochre, with a transparent background.</desc>
+  <g id="letter-y">
+    <path d="M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 136 157V220H64V157C27 143 0 108 0 64Z"/>
+    <path fill="#091D70" d="M130 0H200V64C200 108 173 143 136 157H130Z"/>
+    <path fill="#F0522B" d="M64 154H136V220Z"/>
+  </g>
+  <g id="letter-o" transform="translate(220)">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#F0522B" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g>
+  <g id="letter-h" transform="translate(440)">
+    <path d="M0 0A68 68 0 0 1 68 68V80H132V0H200V152A68 68 0 0 1 132 220V148H68V220H0Z"/>
+    <path fill="#B58B4B" d="M0 0A68 68 0 0 1 68 68H0Z"/>
+  </g>
+  <g id="letter-a" transform="translate(660)">
+    <path fill-rule="evenodd" d="M0 220V100A100 100 0 0 1 200 100V220H132V170H68V220ZM68 110H132V100A32 32 0 0 0 68 100Z"/>
+    <path fill="#B58B4B" d="M100 0A100 100 0 0 1 200 100H132A32 32 0 0 0 100 68Z"/>
+    <path fill="#091D70" d="M68 110H132V170H68Z"/>
+  </g>
+  <g id="letter-k" transform="translate(880)">
+    <path d="M0 0A68 68 0 0 1 68 68V86L132 0H200L112 104L200 220H120L68 148V220H0Z"/>
+    <path fill="#F0522B" d="M68 86L132 0H200L112 104H68Z"/>
+  </g>
+  <g id="letter-u" transform="translate(1100)">
+    <path d="M0 0H68V120A32 32 0 0 0 132 120V0H200V120A100 100 0 0 1 0 120Z"/>
+    <path fill="#091D70" d="M100 220A100 100 0 0 0 200 120H132A32 32 0 0 1 100 152Z"/>
+  </g>
+</svg>
