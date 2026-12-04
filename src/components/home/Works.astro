@@ -8,7 +8,7 @@ const cards = await resolveHomeItems(thingsMade);
 ---
 <section class="works-gallery page-width" id="works" aria-labelledby="works-heading">
   <header class="works-heading">
-    <h2 id="works-heading">Things made.</h2>
+    <h2 id="works-heading">Things made<span class="works-title-period">.</span></h2>
   </header>
   <div class="works-composition" data-floating-collection data-collection-kind="works">
     <canvas class="works-water" data-collection-water aria-hidden="true"></canvas>
@@ -62,9 +62,11 @@ const cards = await resolveHomeItems(thingsMade);
 .works-heading h2 {
   width:fit-content;
   max-width:100%;
+  scroll-margin-top:24px;
   font:650 var(--works-heading-size)/1.04 var(--display);
   letter-spacing:-.04em;
 }
+.works-title-period { color:var(--work-orange); }
 .works-composition {
   position:relative;
   isolation:isolate;

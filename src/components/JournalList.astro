@@ -9,7 +9,10 @@ interface Props {
   variant?: 'default' | 'showcase';
 }
 const { cards, headingTag: Heading, labelledBy, variant = 'default' } = Astro.props;
-const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
+const firstPreview = cards.find(card => card.visual.kind === 'image');
+const firstImage = firstPreview?.visual;
+const linkedPreview = variant === 'showcase' && Boolean(firstPreview);
+const Preview = linkedPreview ? 'a' : 'div';
 ---
 <div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-journal-variant={variant}>
     <div class="journal-collection">
@@ -18,7 +21,8 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
           <li class="journal-entry" data-card-id={card.id}>
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
-              data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
+              data-journal-entry data-ink-preview-trigger data-ink-title={card.title}
+              data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
               {card.visual.kind === 'image' && <div class="journal-thumbnail">
                 <FluidSurface id={`journal-thumb-${card.id}`}>
                   <img src={card.visual.image.src} width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />
@@ -37,16 +41,20 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
           </li>
         ))}
       </ul>
-      <div class="journal-preview-rail" aria-hidden="true">
+      <div class="journal-preview-rail" aria-hidden={linkedPreview ? undefined : true}>
         <div class="journal-preview-stage" data-journal-paper-trigger={variant === 'showcase' || undefined}>
-          <div class="journal-image-reveal" data-ink-reveal>
+          <Preview class="journal-image-reveal" data-ink-reveal data-journal-preview-link={linkedPreview || undefined}
+            href={linkedPreview ? firstPreview?.href : undefined}
+            target={linkedPreview && firstPreview?.external ? '_blank' : undefined}
+            rel={linkedPreview && firstPreview?.external ? 'noopener noreferrer' : undefined}
+            aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
             <FluidSurface id="journal-preview" strength={variant === 'showcase' ? .65 : 1}
               triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
             {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
-            <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
+            <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
             </FluidSurface>
-          </div>
+          </Preview>
         </div>
       </div>
     </div>
@@ -90,8 +98,10 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
   padding-inline:calc(var(--preview-inset) + var(--preview-offset)) calc(var(--preview-inset) - var(--preview-offset));
 }
 .journal-image-reveal {
-  position:relative; width:100%; transform:rotate(4deg); background:var(--paper);
+  display:block; position:relative; width:100%; transform:rotate(4deg); background:var(--paper);
+  color:inherit; text-decoration:none;
 }
+.journal-image-reveal:focus-visible { outline:3px solid var(--blue); outline-offset:8px; }
 .journal-image-reveal img { display:block; width:100%; height:auto; aspect-ratio:32 / calc(15 * var(--preview-height-scale)); object-fit:cover; }
 .journal-image-reveal :is(img,canvas) { filter:saturate(.6) contrast(.94); }
 .journal-image-reveal::after {

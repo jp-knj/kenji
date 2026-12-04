@@ -9,6 +9,9 @@ class Element extends EventTarget {
     this.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
   }
   matches(selector) { return selector === ':focus-visible' && this.focusVisible; }
+  getAttribute(name) { return typeof this[name] === 'string' ? this[name] : null; }
+  setAttribute(name, value) { this[name] = String(value); }
+  removeAttribute(name) { delete this[name]; }
   getBoundingClientRect() { return { left:40, top:100, width:600, height:180 }; }
 }
 const event = (name, properties = {}) => Object.assign(new Event(name, { cancelable: true }), properties);
@@ -16,7 +19,7 @@ const event = (name, properties = {}) => Object.assign(new Event(name, { cancela
 function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false } = {}) {
   const pending = [], frames = new Map(), draws = [], operations = [], animations = [], timers = new Map();
   let serial = 0, now = 0;
-  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp` }), { href: `/journal/${name}/` }));
+  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp`, inkTitle: name }), { href: `/journal/${name}/` }));
   const image = Object.assign(new Element(), { src: '/water.webp', complete: true, naturalWidth: brokenImage ? 0 : 800, naturalHeight:600, getAttribute(name) { return this[name]; } });
   const reveal = new Element();
   if (animationsAvailable) reveal.animate = (keyframes, options) => {
@@ -46,7 +49,8 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
   const root = Object.assign(new Element({journalVariant:variant}), {
     closest: () => section,
     querySelectorAll: () => controls,
-    querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas,'[data-journal-paper-trigger]':stage})[selector],
+    querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas,'[data-journal-paper-trigger]':stage,
+      '[data-journal-preview-link]':variant === 'showcase' ? reveal : null})[selector],
   });
   const document = Object.assign(new EventTarget(), {hidden:false,createElement:makeCanvas}), window = new EventTarget();
   const desktop = Object.assign(new EventTarget(), { matches: wide });
@@ -79,6 +83,49 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
   const elapse = ms => {now+=ms;for(const [id,timer] of timers) if(timer.at<=now){timers.delete(id);timer.callback();}};
   return { root, image, reveal, controls, desktop, fine, reduced, document, window, instance, pending, frames, canvas, draws, operations, animations, timers, elapse, hover, loaded, advance, stage, heading, section, observers };
 }
+
+test('showcase image links follow the displayed photograph and retain native internal/external navigation', async t => {
+  const f = fixture(t, { variant: 'showcase' });
+  assert.equal(f.reveal.getAttribute('href'), '/journal/water/');
+  assert.equal(f.reveal.getAttribute('aria-label'), 'water');
+  f.controls[1].setAttribute('href', 'https://example.com/forest');
+  f.controls[1].setAttribute('target', '_blank');
+  f.controls[1].setAttribute('rel', 'noopener noreferrer');
+  f.hover(1);
+  assert.equal(f.reveal.getAttribute('href'), '/journal/water/', 'Keep the old destination while loading');
+  await f.loaded(0);
+  assert.equal(f.image.src, '/forest.webp');
+  assert.equal(f.reveal.getAttribute('href'), 'https://example.com/forest');
+  assert.equal(f.reveal.getAttribute('target'), '_blank');
+  assert.equal(f.reveal.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(f.reveal.getAttribute('aria-label'), 'forest（新しいタブで開く）');
+  f.controls[2].dispatchEvent(event('focus')); await f.loaded(1);
+  assert.equal(f.reveal.getAttribute('href'), 'https://example.com/forest', 'A queued image cannot change the link early');
+  f.elapse(400);
+  assert.equal(f.image.src, '/mist.webp');
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  assert.equal(f.reveal.getAttribute('target'), null);
+  assert.equal(f.reveal.getAttribute('rel'), null);
+  assert.equal(f.reveal.getAttribute('aria-label'), 'mist');
+  for (const action of [event('click'), event('click', { metaKey: true }), event('auxclick', { button: 1 }), event('keydown', { key: 'Enter' })]) {
+    f.reveal.dispatchEvent(action);
+    assert.equal(action.defaultPrevented, false);
+  }
+});
+
+test('late and failed images cannot change the preview destination, including with reduced motion', async t => {
+  const f = fixture(t, { variant: 'showcase', reducedMotion: true });
+  f.hover(1); f.hover(2);
+  await f.loaded(1); await f.loaded(0);
+  assert.equal(f.image.src, '/mist.webp');
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  f.hover(0); f.pending[2].onerror(); await Promise.resolve();
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  assert.equal(f.animations.length, 0);
+  f.hover(1); await Promise.resolve();
+  f.instance.destroy(); f.elapse(400);
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+});
 
 test('showcase swaps loaded images with a short scale cue, without overshoot or a lingering ink blend', async t => {
   const f=fixture(t,{variant:'showcase'});

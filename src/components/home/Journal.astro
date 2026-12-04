@@ -7,7 +7,7 @@ const cards = await resolveHomeItems(inTheMaking);
 <section class="journal-section" id="journal" aria-labelledby="journal-heading" data-journal-section>
   <div class="journal-layout">
     <div class="journal-intro" data-journal-sticky-heading>
-      <h2 id="journal-heading">In the making.</h2>
+      <h2 id="journal-heading">In the making<span class="journal-title-period">.</span></h2>
       <a href="/journal/" class="inline-link">
         <svg class="journal-link-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
           <g class="journal-paper-back">
@@ -44,6 +44,7 @@ h2 {
   font:650 clamp(3.5rem,7vw,7.5rem)/1.08 var(--display);
   letter-spacing:-.035em; color:var(--blue); margin:0;
 }
+.journal-title-period { color:var(--footer-paper); }
 .inline-link {
   --link-brown:#301b12;
   position:relative; display:inline-flex; align-items:center; gap:12px;

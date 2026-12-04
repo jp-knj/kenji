@@ -5,6 +5,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const controls = [...(root?.querySelectorAll('[data-ink-preview-trigger][data-ink-image]') || [])];
   const reveal = root?.querySelector('[data-ink-reveal]');
   const image = root?.querySelector('[data-journal-preview-image]');
+  const previewLink = root?.querySelector('[data-journal-preview-link]');
   const canvas = root?.querySelector('[data-journal-ink-transition]');
   if (!controls.length || !reveal || !image) return null;
 
@@ -30,6 +31,17 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
       else delete control.dataset.active;
+    }
+    // Follow the committed photograph, including during delayed or failed loads.
+    // Keep native anchor behavior for keyboard, modifier clicks and new tabs.
+    if (previewLink) {
+      for (const name of ['href', 'target', 'rel']) {
+        const value = selected.getAttribute(name);
+        if (value !== null) previewLink.setAttribute(name, value);
+        else previewLink.removeAttribute(name);
+      }
+      const suffix = selected.getAttribute('target') === '_blank' ? '（新しいタブで開く）' : '';
+      previewLink.setAttribute('aria-label', `${selected.dataset.inkTitle}${suffix}`);
     }
   }
   function syncMode() {

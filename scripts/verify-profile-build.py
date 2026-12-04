@@ -144,6 +144,14 @@ assert [anchor['href'] for anchor in journal_links] == [
     '/journal/clouds-and-dots/', '/journal/beyond-a-title/', '/journal/water-field/',
 ]
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
+preview_links = [anchor for anchor in home.anchors if 'data-journal-preview-link' in anchor]
+assert len(preview_links) == 1, 'The Home preview image must be a native link'
+preview_link = preview_links[0]
+assert all(preview_link.get(name) == journal_links[0].get(name) for name in ('href', 'target', 'rel'))
+assert preview_link['aria-label'] == journal_links[0]['data-ink-title'] + '（新しいタブで開く）'
+preview_rail = re.search(r'<div\b[^>]*class="journal-preview-rail"[^>]*>', html).group()
+assert 'aria-hidden' not in preview_rail, 'The preview link must be available to assistive technology'
+assert not any('data-journal-preview-link' in anchor for anchor in archive.anchors)
 archive_links = [anchor for anchor in archive.anchors if 'data-journal-entry' in anchor]
 home_journal_images = {anchor['href']: anchor['data-ink-image'] for anchor in journal_links}
 for anchor in archive_links:
@@ -165,6 +173,10 @@ assert 'data-journal-cursor' not in html
 assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
+    for target in ('works-heading', 'about'):
+        destination = f'#{target}' if page is home else f'/#{target}'
+        assert any(anchor.get('href') == destination for anchor in page.anchors), 'Section links target their requested alignment anchor'
+        assert target in home.ids
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
     page_html = page.path.read_text()
     assert page_html.count('data-site-header') == 1, 'Each document has one fixed header snapshot'
@@ -180,10 +192,15 @@ assert html.count('data-page-liquid') == 1
 assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'contact']
 assert len(home.liquid_regions) == 4
 assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
+assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
-assert len(photos) == 2
+assert len(photos) == 3
+assert all('杭州' in image['alt'] for image in photos)
+assert all(any(place in image['alt'] for image in photos) for place in ('雷峰塔', '平海路', '鯉'))
+assert {'about-print-blue', 'about-print-ochre', 'about-print-red'} <= home.ids
+assert '中国・浙江省 杭州' in html
 assert all(image.get('loading') == 'lazy' for image in photos)
 assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
 hero = next(image for image in home.images if 'ink-water-source' in image.get('class', ''))
