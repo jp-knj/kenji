@@ -2,17 +2,17 @@ import { mountInkPrintFallback } from './ink-print-fallback.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksGallery } from './works-gallery.js';
-import { mountWorkCloth } from './work-cloth.js';
+import { mountWorkFloat } from './work-float.js';
 import { mountInkDepth } from './ink-depth.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 try { mountWorksGallery(document.querySelector('[data-works-gallery]')); }
 catch (error) { console.warn('The works gallery is using its static layout.', error); }
-const workCloths = [];
+const workFloats = [];
 for (const root of document.querySelectorAll('[data-work-visual]')) {
   try {
-    const cloth = mountWorkCloth(root, { motion: !reduced.matches });
-    if (cloth) workCloths.push(cloth);
+    const floating = mountWorkFloat(root, { motion: !reduced.matches });
+    if (floating) workFloats.push(floating);
   } catch (error) { console.warn('The work is using its static artwork.', error); }
 }
 const inkDepths = [];
@@ -37,7 +37,7 @@ for (const root of document.querySelectorAll('[data-ink-field]:not([data-ink-dep
 reduced.addEventListener('change', () => {
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);
-  workCloths.forEach(cloth => cloth.setMotion(!reduced.matches));
+  workFloats.forEach(floating => floating.setMotion(!reduced.matches));
   inkDepths.forEach(depth => depth.setMotion(!reduced.matches));
 });
 
