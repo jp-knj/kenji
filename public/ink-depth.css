@@ -14,7 +14,6 @@
 /* Opaque paper plates keep the paragraph area independent of the ink field. */
 #about.about-material-board .about-copy { background:var(--paper); }
 #about.about-material-board::before { opacity:.08; }
-#about.about-material-board .about-statement-band::before { opacity:.045; }
 .ink-home .ink-hero-note::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.045; background:url('/assets/textures/natural-paper.png'); }
 .ink-hero-field[data-ink-depth] { background-image:url('/assets/ink-depth/hero.png'); background-size:100% 100%; }
 .ink-hero-field[data-ink-depth] > :is(.ink-water-source,.ink-water-canvas) { visibility:hidden; }

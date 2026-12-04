@@ -8,7 +8,7 @@
   border-block:1px solid color-mix(in srgb,var(--blue) 28%,transparent);
 }
 #about.about-material-board .about-rail {
-  grid-column:1; grid-row:1/5; justify-self:center; align-self:start;
+  grid-column:1; grid-row:1/4; justify-self:center; align-self:start;
   position:sticky; top:calc(var(--header-height) + 24px);
   margin:24px 0; writing-mode:vertical-rl; color:var(--blue);
   font:500 14px/1.5 var(--sans); letter-spacing:.16em;
@@ -22,21 +22,6 @@
   color:var(--paper); font:550 clamp(56px,7.1vw,128px)/.98 var(--display);
   letter-spacing:-.055em; text-wrap:balance; max-width:100%;
 }
-#about.about-material-board .about-statement-band {
-  grid-column:2; position:relative; isolation:isolate;
-  padding:clamp(26px,3vw,48px) clamp(28px,3.2vw,54px);
-  background:var(--ochre); color:var(--navy);
-}
-#about.about-material-board .about-statement-band::before {
-  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:url('/assets/textures/natural-paper.png') repeat; opacity:.075;
-}
-.ink-home #about.about-material-board .about-lead {
-  color:var(--navy); font:500 clamp(24px,2.75vw,48px)/1.7 var(--sans);
-  letter-spacing:-.04em; margin:0; text-wrap:balance;
-}
-#about.about-material-board .about-lead span { display:inline-block; }
-#about.about-material-board .about-lead br { display:none; }
 #about.about-material-board .about-mosaic {
   grid-column:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:clamp(250px,24vw,380px) auto auto;
@@ -96,8 +81,6 @@
   margin:0; color:var(--navy); font:400 clamp(20px,1.55vw,24px)/1.95 var(--sans);
   letter-spacing:.015em; line-break:strict; overflow-wrap:anywhere;
 }
-#about.about-material-board .about-links { margin-top:26px; gap:20px 28px; flex-wrap:wrap; font-size:18px; }
-#about.about-material-board .about-links a { gap:18px; border-bottom-width:2px; }
 #about.about-material-board .about-colophon { grid-column:2; margin:0; border:0; padding:20px 0 0; min-height:0; }
 #about.about-material-board .about-texture-credit { font-size:12px; }
 @media(max-width:1000px) {
@@ -119,17 +102,13 @@
   .ink-home.ink-home .portfolio-frame #about.ink-about.about-material-board { padding:56px 0 72px; }
   #about.about-material-board .about-sheet { grid-template-columns:minmax(0,1fr); margin:0; }
   #about.about-material-board .about-rail { grid-column:1; grid-row:auto; position:static; justify-self:start; writing-mode:horizontal-tb; margin:16px 20px; font-size:14px; }
-  #about.about-material-board :is(.about-title-band,.about-statement-band,.about-mosaic,.about-colophon) { grid-column:1; }
+  #about.about-material-board :is(.about-title-band,.about-mosaic,.about-colophon) { grid-column:1; }
   #about.about-material-board .about-title-band { padding:30px 22px 24px; min-height:180px; }
   .ink-home #about.about-material-board .about-title-band h2 { font-size:clamp(48px,13vw,76px); max-width:11ch; line-height:1; }
-  #about.about-material-board .about-statement-band { padding:24px 22px; }
-  .ink-home #about.about-material-board .about-lead { font-size:clamp(21px,5.7vw,30px); line-height:1.8; }
-  #about.about-material-board .about-lead br { display:initial; }
   #about.about-material-board .about-mosaic { grid-template-rows:240px auto 310px auto; }
   #about.about-material-board .about-copy { padding:30px 22px; }
   .ink-home #about.about-material-board .about-copy p { font-size:18px; line-height:1.95; }
   #about.about-material-board .about-paper-photo { padding:34px 16px; }
   #about.about-material-board .about-mosaic figcaption { font-size:14px; padding:7px 10px; }
-  #about.about-material-board .about-links { font-size:17px; gap:20px; }
   #about.about-material-board .about-colophon { padding:20px 20px 0; }
 }

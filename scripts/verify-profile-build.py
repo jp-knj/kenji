@@ -190,7 +190,7 @@ assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.se
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Kenjiです。', '山口出身。', 'Astro Japan', 'GitHub', '新しいタブで開く'):
+for text in ('Kenjiです。', '山口出身。', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
@@ -254,18 +254,23 @@ assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert '/ink.css' in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
 
-# The three standalone studies may recompose the About section, but must retain
-# every visible text fragment, native link, and original photograph. Comparing
-# multisets permits reordered blocks and the three Japanese lead lines split
-# into separate paragraphs without accepting omissions or duplicated copy.
+# The standalone studies keep their original introduction and related links.
+# All remaining text, link attributes, and photographs must match the homepage.
 original_about = AboutContent(home.path)
 assert original_about.sections == 1
+study_intro = ('見た目を考え、', 'コードを書き、', '動かして確かめる。', 'GitHub', 'Astro Japan')
+study_links = ('https://github.com/jp-knj', 'https://astrojp.connpass.com/')
+assert not set(study_intro) & set(original_about.text), 'About introduction and related links were removed'
+assert not any(anchor[0] in study_links for anchor in original_about.anchors)
+study_text = Counter(original_about.text) + Counter(study_intro)
+study_anchors = Counter(original_about.anchors) + Counter(
+    (href, '_blank', 'noopener noreferrer', None, None) for href in study_links)
 for route in direction_routes:
     page = pages[DIST / route]
     about = AboutContent(page.path)
     assert about.sections == 1 and page.sections == ['about'], route
-    assert Counter(about.text) == Counter(original_about.text), f'{route}: About copy changed'
-    assert Counter(about.anchors) == Counter(original_about.anchors), f'{route}: About links changed'
+    assert Counter(about.text) == study_text, f'{route}: About copy changed'
+    assert Counter(about.anchors) == study_anchors, f'{route}: About links changed'
     assert Counter(about.images) == Counter(original_about.images), f'{route}: About photographs changed'
     assert 'A little about me.' in page.headings, route
     active = [anchor for anchor in page.anchors if anchor.get('aria-current') == 'page']
