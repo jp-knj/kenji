@@ -8,7 +8,7 @@
   border-block:1px solid color-mix(in srgb,var(--blue) 28%,transparent);
 }
 #about.about-material-board .about-rail {
-  grid-column:1; grid-row:1/4; justify-self:center; align-self:start;
+  grid-column:1; grid-row:1/5; justify-self:center; align-self:start;
   position:sticky; top:calc(var(--header-height) + 24px);
   margin:24px 0; writing-mode:vertical-rl; color:var(--blue);
   font:500 14px/1.5 var(--sans); letter-spacing:.16em;
@@ -21,6 +21,9 @@
 .ink-home #about.about-material-board .about-title-band h2 {
   color:var(--paper); font:550 clamp(56px,7.1vw,128px)/.98 var(--display);
   letter-spacing:-.055em; text-wrap:balance; max-width:100%;
+}
+#about.about-material-board .about-color-band {
+  grid-column:2; min-height:clamp(96px,9vw,176px); background:var(--ochre);
 }
 #about.about-material-board .about-mosaic {
   grid-column:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
@@ -102,7 +105,7 @@
   .ink-home.ink-home .portfolio-frame #about.ink-about.about-material-board { padding:56px 0 72px; }
   #about.about-material-board .about-sheet { grid-template-columns:minmax(0,1fr); margin:0; }
   #about.about-material-board .about-rail { grid-column:1; grid-row:auto; position:static; justify-self:start; writing-mode:horizontal-tb; margin:16px 20px; font-size:14px; }
-  #about.about-material-board :is(.about-title-band,.about-mosaic,.about-colophon) { grid-column:1; }
+  #about.about-material-board :is(.about-title-band,.about-color-band,.about-mosaic,.about-colophon) { grid-column:1; }
   #about.about-material-board .about-title-band { padding:30px 22px 24px; min-height:180px; }
   .ink-home #about.about-material-board .about-title-band h2 { font-size:clamp(48px,13vw,76px); max-width:11ch; line-height:1; }
   #about.about-material-board .about-mosaic { grid-template-rows:240px auto 310px auto; }
