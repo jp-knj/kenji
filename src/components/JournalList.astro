@@ -6,11 +6,12 @@ interface Props {
   cards: HomeCard[];
   headingTag: 'h2' | 'h3';
   labelledBy: string;
+  variant?: 'default' | 'showcase';
 }
-const { cards, headingTag: Heading, labelledBy } = Astro.props;
+const { cards, headingTag: Heading, labelledBy, variant = 'default' } = Astro.props;
 const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 ---
-<div class="journal-preview" data-journal-preview>
+<div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-journal-variant={variant}>
     <div class="journal-collection">
       <ul class="journal-list" aria-labelledby={labelledBy}>
         {cards.map(card => (
@@ -24,9 +25,11 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
                 </FluidSurface>
               </div>}
               <div class="journal-entry-copy">
-                <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
-                <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}>{card.title}</Heading>
-                {card.description && <p class="journal-entry-description">{card.description}</p>}
+                <FluidSurface id={`journal-copy-${card.id}`} text as="div" strength={.65} enabled={variant === 'showcase'}>
+                  <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
+                  <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}>{card.title}</Heading>
+                  {card.description && <p class="journal-entry-description">{card.description}</p>}
+                </FluidSurface>
                 {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
               </div>
               <span class="journal-entry-arrow" aria-hidden="true">↘</span>
@@ -35,9 +38,10 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
         ))}
       </ul>
       <div class="journal-preview-rail" aria-hidden="true">
-        <div class="journal-preview-stage">
+        <div class="journal-preview-stage" data-journal-paper-trigger={variant === 'showcase' || undefined}>
           <div class="journal-image-reveal" data-ink-reveal>
-            <FluidSurface id="journal-preview" triggers="[data-ink-preview-trigger]">
+            <FluidSurface id="journal-preview" strength={variant === 'showcase' ? .65 : 1}
+              triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
             {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
@@ -117,9 +121,20 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
   [data-preview-failed='true'] .journal-preview-rail { display:none; }
 }
 @media(min-width:1024px) and (hover:hover) and (pointer:fine) {
-  [data-preview-ready='true'] .journal-entry-copy {
+  [data-preview-ready='true']:not(.showcase) .journal-entry-copy {
     transform:translate(var(--entry-x,0px),var(--entry-y,0px));
     transition:transform 450ms cubic-bezier(.2,.65,.2,1);
+  }
+  @supports (-webkit-text-stroke:1px blue) {
+    :global(.ink-home) [data-preview-ready='true'] .journal-title {
+      color:transparent;
+      -webkit-text-stroke:.65px var(--blue);
+      text-decoration:none;
+      transition:color 250ms;
+    }
+    :global(.ink-home) [data-preview-ready='true'] .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) .journal-title {
+      color:var(--blue);
+    }
   }
 }
 @media(max-width:700px) {
@@ -132,8 +147,40 @@ const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 @media(max-width:380px) {
   .journal-entry-link { grid-template-columns:62px minmax(0,1fr); gap:14px; }
 }
+/* The Home showcase owns its layout; the archive keeps the default list. */
+.showcase .journal-entry-link { width:100%; grid-template-columns:minmax(0,1fr); gap:24px; }
+.showcase .journal-entry-link:is(:hover,:focus-visible) .journal-title { text-decoration:none; }
+.showcase .journal-thumbnail img, .showcase .journal-image-reveal img { aspect-ratio:16 / 9; }
+.showcase .journal-collection { display:block; }
+.showcase .journal-preview-rail { display:none; }
+@media(min-width:1024px) {
+  .showcase .journal-title { font-size:clamp(22px,2.05vw,36px); }
+  .showcase[data-preview-ready='true'] .journal-collection { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); }
+  .showcase[data-preview-ready='true'] .journal-preview-rail { display:block; pointer-events:auto; }
+  /* Reserve the image's former 50% footprint inside the wider list column. */
+  .showcase[data-preview-ready='true'] .journal-entry-link { width:calc(100% - 20cqw); }
+  .showcase:not([data-preview-ready='true']) .journal-entry-link { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .showcase .journal-preview-stage {
+    /* Convert the 30% rail back to the original 50% stage, including its border. */
+    --preview-width:calc((100cqw + 1px) * 5 / 3 - 1px);
+    --image-height-limit:max(0px,calc(100svh - var(--header-height) - var(--journal-sticky-height) - 48px - 2 * var(--preview-inset)));
+    --image-width:min(calc(var(--preview-width) - 2 * var(--preview-inset)),calc(var(--image-height-limit) * 16 / 9));
+    --preview-height:calc(var(--image-width) * 9 / 16 + 2 * var(--preview-inset));
+    top:max(calc(var(--header-height) + var(--journal-sticky-height) + 24px),calc((100svh + var(--header-height) + var(--journal-sticky-height) - var(--preview-height)) / 2));
+    width:var(--preview-width); margin-inline-start:calc(100% - var(--preview-width)); padding:var(--preview-inset);
+  }
+  .showcase .journal-image-reveal { width:var(--image-width); transform-origin:center; }
+  .showcase[data-paper-motion='true'] .journal-image-reveal {
+    transform:perspective(1000px) translate3d(var(--paper-x,0px),var(--paper-y,0px),0)
+      rotateX(var(--paper-rotate-x,0deg)) rotateY(var(--paper-rotate-y,0deg)) rotateZ(4deg);
+    transition:transform 450ms cubic-bezier(.2,.65,.2,1);
+  }
+  .showcase .journal-entry-link { scroll-margin-top:calc(var(--header-height) + var(--journal-sticky-height) + 24px); }
+}
 @media(prefers-reduced-motion:reduce) {
   [data-preview-ready='true'] .journal-entry-copy { transform:none; transition:none; }
-  .journal-entry-arrow, [data-preview-ready='true'] .journal-title { transition:none; }
+  .journal-entry-arrow, [data-preview-ready='true'] .journal-title,
+  :global(.ink-home) [data-preview-ready='true'] .journal-title { transition:none; }
+  .showcase[data-paper-motion] .journal-image-reveal { transform:rotate(4deg); scale:1!important; transition:none; }
 }
 </style>

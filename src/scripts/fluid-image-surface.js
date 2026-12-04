@@ -1,4 +1,4 @@
-import { createFluidTextTexture } from './fluid-text-texture.js';
+import { createFluidTextTexture, getFluidTextRuns } from './fluid-text-texture.js';
 
 const PAD = 24;
 const MAX_PIXELS = 1_200_000;
@@ -187,12 +187,12 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       const w = element.clientWidth, h = element.clientHeight;
       if (!(w > 0 && h > 0)) { reset(); return false; }
       if (isText) {
-        const style = getComputedStyle(content);
-        const key = [w, h, content.textContent, style.color, style.font, style.letterSpacing].join('|');
+        const runs = getFluidTextRuns(content);
+        const scale = Math.min(globalThis.devicePixelRatio || 1, 1.5, Math.sqrt(MAX_PIXELS / (w * h)));
+        const key = JSON.stringify([w, h, scale, runs.map(({node, ...paint}) => [node.textContent, paint])]);
         if (key !== textKey) {
-          const scale = Math.min(globalThis.devicePixelRatio || 1, 1.5, Math.sqrt(MAX_PIXELS / (w * h)));
           const bounds = element.getBoundingClientRect();
-          textImage = createFluidTextTexture(content, {left: bounds.left, top: bounds.top, width: w, height: h}, scale);
+          textImage = createFluidTextTexture(content, {left: bounds.left, top: bounds.top, width: w, height: h}, scale, runs);
           textKey = key;
         }
         image = textImage;
@@ -235,5 +235,12 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
     if (destroyed) return;
     destroyed = true; dispose();
     canvas.removeEventListener('webglcontextlost', lose); canvas.removeEventListener('webglcontextrestored', restore);
+    if (gl) {
+      // Offscreen text rows must not retain a WebGL context each. A fresh canvas
+      // lets the next renderer initialize normally after explicitly releasing this one.
+      canvas.replaceWith(canvas.cloneNode(false));
+      if (!lost) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      gl = null;
+    }
   } };
 }

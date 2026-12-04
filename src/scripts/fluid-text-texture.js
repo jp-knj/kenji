@@ -1,5 +1,23 @@
+/** Snapshot each text run, including descendant hover colors and outlined titles. */
+export function getFluidTextRuns(content) {
+  const runs = [];
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const style = getComputedStyle(node.parentElement);
+    runs.push({
+      node,
+      font: `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
+      color: style.webkitTextFillColor || style.color,
+      strokeWidth: parseFloat(style.webkitTextStrokeWidth) || 0,
+      strokeColor: style.webkitTextStrokeColor || style.color,
+      letterSpacing: style.letterSpacing === 'normal' ? '0px' : style.letterSpacing,
+    });
+  }
+  return runs;
+}
+
 /** Rasterize the existing text layout once; the WebGL mesh moves the whole text block. */
-export function createFluidTextTexture(content, bounds, scale = 1) {
+export function createFluidTextTexture(content, bounds, scale = 1, runs = getFluidTextRuns(content)) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.ceil(bounds.width * scale));
   canvas.height = Math.max(1, Math.ceil(bounds.height * scale));
@@ -9,19 +27,22 @@ export function createFluidTextTexture(content, bounds, scale = 1) {
   context.textBaseline = 'alphabetic';
   const spacingSupported = 'letterSpacing' in context;
   const segmenter = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
-  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const style = getComputedStyle(node.parentElement);
-    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    context.fillStyle = style.color;
-    if (spacingSupported) context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+  for (const {node, font, color, strokeWidth, strokeColor, letterSpacing} of runs) {
+    context.font = font;
+    context.fillStyle = color;
+    context.strokeStyle = strokeColor;
+    if (strokeWidth) context.lineWidth = strokeWidth;
+    if (spacingSupported) context.letterSpacing = letterSpacing;
     const metrics = context.measureText('Mg');
     const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
     const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
     let line;
     const flush = () => {
-      if (line) context.fillText(line.text, line.x, line.y);
+      if (line) {
+        context.fillText(line.text, line.x, line.y);
+        if (strokeWidth) context.strokeText(line.text, line.x, line.y);
+      }
       line = null;
     };
     for (const {segment, index} of segmenter.segment(node.textContent)) {

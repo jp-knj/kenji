@@ -1,12 +1,12 @@
 ---
-interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; }
-const { id, fill = false, triggers, text = false, strength = 1 } = Astro.props;
-const Tag = text ? 'span' : 'div';
+interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; as?: 'span' | 'div'; enabled?: boolean; }
+const { id, fill = false, triggers, text = false, strength = 1, as: tag, enabled = true } = Astro.props;
+const Tag = tag ?? (text ? 'span' : 'div');
 ---
-<Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength}>
+{enabled ? <Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength}>
   <Tag class="fluid-sheet" data-fluid-content><slot /></Tag>
   <canvas class="fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
-</Tag>
+</Tag> : <slot />}
 
 <style>
 .fluid-surface { display:block; position:relative; width:100%; isolation:isolate; }

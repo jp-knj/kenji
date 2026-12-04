@@ -17,7 +17,7 @@ function fixture(t, { reduced = false, coarse = false, observer = true, strength
   let now = 0, next = 0, observe;
   const frames = new Map(), surfaces = [new Element(), new Element()], triggers = [new Element(), new Element()];
   surfaces[0].dataset.fluidStrength = String(strength);
-  const poses = [null, null];
+  const poses = [null, null], allocations = [0, 0], disposals = [0, 0];
   surfaces.forEach((surface, i) => {
     surface.querySelectorAll = () => [];
     surface.closest = () => triggers[i];
@@ -38,7 +38,8 @@ function fixture(t, { reduced = false, coarse = false, observer = true, strength
   Object.entries(globals).forEach(([key, value]) => Object.defineProperty(globalThis, key, {value, writable: true, configurable: true}));
   const instance = mountFluidSurfaces(root, {rendererFactory: element => {
     const i = surfaces.indexOf(element);
-    return { render(pose) { poses[i] = pose; return true; }, reset() { poses[i] = null; }, destroy() { poses[i] = null; } };
+    allocations[i]++;
+    return { render(pose) { poses[i] = pose; return true; }, reset() { poses[i] = null; }, destroy() { poses[i] = null; disposals[i]++; } };
   }});
   t.after(() => {
     instance.destroy();
@@ -53,7 +54,7 @@ function fixture(t, { reduced = false, coarse = false, observer = true, strength
     now += ms;
     const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(callback => callback(now));
   };
-  return {instance, root, surfaces, triggers, win, doc, os, touch, frames, event, step,
+  return {instance, root, surfaces, triggers, win, doc, os, touch, frames, event, step, allocations, disposals,
     run(seconds) { for (let i = 0; i < seconds * 60; i++) step(); },
     scroll(y) { win.scrollY = y; return event(win, 'scroll'); },
     scale(i = 0) { return poses[i] ? Math.min(22, poses[i].energy * 14 + Math.abs(poses[i].bend) * 9) : 0; },
@@ -77,6 +78,22 @@ test('scroll direction drives bounded folds and inertia, then settles without an
   f.run(5);
   assert.equal(f.frames.size, 0);
   assert.ok(f.scale() < .05);
+});
+
+test('offscreen rows release their renderers and lazily recreate them when scrolling back', t => {
+  const f=fixture(t);
+  f.scroll(100); f.run(.2);
+  assert.deepEqual(f.allocations,[1,1]);
+  f.visible(false);
+  assert.deepEqual(f.disposals,[1,1]);
+  assert.equal(f.frames.size,0);
+  f.visible(true);
+  assert.deepEqual(f.allocations,[1,1],'Visibility alone does not allocate a context');
+  f.scroll(200); f.run(.2);
+  assert.deepEqual(f.allocations,[2,2]);
+  assert.ok(f.pose());
+  f.instance.destroy();
+  assert.deepEqual(f.disposals,[2,2]);
 });
 
 test('pointer and keyboard input deform images while click and touch scroll remain native', t => {

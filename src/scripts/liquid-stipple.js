@@ -92,7 +92,7 @@ export function drawLiquidStippleStill(context, source, width, height, cssWidth,
     const scale = width / cssWidth;
     for (const layer of [
       {spacing: 10.8, depth: .9, seed: 37, color: [83, 115, 219], opacity: .24},
-      {spacing: 6.2, depth: .15, seed: 173, color: [150, 168, 225], opacity: .30},
+      {spacing: 6.2, depth: .15, seed: 173, color: [210, 215, 231], opacity: .30},
     ]) {
       const spacing = layer.spacing * scale;
       for (let y = 0, row = 0; y < height; y += spacing, row++) for (let x = 0, col = 0; x < width; x += spacing, col++) {

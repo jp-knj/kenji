@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createFluidImageSurface, createFluidMesh } from '../../src/scripts/fluid-image-surface.js';
 
 function fixture(t, { unavailable = false, compileFails = false, drawFails = false, uploadFails = false, text = false } = {}) {
-  const calls = {buffers: [], uploads: [], uniforms: new Map(), draws: 0, deleted: [], contexts: 0};
+  const calls = {buffers: [], uploads: [], uniforms: new Map(), draws: 0, deleted: [], contexts: 0, released: 0};
   let lost = false;
   const gl = new Proxy({
     createShader: () => ({}), createProgram: () => ({}), createBuffer: () => ({}), createTexture: () => ({}),
@@ -16,22 +16,27 @@ function fixture(t, { unavailable = false, compileFails = false, drawFails = fal
     uniform2f: (name, ...values) => calls.uniforms.set(name, values),
     drawElements: (_, count) => { if (drawFails) throw new Error('GPU failure'); calls.draws++; assert.equal(count, 48 * 32 * 6); },
     isContextLost: () => lost,
+    getExtension: () => ({loseContext() { calls.released++; lost = true; }}),
     deleteBuffer: value => calls.deleted.push(value), deleteProgram: value => calls.deleted.push(value), deleteTexture: value => calls.deleted.push(value),
   }, {get(target, key) { return key in target ? target[key] : /^[A-Z_0-9]+$/.test(key) ? key : () => {}; }});
-  const canvas = Object.assign(new EventTarget(), {style: {}, getContext(type) {
-    calls.contexts++; assert.equal(type, 'webgl2'); return unavailable ? null : gl;
-  }});
+  let liveCanvas;
+  const makeCanvas = () => Object.assign(new EventTarget(), {style: {}, getContext(type) {
+    calls.contexts++; lost = false; assert.equal(type, 'webgl2'); return unavailable ? null : gl;
+  }, cloneNode: makeCanvas, replaceWith(next) { liveCanvas = next; }});
+  const canvas = liveCanvas = makeCanvas();
   const image = Object.assign(new EventTarget(), {tagName: 'IMG', complete: true, naturalWidth: 1200, naturalHeight: 800, src: '/first.webp'});
   const transition = {dataset: {}, width: 600, height: 400};
   const content = {textContent:'Water Field', querySelector: selector => selector === 'img, svg' ? image : text ? null : transition};
   const root = {dataset: text ? {fluidText:''} : {}, clientWidth: 600, clientHeight: 400,
     getBoundingClientRect: () => ({left:0,top:0,width:root.clientWidth,height:root.clientHeight}),
-    querySelector: selector => selector === '[data-fluid-canvas]' ? canvas : content};
-  const style = {filter:'saturate(0.6)', mixBlendMode:'normal', opacity:'1', color:'#091d70', font:'550 100px Syne', letterSpacing:'-3px'};
-  const globals = {getComputedStyle: () => style, devicePixelRatio: 3};
+    querySelector: selector => selector === '[data-fluid-canvas]' ? liveCanvas : content};
+  const style = {filter:'saturate(0.6)', mixBlendMode:'normal', opacity:'1', color:'#091d70', fontStyle:'normal', fontWeight:'550', fontSize:'100px', fontFamily:'Syne', letterSpacing:'-3px'};
+  const nodes = [{textContent:'Water Field', parentElement:content}];
+  const globals = {getComputedStyle: element => element.style || style, devicePixelRatio: 3};
   if (text) Object.assign(globals, {NodeFilter:{SHOW_TEXT:4}, document:{fonts:{ready:Promise.resolve()},
-    createElement:() => ({getContext:() => ({scale() {}})}),
-    createTreeWalker:() => ({nextNode:() => null}), createRange:() => ({}),
+    createElement:() => ({getContext:() => ({scale() {}, measureText:() => ({fontBoundingBoxAscent:80,fontBoundingBoxDescent:20}), fillText() {}, strokeText() {}})}),
+    createTreeWalker:() => { let i=0; return {nextNode:() => nodes[i++]}; },
+    createRange:() => ({setStart() {}, setEnd() {}, getBoundingClientRect:() => ({left:0,top:0,width:10,height:100})}),
   }});
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.entries(globals).forEach(([key, value]) => Object.defineProperty(globalThis, key, {value, configurable: true}));
@@ -43,7 +48,7 @@ function fixture(t, { unavailable = false, compileFails = false, drawFails = fal
     Object.entries(previous).forEach(([key, descriptor]) => descriptor
       ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
   });
-  return {surface, root, image, canvas, transition, calls, pose, style,
+  return {surface, root, image, canvas, transition, calls, pose, style, nodes,
     lose() { lost = true; const e = new Event('webglcontextlost', {cancelable: true}); canvas.dispatchEvent(e); return e; },
     restore() { lost = false; canvas.dispatchEvent(new Event('webglcontextrestored')); },
     ready: () => ready,
@@ -78,6 +83,37 @@ test('text uses one cached texture, refreshes hover color and sizing, and omits 
   assert.equal(f.calls.uploads.length,3);
   f.surface.reset();
   assert.equal(f.root.dataset.fluidReady,undefined);
+});
+
+test('one text plane refreshes descendant fill, outline and font changes independently', async t => {
+  const f = fixture(t, {text:true});
+  const titleStyle = {...f.style, color:'transparent', webkitTextStrokeWidth:'.65px', webkitTextStrokeColor:'#2f57d8'};
+  f.nodes.push({textContent:'記事のタイトル', parentElement:{style:titleStyle}});
+  await Promise.resolve();
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length,1);
+  titleStyle.color='#2f57d8'; f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length,2,'Hover on a nested title updates its fill');
+  titleStyle.webkitTextStrokeWidth='0px'; f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length,3,'Breakpoint changes update the outline');
+  titleStyle.fontWeight='650'; f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length,4);
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length,4,'Unchanged text is not rasterized on every frame');
+});
+
+test('offscreen disposal releases the GPU context and supports a fresh text renderer', async t => {
+  const f = fixture(t, {text:true});
+  await Promise.resolve();
+  assert.equal(f.surface.render(f.pose),true);
+  f.surface.destroy();
+  assert.equal(f.calls.released,1);
+  assert.notEqual(f.root.querySelector('[data-fluid-canvas]'),f.canvas);
+  const next=createFluidImageSurface(f.root);
+  await Promise.resolve();
+  assert.equal(next.render(f.pose),true);
+  next.destroy();
+  assert.equal(f.calls.released,2);
 });
 
 test('WebGL2 uploads the mesh and photograph once, then moves it with uniforms at bounded resolution', t => {

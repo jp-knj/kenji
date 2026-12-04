@@ -29,7 +29,7 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
       const vec3 BLUE = vec3(.184314, .341176, .847059);
       const vec3 PAPER = vec3(.964706, .952941, .917647);
       const vec3 COOL_PAPER = vec3(.890196, .901961, .913725);
-      const vec3 VERMILION = vec3(.941176, .321569, .168627);
+      const vec3 VERMILION = vec3(240., 82., 43.) / 255.;
       const vec3 DEEP_BLUE = vec3(.080, .164, .392);
       float hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * .1031);
@@ -85,7 +85,7 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         // Keep the Hero's gentle response while sharing the Footer's printed surface.
         float bend = clothHeight(p, cursor);
         vec2 surface = uv + vec2(bend * .02, bend * .04) / aspect;
-        return paperLiquid(surface, BLUE, mix(BLUE, PAPER, .18), mix(BLUE, PAPER, .52), 1.95);
+        return paperLiquid(surface, BLUE, mix(BLUE, PAPER, .18), mix(BLUE, PAPER, .82), 1.95);
       }
       void main() {
         vec2 pixel = vec2(v_uv.x, 1. - v_uv.y) * u_view;
@@ -95,9 +95,9 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, vec3(.69, .58, .41), vec3(.39, .31, .22), 1.);
         else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, vec3(.72, .78, .86), vec3(.58, .67, .82), 1.);
         else if (u_theme < 3.5) color = heroCloth(uv);
-        // Match --footer-paper: the Hero accent with a light paper tint.
-        // Brighter pigment makes the dots distinct while preserving dark-text contrast.
-        else color = paperLiquid(uv, mix(VERMILION, PAPER, .18), vec3(.99, .51, .36), vec3(1., .72, .50), 2.05);
+        // Match the SVG accent and --footer-paper: #f0522b, without a paper tint.
+        // Pale pigment brightens only the dots; the underlying red wash stays unchanged.
+        else color = paperLiquid(uv, VERMILION, vec3(.99, .51, .36), mix(VERMILION, PAPER, .88), 2.05);
         ${webgl2 ? 'outColor' : 'gl_FragColor'} = vec4(color, 1.);
       }
     `,

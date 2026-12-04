@@ -50,15 +50,27 @@ const cards = await resolveHomeItems(thingsMade);
   --work-orange:#f0522b;
   --work-ochre:#b58b4b;
   --works-heading-size:clamp(3.5rem,7vw,7.5rem);
+  --works-heading-gap:clamp(90px,9vw,155px);
+  --works-bottom-padding:clamp(140px,13vw,230px);
   position:relative;
   isolation:isolate;
   background:var(--paper);
   color:var(--work-navy);
-  padding:clamp(100px,10vw,180px) var(--section-inset) clamp(140px,13vw,230px);
+  padding:clamp(100px,10vw,180px) var(--section-inset) var(--works-bottom-padding);
 }
-.works-heading { margin-bottom:clamp(90px,9vw,155px); }
-.works-heading h2 { font:650 var(--works-heading-size)/1.04 var(--display); letter-spacing:-.04em; }
-.works-composition { position:relative; isolation:isolate; min-width:0; touch-action:pan-y; }
+.works-heading { margin:0 0 var(--works-heading-gap); }
+.works-heading h2 {
+  width:fit-content;
+  max-width:100%;
+  font:650 var(--works-heading-size)/1.04 var(--display);
+  letter-spacing:-.04em;
+}
+.works-composition {
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  touch-action:pan-y;
+}
 .works-grid {
   --works-column-gap:clamp(18px,2vw,36px);
   position:relative;
@@ -70,10 +82,10 @@ const cards = await resolveHomeItems(thingsMade);
   padding:0;
   list-style:none;
 }
-.works-grid::before {
+.works-composition::before {
   content:'';
   position:absolute;
-  inset:-80px auto -70px 41.6667%;
+  inset:calc(-1 * var(--works-heading-gap)) auto calc(-1 * var(--works-bottom-padding)) 41.6667%;
   width:1px;
   background:color-mix(in srgb,var(--work-navy) 8%,transparent);
   z-index:-1;
@@ -138,10 +150,14 @@ const cards = await resolveHomeItems(thingsMade);
   .work-item--diagnostics { margin-top:180px; }
 }
 @media(max-width:740px) {
-  .works-gallery { --works-heading-size:clamp(2.5rem,10vw,3.5rem); padding-block:88px 110px; }
-  .works-heading { margin-bottom:72px; }
+  .works-gallery {
+    --works-heading-size:clamp(2.5rem,10vw,3.5rem);
+    --works-heading-gap:72px;
+    --works-bottom-padding:110px;
+    padding-top:88px;
+  }
   .works-grid { grid-template-columns:minmax(0,1fr); row-gap:96px; }
-  .works-grid::before { display:none; }
+  .works-composition::before { display:none; }
   .work-item--water,.work-item--diagnostics { grid-column:1; margin-top:0; }
   .work-item--water { margin-right:12%; }
   .work-item--diagnostics { margin-left:5%; }

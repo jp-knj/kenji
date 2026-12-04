@@ -38,6 +38,11 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
     delete item.element.dataset.fluidActive;
     delete item.element.dataset.fluidMoving;
   }
+  function release(item) {
+    reset(item);
+    item.renderer?.destroy();
+    item.renderer = undefined;
+  }
   function suspend() {
     stop(); scrollForce = 0; lastScroll = window.scrollY || 0;
     surfaces.forEach(reset);
@@ -48,7 +53,7 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
       const box = item.element.getBoundingClientRect();
       item.visible = box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
       item.gain = surfaceGain(item, box);
-      if (!item.visible) reset(item);
+      if (!item.visible) release(item);
     }
   }
   function render(item) {
@@ -137,7 +142,7 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
       if (!item) continue;
       item.visible = entry.isIntersecting && entry.boundingClientRect.width > 0 && entry.boundingClientRect.height > 0;
       item.gain = surfaceGain(item, entry.boundingClientRect);
-      if (!item.visible) reset(item);
+      if (!item.visible) release(item);
     }
     if (!surfaces.some(item => item.visible)) { stop(); scrollForce = 0; }
   }) : null;

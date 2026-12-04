@@ -4,7 +4,6 @@ import { profiles } from '../../data/profiles';
 <section class="closing" id="contact" aria-labelledby="closing-heading" data-liquid-theme="vermilion" data-liquid-bleed="0" data-liquid-strength=".8" data-liquid-end=".site-footer">
   <div class="closing-inner">
     <div class="closing-note">
-      <p class="closing-copy">つくったものから、次の会話へ。<br />どこかで、つながれたら。</p>
       <nav class="closing-profiles" aria-label="Kenjiのプロフィール">
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
           <span>{profile.name}</span><span aria-hidden="true">↗</span>
@@ -29,7 +28,6 @@ import { profiles } from '../../data/profiles';
   min-height:clamp(390px, 31vw, 490px);
   padding:52px var(--section-inset) 62px;
 }
-.closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
   margin:0 -.02em 0 0;
   padding-top:1px;

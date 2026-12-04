@@ -12,7 +12,7 @@ const { image } = Astro.props;
     <HeroGraphic />
     <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   </div>
-  <div class="ink-hero-note" data-liquid-theme="paper" data-liquid-strength=".65">
+  <div class="ink-hero-note" data-liquid-theme="vermilion" data-liquid-strength=".8">
     <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
     <p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p>
     <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
@@ -38,11 +38,16 @@ const { image } = Astro.props;
 :global(.ink-home) .ink-hero-note {
   display:flex;
   min-height:0;
+  background:var(--footer-paper);
+  color:var(--footer-ink);
   padding-top:calc(var(--header-height) + 24px);
   padding-bottom:24px;
   justify-content:center;
   gap:18px;
 }
+:global(.ink-home) .ink-hero-note::before { opacity:.12; }
+/* The WebGL background supplies its own texture; isolated paper would wash out its red. */
+:global(.ink-home[data-liquid-ready='true']) .ink-hero-note::before { visibility:hidden; }
 :global(.ink-home) .ink-hero-note .hero-thought {
   margin:0;
   font-size:clamp(24px,3.8vh,40px);
@@ -63,6 +68,7 @@ const { image } = Astro.props;
   padding:0;
   border:0;
 }
+:global(.ink-home) .ink-note-signoff a { color:var(--footer-ink); }
 @media(min-width:741px) and (max-height:600px) {
   :global(.ink-home) .ink-hero-note { padding-top:calc(var(--header-height) + 16px); padding-bottom:16px; gap:10px; }
   :global(.ink-home) .ink-hero-note .hero-thought { font-size:20px; line-height:1.4; }

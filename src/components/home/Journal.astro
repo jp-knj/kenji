@@ -4,19 +4,30 @@ import { resolveHomeItems } from '../../lib/home';
 import JournalList from '../JournalList.astro';
 const cards = await resolveHomeItems(inTheMaking);
 ---
-<section class="journal-section" id="journal" aria-labelledby="journal-heading">
+<section class="journal-section" id="journal" aria-labelledby="journal-heading" data-journal-section>
   <div class="journal-layout">
-    <div class="journal-intro">
+    <div class="journal-intro" data-journal-sticky-heading>
       <h2 id="journal-heading">In the making.</h2>
-      <a href="/journal/" class="inline-link">Journal</a>
+      <a href="/journal/" class="inline-link">
+        <svg class="journal-link-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+          <g class="journal-paper-back">
+            <rect x="6" y="9" width="28" height="34" transform="rotate(-8 20 26)" />
+          </g>
+          <rect class="journal-paper-middle" x="10" y="7" width="28" height="34" transform="rotate(4 24 24)" />
+          <rect class="journal-paper-front" x="14" y="5" width="28" height="34" />
+          <path class="journal-paper-lines" d="M20 16h16M20 22h11" />
+        </svg>
+        <span class="journal-link-label">Journal一覧へ</span>
+      </a>
     </div>
-    <JournalList cards={cards} headingTag="h3" labelledBy="journal-heading" />
+    <JournalList cards={cards} headingTag="h3" labelledBy="journal-heading" variant="showcase" />
   </div>
 </section>
 
 <style>
 .journal-section {
   --journal-content-inset:var(--section-inset);
+  --journal-sticky-height:calc(clamp(3.5rem,7vw,7.5rem) * 1.08 + 32px);
   position:relative; isolation:isolate;
   background:var(--paper); box-shadow:0 0 0 100vmax var(--paper);
   clip-path:inset(-24px -100vmax 0); color:var(--ink);
@@ -25,7 +36,7 @@ const cards = await resolveHomeItems(inTheMaking);
 .journal-layout { padding-inline:0; }
 .journal-intro {
   position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto;
-  align-items:end; column-gap:24px; margin-bottom:clamp(48px,5vw,80px);
+  align-items:end; column-gap:24px; margin-bottom:clamp(96px,10vw,160px);
   padding-inline:var(--journal-content-inset);
 }
 h2 {
@@ -34,17 +45,41 @@ h2 {
   letter-spacing:-.035em; color:var(--blue); margin:0;
 }
 .inline-link {
-  display:flex; align-items:center; justify-content:center;
-  grid-column:2; align-self:end; width:170px; min-height:48px; margin:0; padding:12px 16px;
-  background:transparent; color:var(--blue); border:1px solid var(--blue); font:500 14px/1.6 var(--sans);
-  transition:background .2s,color .2s;
+  --link-brown:#301b12;
+  position:relative; display:inline-flex; align-items:center; gap:12px;
+  grid-column:2; align-self:end; justify-self:end; width:max-content; min-height:56px; margin:0; padding:0;
+  background:transparent; color:var(--link-brown); border:0;
+  font:600 1.375rem/1.4 var(--sans); letter-spacing:-.015em; white-space:nowrap; text-decoration:none;
 }
-.inline-link:is(:hover,:focus-visible) { background:var(--blue); color:var(--paper); }
+.journal-link-icon { display:block; flex:none; width:48px; height:48px; }
+.journal-paper-back { fill:var(--link-brown); transition:transform 180ms ease; }
+.journal-paper-middle { fill:var(--paper); stroke:var(--link-brown); stroke-width:1.5; }
+.journal-paper-front { fill:var(--footer-paper); stroke:var(--link-brown); stroke-width:1.5; }
+.journal-paper-lines { fill:none; stroke:var(--link-brown); stroke-width:2; }
+.journal-link-label { position:relative; display:inline-flex; align-items:center; min-height:44px; }
+.journal-link-label::after {
+  content:''; position:absolute; inset:auto 0 3px; height:3px;
+  background:var(--footer-paper); transform:scaleX(.28); transform-origin:left;
+  transition:transform 180ms ease,background-color 180ms;
+}
+.inline-link:is(:hover,:focus-visible) .journal-link-label::after { transform:scaleX(1); background:var(--link-brown); }
+.inline-link:is(:hover,:focus-visible) .journal-paper-back { transform:translate(2px,-2px); }
+.inline-link:focus-visible { outline:2px solid var(--link-brown); outline-offset:4px; }
+@media(min-width:1024px) {
+  .journal-intro {
+    position:sticky; top:var(--header-height); z-index:5;
+    padding-block:16px; background:var(--paper);
+  }
+}
 @media(max-width:740px) {
   .journal-section { margin-top:18px; }
   h2 { font-size:clamp(2.5rem,10vw,3.5rem); }
-  .journal-intro { display:block; margin-bottom:36px; }
-  .inline-link { margin-top:24px; width:156px; }
+  .journal-intro { display:block; margin-bottom:72px; }
+  .inline-link { min-height:44px; margin-top:24px; font-size:1.125rem; }
+  .journal-link-icon { width:40px; height:40px; }
 }
-@media(prefers-reduced-motion:reduce) { .inline-link { transition:none; } }
+@media(prefers-reduced-motion:reduce) {
+  .journal-link-label::after, .journal-paper-back { transition:none; }
+  .inline-link:is(:hover,:focus-visible) .journal-paper-back { transform:none; }
+}
 </style>
