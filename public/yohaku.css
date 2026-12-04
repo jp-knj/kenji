@@ -40,6 +40,17 @@
   background:conic-gradient(from 90deg at 50% 50%,var(--paper) 0 25%,var(--ochre) 0 50%,var(--blue) 0 75%,var(--orange) 0);
   border-radius:50% 0 50% 0;
 }
+/* Coarse and fine ink collect in different patches of the same printed surface. */
+.ink-home .about-ink::after,.ink-home .about-gradient::after,.ink-home .about-halftone::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background-image:radial-gradient(circle,var(--paper) .7px,transparent 1px),radial-gradient(circle,var(--navy) .65px,transparent 1px);
+  background-size:4.3px 4.9px,7.9px 7.1px; background-position:0 0,2px 3px;
+  mask-image:radial-gradient(ellipse at 28% 75%,#000,transparent 77%);
+  opacity:.30;
+}
+.ink-home .about-gradient::after { background-position:2px 1px,5px 6px; mask-image:radial-gradient(ellipse at 75% 25%,#000,transparent 80%); opacity:.23; }
+.ink-home .about-halftone::after { opacity:.20; }
+.ink-home::before { opacity:.018; }
 .ink-home .about-drops i { border-radius:50% 50% 0 0; transform:rotate(0); }
 .ink-home .about-drops i:first-child { background:var(--orange); border-radius:50% 50% 0 0; transform:rotate(-20deg); }
 .ink-home .about-drops i:nth-child(2) { background:var(--ochre); border-radius:100% 0 0 0; }

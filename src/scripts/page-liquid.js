@@ -1,11 +1,10 @@
-import { createLiquidFlow } from './liquid-flow.js';
+import { createClothField } from './material-cloth-field.js';
 import { pageLiquidShaders } from './page-liquid-shaders.js';
 import { readInkPalette } from './ink-palette.js';
 
 const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3 };
-const motionRate = .3;
 
-/** Hero, About and the ending share one renderer; Works and Journal stay still. */
+/** Background cloth shares one renderer; the HTML above it never deforms. */
 export function liquidRegion(element, width, height) {
   const box = element.getBoundingClientRect();
   if (!box.width || !box.height) return null;
@@ -49,6 +48,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   let width = 0, height = 0, dpr = 1, frame = 0, lastPaint = null, time = 0;
   let pageActive = true, layoutDirty = true, regions = [];
   const pointer = { x: .5, y: .5, strength: 0, targetX: .5, targetY: .5, targetStrength: 0 };
+  const finePointer = typeof matchMedia === 'function' ? matchMedia('(hover: hover) and (pointer: fine)') : null;
   const cleanups = [];
 
   function listen(target, event, handler, options) {
@@ -133,7 +133,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       dpr = Math.min(devicePixelRatio || 1, 1.25, Math.sqrt(1_200_000 / (width * height)));
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
-      flow = createLiquidFlow(width / height);
+      flow = createClothField(width / height);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, flowTexture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, flow.width, flow.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.data);
@@ -163,12 +163,15 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       if (layoutDirty) updateLayout();
       if (!flow || (!uploaded && !uploadImage())) return;
       if (dt && regions.length) {
-        time += dt * motionRate;
-        const ease = 1 - Math.exp(-3 * dt);
+        time += dt;
+        const ease = 1 - Math.exp(-8 * dt);
         pointer.x += (pointer.targetX - pointer.x) * ease;
         pointer.y += (pointer.targetY - pointer.y) * ease;
         pointer.strength += (pointer.targetStrength - pointer.strength) * ease;
-        flow.step(dt * motionRate, time, pointer);
+        flow.step(dt, time, pointer);
+        pointer.targetStrength *= Math.exp(-1.8 * dt);
+        if (pointer.targetStrength < .001) pointer.targetStrength = 0;
+        if (pointer.strength < .001 && !pointer.targetStrength) pointer.strength = 0;
       }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, flowTexture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -199,13 +202,18 @@ export function mountPageLiquid(root, { motion = true } = {}) {
       const dt = enabled && lastPaint !== null ? Math.min((now - lastPaint) / 1000, .05) : 0;
       paint(dt); lastPaint = now;
     }
-    if (enabled && uploaded && regions.length) schedule();
+    if (enabled && uploaded && regions.length &&
+      (pointer.targetStrength > .001 || pointer.strength > .001 || !flow.isSettled())) schedule();
     else stop();
   }
-  function invalidate() { layoutDirty = true; schedule(); }
+  function invalidate() {
+    // A screen-space impulse must not follow the reader into the next section.
+    layoutDirty = true; stop(); flow?.reset(); schedule();
+  }
   function setMotion(value) {
     enabled = Boolean(value); stop();
     pointer.targetStrength = 0; pointer.strength = 0;
+    flow?.reset();
     schedule();
   }
   function destroy() {
@@ -222,15 +230,18 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   listen(window, 'scroll', invalidate, { passive: true });
   listen(window, 'resize', invalidate, { passive: true });
   listen(root, 'pointermove', event => {
-    if (!enabled || event.pointerType === 'touch') return;
+    if (!enabled || finePointer?.matches === false || event.pointerType === 'touch' || document.hidden || !pageActive) return;
     const inside = regions.some(({ clip: [x, y, w, h] }) =>
       event.clientX >= x && event.clientX <= x + w && event.clientY >= y && event.clientY <= y + h);
     if (!inside) { pointer.targetStrength = 0; return; }
     pointer.targetX = Math.max(0, Math.min(1, event.clientX / Math.max(width, 1)));
     pointer.targetY = Math.max(0, Math.min(1, event.clientY / Math.max(height, 1)));
     pointer.targetStrength = .65;
+    schedule();
   }, { passive: true });
   listen(root, 'pointerleave', () => { pointer.targetStrength = 0; });
+  listen(root, 'pointercancel', () => { pointer.targetStrength = 0; });
+  if (finePointer) listen(finePointer, 'change', invalidate);
   listen(document, 'visibilitychange', () => { if (document.hidden) stop(); else invalidate(); });
   listen(window, 'pagehide', event => { if (event.persisted) { pageActive = false; stop(); } else destroy(); });
   listen(window, 'pageshow', () => { pageActive = true; invalidate(); });
@@ -249,3 +260,4 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   paint(0); schedule();
   return { setMotion, destroy };
 }
+

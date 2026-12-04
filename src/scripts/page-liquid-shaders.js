@@ -1,4 +1,4 @@
-import { liquidStippleGLSL } from './liquid-stipple.js';
+import { clothMaterialGLSL } from './liquid-stipple.js';
 
 export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = true) {
   return {
@@ -57,41 +57,27 @@ export function pageLiquidShaders(webgl2, precision = 'highp', derivatives = tru
         vec2 screen = (uv * u_size + u_region.xy) / u_view;
         return ${webgl2 ? 'texture' : 'texture2D'}(u_flow, clamp(screen, .001, .999)).rgb;
       }
-      ${liquidStippleGLSL}
-      vec3 blueBrownLiquid(vec2 uv) {
-        vec3 ink = liquidStipple(uv);
-        float light = luma(ink);
-        float shadow = 1. - smoothstep(.12, .28, light);
-        vec3 warmInk = mix(DEEP_BLUE, mix(BROWN, u_orange, .12), smoothstep(.035, .26, light));
-        ink = mix(ink, warmInk, shadow);
-        return mix(BLUE * .88, ink, u_strength);
-      }
-      vec3 paperLiquid(vec2 uv, vec3 base, vec3 shade, vec3 ink) {
-        vec2 refracted = liquidCoordinate(uv, .45);
-        float body = liquidBody(refracted);
-        float fold = smoothstep(.16, .83, body);
-        // Broad translucent washes keep the paper and text contrast intact.
-        float wash = (.08 + fold * .31) * u_strength;
-        vec3 color = mix(base, shade, wash);
-        vec4 deep = submergedPigment(uv, .9, 10.8, 3.7, body);
-        vec4 nearPigment = submergedPigment(uv, .15, 6.2, 17.3, body);
-        color = mix(color, shade, deep.a * .24 * u_strength);
-        color = mix(color, ink, nearPigment.a * .30 * u_strength);
-        float crest = 1. - smoothstep(0., .075, abs(body - .68));
-        color = mix(color, base, crest * .36);
-        color += (hash(floor(uv * u_size * 1.45)) - .5) * .025;
-        return clamp(color, 0., 1.);
+      ${clothMaterialGLSL}
+      vec3 materialAt(vec2 uv) {
+        vec3 flow = flowSample(uv);
+        bool paper = u_theme > .5 && u_theme < 2.5;
+        float response = paper ? .22 : 1.;
+        // Flow is encoded in viewport UV; map it into this clipped material region.
+        vec2 displacement = (flow.rg - vec2(128. / 255.)) * .08 * u_view / u_size;
+        vec2 materialUV = uv - displacement * response;
+        float bend = clamp((flow.b - 128. / 255.) * 2., -1., 1.) * response;
+        if (paper) return clothPaper(materialUV, bend, u_theme < 1.5 ? PAPER : COOL_PAPER,
+          DEEP_BLUE, u_strength);
+        vec3 color = clothSurface(materialUV, bend, BLUE, DEEP_BLUE, PAPER);
+        return mix(BLUE, color, u_strength);
       }
       void main() {
         vec2 pixel = vec2(v_uv.x, 1. - v_uv.y) * u_view;
         vec2 uv = (pixel - u_region.xy) / u_size;
-        vec3 color;
-        if (u_theme < .5) color = mix(BLUE * .88, liquidStipple(uv), u_strength);
-        else if (u_theme < 1.5) color = paperLiquid(uv, PAPER, mix(PAPER, BROWN, .34), mix(PAPER, DEEP_BLUE, .26));
-        else if (u_theme < 2.5) color = paperLiquid(uv, COOL_PAPER, mix(COOL_PAPER, BLUE, .24), mix(COOL_PAPER, DEEP_BLUE, .24));
-        else color = blueBrownLiquid(uv);
+        vec3 color = materialAt(uv);
         ${webgl2 ? 'outColor' : 'gl_FragColor'} = vec4(color, 1.);
       }
     `,
   };
 }
+

@@ -52,10 +52,11 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
   function advance(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
   return { root, canvas, document, window, instance, frames, draws, clears, times, advance,
     contexts: () => contexts, textures: () => textures,
+    move(x, y, pointerType = 'mouse') { root.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: x, clientY: y, pointerType })); },
     scroll(value) { top = value; window.dispatchEvent(new Event('scroll')); } };
 }
 
-test('Hero, About and the ending share one GPU context while Works and Journal remain still', t => {
+test('background regions share one GPU context and sleep until interaction', t => {
   const f = fixture(t);
   assert.equal(f.contexts(), 1);
   assert.equal(f.textures(), 2);
@@ -69,12 +70,12 @@ test('Hero, About and the ending share one GPU context while Works and Journal r
   assert.equal(f.draws.length, before + 1);
   assert.equal(f.draws.at(-1).theme, 2);
   assert.deepEqual(f.draws.at(-1).area, [0, 76, 1200, 948], 'About includes the paper texture bleed');
-  assert.ok(f.frames.size > 0, 'About resumes the slow fluid');
+  assert.equal(f.frames.size, 0, 'The resting About material has no idle loop');
   f.scroll(3000); f.advance(102);
   assert.equal(f.frames.size, 0, 'Journal has no render loop');
   f.scroll(3600); f.advance(136);
   assert.deepEqual(f.draws.at(-1).area, [0, 300, 1200, 650], 'Contact and Footer form one uninterrupted field');
-  assert.ok(f.frames.size > 0);
+  assert.equal(f.frames.size, 0, 'The resting ending has no idle loop');
 });
 
 test('reduced motion, hidden tabs and BFCache suspend the render loop', t => {
@@ -85,12 +86,16 @@ test('reduced motion, hidden tabs and BFCache suspend the render loop', t => {
   assert.equal(f.frames.size, 0, 'Scroll updates placement without starting animation');
   assert.equal(f.draws.at(-1).theme, 2, 'About also respects reduced motion');
   f.instance.setMotion(true); f.advance(68);
-  for (let frame = 1; frame <= 30; frame++) f.advance(68 + frame * 34);
-  assert.ok(f.times.at(-1) > .30 && f.times.at(-1) < .31, 'A second of wall time advances the fluid by about 0.3 seconds');
+  assert.equal(f.frames.size, 0, 'Enabling motion leaves the resting surface still');
+  f.move(500, 300); f.advance(102);
+  for (let frame = 1; frame <= 10; frame++) f.advance(102 + frame * 34);
+  assert.ok(f.times.at(-1) > 0, 'Pointer input advances the cloth simulation');
   assert.ok(f.frames.size > 0);
   f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(f.frames.size, 0);
   f.document.hidden = false; f.document.dispatchEvent(new Event('visibilitychange')); f.advance(1120);
+  assert.equal(f.frames.size, 0, 'Returning to the tab does not replay an old impulse');
+  f.move(500, 300); f.advance(1154);
   assert.ok(f.frames.size > 0);
   f.window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
   assert.equal(f.frames.size, 0);
@@ -128,4 +133,24 @@ test('offscreen and narrow viewport bounds are clipped without changing local co
   });
   element.getBoundingClientRect = () => ({ left: 0, top: 900, width: 375, height: 720 });
   assert.equal(liquidRegion(element, 375, 600), null);
+});
+
+
+
+test('pointer motion wakes the sheet, touch does not, and the released sheet returns to sleep', t => {
+  const f = fixture(t);
+  f.advance(0);
+  assert.equal(f.frames.size, 0);
+  f.move(400, 300, 'touch');
+  assert.equal(f.frames.size, 0, 'Native touch scrolling does not start a hover effect');
+  f.move(400, 300);
+  assert.equal(f.frames.size, 1);
+  f.advance(34);
+  for (let n = 2; n <= 15; n++) f.advance(n * 34);
+  assert.ok(f.frames.size > 0);
+  f.root.dispatchEvent(new Event('pointerleave'));
+  for (let n = 16; n <= 1200 && f.frames.size; n++) f.advance(n * 34);
+  assert.equal(f.frames.size, 0, 'A released impulse settles instead of keeping a permanent loop');
+  f.move(400, 300); f.advance(41000); f.instance.setMotion(false); f.advance(41034);
+  assert.equal(f.frames.size, 0, 'Reduced motion immediately resets and stops a live impulse');
 });

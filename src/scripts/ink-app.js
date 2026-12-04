@@ -2,10 +2,18 @@ import { mountInkPrintFallback } from './ink-print-fallback.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksGallery } from './works-gallery.js';
+import { mountWorkCloth } from './work-cloth.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 try { mountWorksGallery(document.querySelector('[data-works-gallery]')); }
 catch (error) { console.warn('The works gallery is using its static layout.', error); }
+const workCloths = [];
+for (const root of document.querySelectorAll('[data-work-visual]')) {
+  try {
+    const cloth = mountWorkCloth(root, { motion: !reduced.matches });
+    if (cloth) workCloths.push(cloth);
+  } catch (error) { console.warn('The work is using its static artwork.', error); }
+}
 let pageLiquid;
 try { pageLiquid = mountPageLiquid(document.body, { motion: !reduced.matches }); }
 catch (error) { console.warn('The page is using its static backgrounds.', error); }
@@ -21,6 +29,7 @@ for (const root of document.querySelectorAll('[data-ink-field]')) {
 reduced.addEventListener('change', () => {
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);
+  workCloths.forEach(cloth => cloth.setMotion(!reduced.matches));
 });
 
 const progress = document.querySelector('.reading-progress');

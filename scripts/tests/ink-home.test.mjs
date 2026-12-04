@@ -10,7 +10,13 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
   const print = [], liquid = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journal = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journalRoot = {};
+  const workCloths = [];
   const dependencies = {
+    './work-cloth.js': { mountWorkCloth(_root, options) {
+      const cloth = { motion: options.motion, setMotion(value) { this.motion = value; } };
+      workCloths.push(cloth);
+      return cloth;
+    } },
     './works-gallery.js': { mountWorksGallery() { return null; } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
       assert.equal(root, journalRoot);
@@ -43,29 +49,33 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
     for (const [key, value] of Object.entries(dependencies[specifier])) this.setExport(key, value);
   }, { context }));
   await module.evaluate();
-  return { progress, print, liquid, journal, reduced };
+  return { progress, print, liquid, journal, reduced, workCloths };
 }
 
-test('one liquid renderer starts automatically while work cards use still prints', async () => {
+test('background cloth and independent work artwork start with shared motion preferences', async () => {
   const f = await fixture();
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
   assert.deepEqual(f.print.map(item => item.variant), ['hero', 'art']);
   assert.equal(f.progress.style.width, '25%');
+  assert.ok(f.workCloths.every(cloth => cloth.motion));
 });
 
 test('OS reduced motion starts the liquid still and updates it without playback UI', async () => {
   const f = await fixture({ reducedMotion: true });
   assert.equal(f.liquid.motion, false);
   assert.equal(f.journal.motion, false);
+  assert.ok(f.workCloths.every(cloth => !cloth.motion));
   f.reduced.matches = false;
   f.reduced.dispatchEvent(new Event('change'));
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
+  assert.ok(f.workCloths.every(cloth => cloth.motion));
   f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));
   assert.equal(f.liquid.motion, false);
   assert.equal(f.journal.motion, false);
+  assert.ok(f.workCloths.every(cloth => !cloth.motion));
 });
 
 test('GPU and canvas failures preserve independent static content and progress', async () => {

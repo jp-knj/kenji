@@ -77,6 +77,76 @@ export const liquidStippleGLSL = `
   }
 `;
 
+/** One material coordinate binds color, stipple and weave to the same soft sheet. */
+export const clothMaterialGLSL = `
+  float clothFold(vec2 uv) {
+    vec2 p = vec2(uv.x * u_size.x / u_size.y, uv.y);
+    float broad = sin(p.x * 7.4 + p.y * 1.7 + sin(p.y * 3.6) * .45);
+    float counter = sin(p.x * 3.1 - p.y * 2.2 + 1.3);
+    return broad * .72 + counter * .28;
+  }
+
+  float clothPatch(vec2 uv) {
+    vec2 p = vec2(uv.x * u_size.x / u_size.y, uv.y);
+    return clamp(.48 + sin(p.x * 3.8 + sin(p.y * 4.1)) * .26
+      + cos(p.y * 7.1 - p.x * 1.7) * .22, 0., 1.);
+  }
+
+  float clothDots(vec2 materialUV, float spacing, float seed, float density) {
+    vec2 grid = materialUV * u_size / spacing + vec2(seed, seed * .73);
+    vec2 cell = floor(grid);
+    vec2 jitter = (vec2(hash(cell + seed), hash(cell + seed + 71.3)) - .5) * .66;
+    vec2 delta = fract(grid) - .5 - jitter;
+    float selected = step(hash(cell + seed + 29.), density);
+    float radius = .075 + density * .18 + hash(cell + seed + 19.) * .075;
+    float distanceToDot = length(delta * vec2(1., 1.07));
+    float edge = .045;
+    #ifdef HAS_DERIVATIVES
+      // Antialias only: the dot stretches and compresses with its supporting sheet.
+      edge = max(.018, fwidth(distanceToDot) * .68);
+    #endif
+    return (1. - smoothstep(radius - edge, radius + edge, distanceToDot)) * selected;
+  }
+
+  float clothTooth(vec2 materialUV) {
+    vec2 pixels = materialUV * u_size;
+    float grain = hash(floor(pixels * 1.25)) - .5;
+    float warp = sin(pixels.x * 1.31 + sin(pixels.y * .018) * .24);
+    float weft = sin(pixels.y * 1.31);
+    return grain * .020 + warp * weft * .008;
+  }
+
+  vec3 clothSurface(vec2 materialUV, float bend, vec3 blue, vec3 navy, vec3 paper) {
+    float fold = clothFold(materialUV);
+    float shadow = smoothstep(.15, .95, -fold);
+    vec3 color = mix(blue, navy, shadow * .42);
+    color = mix(color, paper, smoothstep(.20, .98, fold) * .085);
+    float materialPatch = clothPatch(materialUV);
+    float density = mix(.16, .91, smoothstep(.14, .90, materialPatch));
+    float dots = clothDots(materialUV, 3.9, 17.3, density);
+    float flecks = clothDots(materialUV, 7.7, 3.7, density * .68);
+    vec3 pigment = mix(navy, paper, smoothstep(-.45, .7, fold + materialPatch * .34));
+    float presence = .24 + smoothstep(.08, .60, materialUV.y) * .76;
+    color = mix(color, pigment, dots * presence * (.28 + materialPatch * .35));
+    color = mix(color, paper, flecks * presence * .18);
+    color += clothTooth(materialUV);
+    color = mix(color, navy, max(-bend, 0.) * .16);
+    color = mix(color, paper, max(bend, 0.) * .08);
+    return clamp(color, 0., 1.);
+  }
+
+  vec3 clothPaper(vec2 materialUV, float bend, vec3 base, vec3 ink, float strength) {
+    float fold = clothFold(materialUV);
+    float materialPatch = clothPatch(materialUV);
+    vec3 color = mix(base, ink, (.006 + max(-fold, 0.) * .015) * strength);
+    float dots = clothDots(materialUV, 5.7, 17.3, .06 + materialPatch * .28);
+    color = mix(color, ink, dots * .085 * strength);
+    color += clothTooth(materialUV) * .30;
+    color = mix(color, ink, abs(bend) * .014 * strength);
+    return clamp(color, 0., 1.);
+  }
+`;
+
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = seed => {
@@ -85,51 +155,54 @@ const hash = seed => {
   return ((value ^ (value >>> 15)) >>> 0) / 4294967296;
 };
 
-/** Static pigment layers for browsers without WebGL; no animation loop or filters. */
-export function drawLiquidStippleStill(context, source, width, height, cssWidth, theme = 'blue', palette = defaultInkPalette) {
+/** Resting cloth for browsers without WebGL; one opaque, deterministic print. */
+export function drawLiquidStippleStill(context, _source, width, height, cssWidth, theme = 'blue', palette = defaultInkPalette) {
+  if (!width || !height || !cssWidth) return;
   const output = context.createImageData(width, height);
-  const warmShadows = theme === 'blue-brown';
-  const base = palette.blue;
-  const deep = warmShadows ? mixInk(palette.navy, mixInk(palette.ochre, palette.orange, .12), .42) : palette.navy;
-  const pale = mixInk(base, palette.paper, .48);
-  const sample = (x, y) => {
-    const i = (clamp(Math.round(y), 0, height - 1) * width + clamp(Math.round(x), 0, width - 1)) * 4;
-    return (source[i] * .2126 + source[i + 1] * .7152 + source[i + 2] * .0722) / 255;
-  };
+  const scale = width / cssWidth;
+  const cssHeight = height / scale;
+  const aspect = width / height;
+  const foldAt = (u, v) => Math.sin(u * aspect * 7.4 + v * 1.7 + Math.sin(v * 3.6) * .45) * .72
+    + Math.sin(u * aspect * 3.1 - v * 2.2 + 1.3) * .28;
+  const patchAt = (u, v) => clamp(.48 + Math.sin(u * aspect * 3.8 + Math.sin(v * 4.1)) * .26
+    + Math.cos(v * 7.1 - u * aspect * 1.7) * .22);
+  const paperTheme = theme === 'paper' || theme === 'gray';
+  const base = theme === 'gray' ? palette.coolPaper : palette.paper;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const light = sample(x, y), i = (y * width + x) * 4;
-    const presence = smooth(.13, .70, y / height);
-    const wash = smooth(.38, .9, light) * presence * .22;
+    const u = x / width, v = y / height, fold = foldAt(u, v), i = (y * width + x) * 4;
+    const shadow = smooth(.15, .95, -fold) * .42;
+    const crest = smooth(.20, .98, fold) * .085;
+    const px = u * cssWidth, py = v * cssHeight;
+    const grain = (hash(Math.floor(px * 1.25) ^ Math.imul(Math.floor(py * 1.25), 73856093)) - .5) * 5.1;
+    const weave = Math.sin(px * 1.31 + Math.sin(py * .018) * .24) * Math.sin(py * 1.31) * 2.04;
     for (let channel = 0; channel < 3; channel++) {
-      const tone = warmShadows ? smooth(.08, .68, light) : .62 + light * .27;
-      const medium = deep[channel] + (base[channel] - deep[channel]) * tone;
-      output.data[i + channel] = medium + (pale[channel] - medium) * wash;
+      const darkened = palette.blue[channel] + (palette.navy[channel] - palette.blue[channel]) * shadow;
+      const colored = darkened + (palette.paper[channel] - darkened) * crest;
+      const paper = base[channel] + (palette.navy[channel] - base[channel]) * (.006 + Math.max(-fold, 0) * .015);
+      output.data[i + channel] = (paperTheme ? paper : colored) + (grain + weave) * (paperTheme ? .30 : 1);
     }
     output.data[i + 3] = 255;
   }
   context.putImageData(output, 0, 0);
-  const scale = width / cssWidth;
-  for (const layer of [{ spacing: 9.2, depth: .9, seed: 37 }, { spacing: 5.8, depth: .15, seed: 173 }]) {
+  const layers = paperTheme ? [{ spacing: 5.7, seed: 173, fleck: false }]
+    : [{ spacing: 3.9, seed: 173, fleck: false }, { spacing: 7.7, seed: 37, fleck: true }];
+  for (const layer of layers) {
     const spacing = layer.spacing * scale;
     for (let y = 0, row = 0; y < height; y += spacing, row++) for (let x = 0, col = 0; x < width; x += spacing, col++) {
       const seed = Math.imul(col, 19349663) ^ Math.imul(row, 73856093) ^ layer.seed;
-      const px = x + spacing * (.28 + hash(seed) * .44);
-      const py = y + spacing * (.28 + hash(seed + 71) * .44);
-      const light = clamp((sample(px, py) - .08) * 1.18);
-      const tone = smooth(.12, .65, light), highlight = smooth(.65, .94, light) * .88;
-      const rgb = deep.map((color, channel) => {
-        const pigment = color * .65 + (pale[channel] - color * .65) * tone;
-        const lit = pigment + (palette.paper[channel] - pigment) * highlight;
-        return Math.round(lit + (base[channel] * .8 - lit) * layer.depth * .3);
-      });
-      const radius = spacing * (.085 + light * .13 + hash(seed + 19) * .045);
-      const alpha = (.84 - layer.depth * .42) * (.18 + smooth(.13, .7, py / height) * .82);
-      context.fillStyle = `rgba(${rgb.join(',')},${alpha})`;
+      const px = x + spacing * (.17 + hash(seed) * .66);
+      const py = y + spacing * (.17 + hash(seed + 71) * .66);
+      const u = px / width, v = py / height, patch = patchAt(u, v), fold = foldAt(u, v);
+      const density = paperTheme ? .06 + patch * .28
+        : (.16 + smooth(.14, .9, patch) * .75) * (layer.fleck ? .68 : 1);
+      if (hash(seed + 29) > density) continue;
+      const radius = spacing * (.075 + density * .18 + hash(seed + 19) * .075);
+      const rgb = paperTheme ? palette.navy : layer.fleck ? palette.paper
+        : mixInk(palette.navy, palette.paper, smooth(-.45, .7, fold + patch * .34));
+      const presence = .24 + smooth(.08, .60, v) * .76;
+      const alpha = paperTheme ? .085 : presence * (layer.fleck ? .18 : .28 + patch * .35);
+      context.fillStyle = `rgba(${rgb.map(Math.round).join(',')},${alpha})`;
       context.beginPath(); context.arc(px, py, radius, 0, Math.PI * 2); context.fill();
-      if (layer.depth > .5) {
-        context.fillStyle = `rgba(${rgb.join(',')},${alpha * .15})`;
-        context.beginPath(); context.arc(px, py, radius + spacing * .12, 0, Math.PI * 2); context.fill();
-      }
     }
   }
 }
