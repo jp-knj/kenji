@@ -17,8 +17,10 @@
 .work-meta { grid-area:meta; display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 20px; margin:0; font:450 .875rem/1.6 var(--sans); color:var(--navy); }
 .work-meta time { font-size:.875rem; }
 .work-title { grid-area:title; min-width:0; margin:0; font:550 clamp(2rem,4.8vw,5rem)/1.12 var(--display); letter-spacing:-.045em; overflow-wrap:anywhere; color:var(--navy); transition:color 180ms; }
-.work-visual { grid-area:visual; align-self:start; position:relative; isolation:isolate; width:100%; aspect-ratio:4/3; overflow:hidden; background:var(--blue); }
-.work-item--diagnostics .work-visual { background:var(--ochre); }
+.work-visual { grid-area:visual; align-self:start; position:relative; isolation:isolate; width:100%; aspect-ratio:4/3; overflow:visible; }
+.work-float-card { position:relative; width:100%; height:100%; overflow:hidden; background:var(--blue); pointer-events:none; transform-origin:50% 55%; box-shadow:0 16px 24px -12px rgb(9 29 112 / calc(var(--work-float-shadow,0) * .24)); }
+.work-item--diagnostics .work-float-card { background:var(--ochre); }
+.work-visual[data-float-state='active'] .work-float-card { will-change:transform; }
 .work-art { display:block; width:100%; height:100%; }
 .work-caption { grid-area:caption; min-width:0; padding:0; }
 .work-caption p { max-width:42em; margin:0; font:400 1rem/1.8 var(--sans); color:var(--navy); }
