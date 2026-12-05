@@ -29,7 +29,7 @@ let journalPreview;
 try { journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
 let worksWater;
-try { worksWater = mountWorksWaterMotion(document.querySelector('#works [data-floating-collection]'), { motion: !reduced.matches }); }
+try { worksWater = mountWorksWaterMotion(document.querySelector('#works-section [data-floating-collection]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The work cards are using their static layout.', error); }
 
 function syncMotion() {

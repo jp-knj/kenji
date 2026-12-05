@@ -13,9 +13,9 @@ const { image } = Astro.props;
     <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   </div>
   <div class="ink-hero-note">
-    <div class="hero-thought-print" data-shared-print="text"><p class="hero-thought" data-print-source>気になる<br />ことから、<br />つくってみる。</p></div>
+    <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
     <div data-shared-print="halo"><p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p></div>
-    <div class="ink-note-signoff"><a href="#works-heading" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
+    <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
   </div>
 </section>
 
@@ -109,8 +109,6 @@ const { image } = Astro.props;
   .ink-note-signoff { display:none; }
 }
 [data-shared-print] { position:relative; }
-.hero-thought-print { padding:18px; margin:-18px; }
-[data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]),
-[data-shared-print='text'][data-print-ready='true'] [data-print-source] { opacity:0; }
+[data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]) { opacity:0; }
 .print-caption { position:absolute; z-index:2; left:4%; bottom:20px; font:400 .875rem/1.6 var(--sans); }
 </style>

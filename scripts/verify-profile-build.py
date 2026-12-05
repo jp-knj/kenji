@@ -116,7 +116,7 @@ for route in article_routes:
 assert '/journal/water-field/' in home.refs
 for page in content_pages.values():
     assert not any(urlsplit(ref).path.startswith('/works/') for ref in page.refs), 'Use Journal URLs directly'
-assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
+assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'], home.sections
 # The Ink homepage keeps real headings, links and photographs without JavaScript.
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
@@ -182,7 +182,7 @@ assert 'data-journal-cursor' not in html
 assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
-    for target in ('works-heading', 'about'):
+    for target in ('works', 'about'):
         destination = f'#{target}' if page is home else f'/#{target}'
         assert any(anchor.get('href') == destination for anchor in page.anchors), 'Section links target their requested alignment anchor'
         assert target in home.ids

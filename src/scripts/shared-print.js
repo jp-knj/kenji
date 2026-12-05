@@ -84,7 +84,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     revision: 0,
     dpr: 0,
     version: 0,
-    lastPointer: 0,
+    lastPointer: -Infinity,
   }));
   let destroyed = false,
     frame = 0,
@@ -324,21 +324,41 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         item.failed = false;
         item.artwork = null;
         item.dirty = true;
-        item.field.clear();
         request();
       });
     }
-    const input = (event) => {
+    const owner = item.element.closest('[data-fluid-surface]');
+    const triggers = owner?.dataset.fluidTriggers
+      ? [...root.querySelectorAll(owner.dataset.fluidTriggers)]
+      : [owner || item.element];
+    const input = (event, trigger) => {
       if (!running() || !item.visible || item.failed) return;
-      if (event.type === 'pointermove' && event.pointerType === 'touch') return;
+      if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
       if (event.timeStamp - item.lastPointer < 35 && event.type !== 'pointerdown') return;
       item.lastPointer = event.timeStamp;
-      const rect = item.element.getBoundingClientRect();
-      item.field.stroke(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height, clock);
+      const rect = (trigger === owner ? item.element : trigger).getBoundingClientRect();
+      const bounds = item.element.getBoundingClientRect();
+      const width = item.element.clientWidth || bounds.width, height = item.element.clientHeight || bounds.height;
+      if (!(rect.width > 0 && rect.height > 0)) return;
+      const fraction = value => Math.max(0, Math.min(1, value));
+      const x = fraction((event.clientX - rect.left) / rect.width) * width;
+      const y = fraction((event.clientY - rect.top) / rect.height) * height;
+      if (event.type === 'pointerdown') item.field.endStroke();
+      item.field.stroke(x, y, width, height, clock);
       request();
     };
-    events.on(item.element, 'pointermove', input, { passive: true });
-    events.on(item.element, 'pointerdown', input, { passive: true });
+    for (const trigger of triggers) {
+      events.on(trigger, 'pointermove', event => input(event, trigger), { passive: true });
+      events.on(trigger, 'pointerdown', event => input(event, trigger), { passive: true });
+      for (const name of ['pointerleave', 'pointerup', 'pointercancel'])
+        events.on(trigger, name, () => item.field.endStroke(), { passive: true });
+      events.on(trigger, 'focusin', () => {
+        if (!running() || !item.visible || item.failed) return;
+        const rect = trigger.getBoundingClientRect();
+        input({type: 'pointerdown', timeStamp: item.lastPointer,
+          clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2}, trigger);
+      });
+    }
   }
   events.add(() => observer.disconnect());
   events.add(() => resize.disconnect());

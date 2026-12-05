@@ -7,7 +7,9 @@ const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
 /** One demand-driven clock for native image/SVG surfaces; link geometry stays intact. */
 export function mountFluidSurfaces(root = document, { motion = true, rendererFactory = createFluidImageSurface } = {}) {
   if (instances.has(root)) return instances.get(root);
-  const elements = [...root.querySelectorAll('[data-fluid-surface]')];
+  // Printed artwork owns its water field; a second cloth spring would change its recovery.
+  const elements = [...root.querySelectorAll('[data-fluid-surface]')]
+    .filter(element => !element.querySelector('[data-fluid-content][data-shared-print]'));
   if (!elements.length) return null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
@@ -92,7 +94,6 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
   }
   for (const item of surfaces) {
     for (const image of item.element.querySelectorAll('img')) listen(image, 'load', request);
-    listen(item.element, 'sharedprintpaint', () => { if (item.renderer) request(); });
     const triggers = item.element.dataset.fluidTriggers
       ? [...root.querySelectorAll(item.element.dataset.fluidTriggers)]
       : [item.element.closest('a') || item.element];

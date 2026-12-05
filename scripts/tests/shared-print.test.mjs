@@ -2,32 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-import { createPrintField } from '../../src/scripts/print-field.js';
-
-test('pigment holds, recovers completely and accepts a stroke during recovery', () => {
-  const field=createPrintField();field.stroke(80,60,160,120,0);
-  const start=field.data.slice();assert.ok(start.some(n=>n!==0));
-  field.advance(.59);assert.deepEqual(field.data,start);
-  field.advance(1.5);assert.ok(Math.abs(field.data[500])<Math.abs(start[500]));
-  field.stroke(100,60,160,120,1.5);field.advance(2);assert.equal(field.active,true);
-  field.advance(3.91);assert.ok(field.data.every(n=>n===0));assert.equal(field.active,false);
-  for(let n=0;n<100;n++)field.stroke(80,60,160,120,n);
-  for(let i=0;i<field.data.length;i+=2)assert.ok(Math.hypot(field.data[i]*160,field.data[i+1]*120)<=14.401);
-});
-
-async function fixture({gpu=true,compile=true,count=7}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
+  const fields=[],owners=[],triggers=[];
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
+    texSubImage2D(...args){fields.push(Float32Array.from(args.at(-1)));},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
     const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{}});
+    const owner=Object.assign(new EventTarget(),{dataset:remote?{fluidTriggers:'[data-test-print-trigger]'}:{},
+      getBoundingClientRect:()=>({left:20,top:20+i*100,width:280,height:80})});
+    owners.push(owner);
+    triggers.push(Object.assign(new EventTarget(),{getBoundingClientRect:()=>({left:0,top:0,width:200,height:100})}));
     return Object.assign(new EventTarget(),{dataset:{sharedPrint:'photo'},classList:{contains:()=>false},
+      closest:()=>wrapped||remote?owner:null,
       append(c){c.parentElement=this;attached.push(c);},
       querySelector:()=>source,getBoundingClientRect:()=>({left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80})});
   });
-  const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:()=>elements,
+  const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:selector=>selector==='[data-shared-print]'?elements:triggers,
     body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
       const c=Object.assign(new EventTarget(),{style:{},dataset:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
         if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,url:source.src,width:source.width,height:source.height,frame:draws.length};}};
@@ -41,7 +35,7 @@ async function fixture({gpu=true,compile=true,count=7}={}) {
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,document,window,frames,canvases,attached,draws,textures,advance,ready,
+  return {instance,elements,owners,triggers,fields,document,window,frames,canvases,attached,draws,textures,advance,ready,
     visibility(target,isIntersecting){observer([{target,isIntersecting}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
 }
@@ -62,6 +56,67 @@ test('seven images share one GPU context, suspend, restore and release on naviga
   f.instance.setMotion(false);f.advance(4016);f.elements[0].dispatchEvent(Object.assign(new Event('pointerdown'),{clientX:100,clientY:60}));assert.equal(f.frames.size,0);
   f.window.dispatchEvent(Object.assign(new Event('pagehide'),{persisted:false}));
   assert.equal(f.attached.length,0);assert.equal(f.textures.size,0);assert.ok(f.elements.every(e=>!e.dataset.printReady));
+});
+
+test('direct prints, photo wrappers and Journal rows share the same local water gesture',async()=>{
+  const snapshots=[];
+  for(const options of [{},{wrapped:true},{remote:true}]) {
+    const f=await fixture({count:1,...options});
+    // The image may be scaled or tilted; simulate in its actual layout dimensions.
+    f.elements[0].clientWidth=140;f.elements[0].clientHeight=40;
+    await f.ready();
+    const target=options.remote?f.triggers[0]:options.wrapped?f.owners[0]:f.elements[0];
+    const event=Object.assign(new Event('pointermove',{cancelable:true}),{
+      pointerType:'mouse',clientX:options.remote?150:230,clientY:options.remote?50:60});
+    target.dispatchEvent(event);f.advance(30);f.advance(80);
+    assert.equal(event.defaultPrevented,false);
+    assert.ok(f.fields.at(-1).some(value=>value!==0));
+    snapshots.push(f.fields.at(-1));f.instance.destroy();
+    target.dispatchEvent(new Event('focusin'));
+    assert.equal(f.frames.size,0,'External trigger listeners are released on navigation');
+  }
+  assert.deepEqual(snapshots[0],snapshots[1]);assert.deepEqual(snapshots[1],snapshots[2]);
+});
+
+test('touch movement and cancellation preserve native scrolling while the wave settles',async()=>{
+  const f=await fixture({count:1,wrapped:true});await f.ready();
+  const trigger=f.owners[0];
+  const move=Object.assign(new Event('pointermove',{cancelable:true}),{pointerType:'touch',clientX:170,clientY:60});
+  trigger.dispatchEvent(move);f.advance(30);f.advance(80);
+  assert.ok(f.fields.at(-1).some(value=>value!==0),'A moving finger disturbs the water');
+  const before=f.fields.at(-1);
+  const cancel=new Event('pointercancel',{cancelable:true});trigger.dispatchEvent(cancel);
+  assert.equal(move.defaultPrevented,false);assert.equal(cancel.defaultPrevented,false);
+  assert.deepEqual(f.fields.at(-1),before,'Releasing a gesture does not reset the water');
+  for(let frame=1;frame<=120;frame++)f.advance(80+frame*50);
+  assert.equal(f.frames.size,0);assert.ok(f.fields.at(-1).every(value=>value===0));
+  f.instance.destroy();
+});
+
+test('pausing freezes the water and keyboard focus respects the motion preference',async()=>{
+  const f=await fixture({count:1,remote:true});await f.ready();
+  f.triggers[0].dispatchEvent(new Event('focusin'));f.advance(30);f.advance(80);
+  const before=f.fields.at(-1);assert.ok(before.some(value=>value!==0));
+  f.instance.setPaused(true);f.advance(1000);
+  assert.deepEqual(f.fields.at(-1),before);assert.equal(f.frames.size,0);
+  f.instance.setPaused(false);f.advance(2000);
+  assert.deepEqual(f.fields.at(-1),before,'Resuming does not skip the returning wave');
+  f.advance(2050);assert.notDeepEqual(f.fields.at(-1),before);
+  f.instance.setMotion(false);f.advance(2100);
+  assert.ok(f.fields.at(-1).every(value=>value===0));
+  f.triggers[0].dispatchEvent(new Event('focusin'));assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('switching a Journal photograph preserves the returning water field',async()=>{
+  const f=await fixture({count:1,remote:true});await f.ready();
+  f.triggers[0].dispatchEvent(new Event('focusin'));f.advance(30);f.advance(80);
+  const source=f.elements[0].querySelector('[data-print-source]');
+  source.src='/next.webp';source.dispatchEvent(new Event('load'));f.advance(90);
+  await new Promise(setImmediate);f.advance(110);
+  assert.ok(f.fields.at(-1).some(value=>value!==0),'A new photo continues the same wave without a reset');
+  assert.equal(f.canvases.at(-1).lastCopy.url,'/next.webp');
+  f.instance.destroy();
 });
 
 test('partially visible prints retain every pixel during fast scrolling without another frame',async()=>{

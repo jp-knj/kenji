@@ -38,7 +38,7 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedWork
     body: {}, documentElement: { scrollHeight: 3000 },
     createElement(tag) { createdElements.push(tag); return {}; },
     querySelector: selector => ({ '.reading-progress': progress, '[data-journal-preview]': journalRoot,
-      '#works [data-floating-collection]': worksRoot })[selector] ?? null,
+      '#works-section [data-floating-collection]': worksRoot })[selector] ?? null,
   };
   const context = createContext({ document, window: events, cancelAnimationFrame() {}, matchMedia: () => reduced,
     console: { warn() {} }, innerHeight: 1000, scrollY: 500,

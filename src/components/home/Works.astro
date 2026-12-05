@@ -6,13 +6,13 @@ import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(thingsMade);
 ---
-<section class="works-gallery page-width" id="works" aria-labelledby="works-heading">
+<section class="works-gallery page-width" id="works-section" aria-labelledby="works">
   <header class="works-heading">
-    <h2 id="works-heading">Things made<span class="works-title-period">.</span></h2>
+    <h2 id="works">Things made<span class="works-title-period">.</span></h2>
   </header>
   <div class="works-composition" data-floating-collection data-collection-kind="works">
     <canvas class="works-water" data-collection-water aria-hidden="true"></canvas>
-    <ul class="works-grid" aria-labelledby="works-heading">
+    <ul class="works-grid" aria-labelledby="works">
       {cards.map(card => {
         const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'water';
         return (

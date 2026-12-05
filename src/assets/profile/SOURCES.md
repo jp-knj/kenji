@@ -48,10 +48,12 @@ verified byte-for-byte, including the updated wall/portrait photograph. The two
 portrait compositions (wall with portrait, station with portrait) each occupy
 70% of their original group width, with the portrait and surroundings resized
 together. Caption and biography font sizes are unchanged. The other six panels
-use the reference's 1.8px pigment spacing and blue, ochre, or red ink. On pointer and
-scroll input, the existing cloth renderer deforms the latest printed surface,
-preserving its ink colors and panel crop. Disabling motion keeps the static
-print; unavailable WebGL restores the grayscale photograph.
+use the reference's 1.8px pigment spacing and blue, ochre, or red ink. Printed
+panels share one damped water response with the Hero and Journal preview. Pointer
+and touch gestures send waves through the points, which settle without a hold,
+preserving the ink colors and panel crop. The portrait cutouts retain their
+cloth response. Disabling motion keeps the static print; unavailable WebGL
+restores the grayscale photograph.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.
 No additional license is inferred for these reference-supplied photographs.

@@ -1,10 +1,10 @@
 ---
-interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; as?: 'span' | 'div'; enabled?: boolean; print?: boolean; }
-const { id, fill = false, triggers, text = false, strength = 1, as: tag, enabled = true, print = false } = Astro.props;
+interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; as?: 'span' | 'div'; enabled?: boolean; print?: boolean; printInk?: 'blue' | 'ochre' | 'red'; }
+const { id, fill = false, triggers, text = false, strength = 1, as: tag, enabled = true, print = false, printInk = 'blue' } = Astro.props;
 const Tag = tag ?? (text ? 'span' : 'div');
 ---
 {enabled ? <Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength} data-fluid-stipple={print ? '0' : undefined}>
-  <Tag class="fluid-sheet" data-fluid-content data-shared-print={print ? 'photo' : undefined} data-print-spacing={print ? '1.8' : undefined}><slot /></Tag>
+  <Tag class:list={['fluid-sheet', print && `ink-${printInk}`]} data-fluid-content data-shared-print={print ? 'photo' : undefined} data-print-spacing={print ? '1.8' : undefined}><slot /></Tag>
   <canvas class="fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
 </Tag> : <slot />}
 

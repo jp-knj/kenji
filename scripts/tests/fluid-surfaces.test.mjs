@@ -13,13 +13,14 @@ class Element extends EventTarget {
   setAttribute(key, value) { this.attributes.set(key, value); }
   getBoundingClientRect() { return {left: 40, top: 100, right: 640, bottom: 500, width: 600, height: 400}; }
 }
-function fixture(t, { reduced = false, coarse = false, observer = true, strength = 1 } = {}) {
+function fixture(t, { reduced = false, coarse = false, observer = true, strength = 1, printed = false } = {}) {
   let now = 0, next = 0, observe;
   const frames = new Map(), surfaces = [new Element(), new Element()], triggers = [new Element(), new Element()];
   surfaces[0].dataset.fluidStrength = String(strength);
   const poses = [null, null], allocations = [0, 0], disposals = [0, 0];
   surfaces.forEach((surface, i) => {
     surface.querySelectorAll = () => [];
+    surface.querySelector = selector => printed && i === 0 && selector === '[data-fluid-content][data-shared-print]' ? {} : null;
     surface.closest = () => triggers[i];
   });
   const root = {querySelectorAll: () => surfaces};
@@ -114,19 +115,15 @@ test('pointer and keyboard input deform images while click and touch scroll rema
   f.event(f.triggers[0], 'focusin'); f.run(.2); assert.ok(f.scale() > 0);
 });
 
-test('a new print redraws a settled active cloth surface without ignoring the motion preference', t => {
-  const f=fixture(t);
+test('printed surfaces keep their own water response without a competing cloth spring', t => {
+  const f=fixture(t,{printed:true});
   f.event(f.triggers[0],'pointermove',{pointerType:'mouse',clientX:610,clientY:450});
-  f.run(5);
-  const previous=f.pose();
-  assert.ok(previous);assert.equal(f.frames.size,0);
-  f.event(f.surfaces[0],'sharedprintpaint');
-  assert.equal(f.frames.size,1);
-  f.step();assert.notEqual(f.pose(),previous);
+  f.event(f.triggers[0],'pointerdown');
+  f.event(f.triggers[0],'focusin');
   assert.equal(f.frames.size,0);
-  assert.equal(f.allocations[0],1);
-  f.instance.setMotion(false);f.event(f.surfaces[0],'sharedprintpaint');
-  assert.equal(f.frames.size,0);
+  f.scroll(100);f.run(.2);
+  assert.deepEqual(f.allocations,[0,1],'Only ordinary images allocate a cloth renderer');
+  assert.equal(f.pose(0),null);assert.ok(f.pose(1));
 });
 
 test('surface strength softens pointer and scroll response independently', t => {
