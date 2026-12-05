@@ -1,8 +1,12 @@
+import { mountReadingProgress } from './reading-progress.js';
+import { createEventScope } from './event-scope.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { readInteractionChoice } from './interaction-notice.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const events = createEventScope();
+events.on(window, 'pagehide', event => { if (!event.persisted) events.dispose(); });
 let interactionEnabled = readInteractionChoice() !== 'off';
 let fluidSurfaces;
 try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches && interactionEnabled }); }
@@ -18,32 +22,26 @@ const syncMotion = () => {
   journalPreview?.setMotion(motion);
   fluidSurfaces?.setMotion(motion);
 };
-reduced.addEventListener('change', syncMotion);
-addEventListener('siteinteractionchange', event => {
+events.on(reduced, 'change', syncMotion);
+events.on(window, 'siteinteractionchange', event => {
   interactionEnabled = event.detail?.enabled === true;
   syncMotion();
 });
-addEventListener('pageshow', () => {
+events.on(window, 'pageshow', () => {
   interactionEnabled = readInteractionChoice() !== 'off';
   syncMotion();
 });
 
-const progress = document.querySelector('[data-article-progress]');
 const article = document.querySelector('.article-copy');
-let frame = 0;
-function updateProgress() {
-  frame = 0;
-  if (!progress) return;
-  const bounds = article?.getBoundingClientRect();
-  const distance = bounds ? Math.max(1, bounds.height - innerHeight * .55)
-    : Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const fraction = Math.max(0, Math.min(1, (bounds ? innerHeight * .3 - bounds.top : scrollY) / distance));
-  progress.style.transform = `scaleX(${fraction})`;
-}
-addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(updateProgress); }, { passive: true });
-addEventListener('resize', updateProgress, { passive: true });
-addEventListener('pageshow', updateProgress);
-updateProgress();
+mountReadingProgress(document.querySelector('[data-article-progress]'), {
+  measure() {
+    const bounds = article?.getBoundingClientRect();
+    const distance = bounds ? Math.max(1, bounds.height - innerHeight * .55)
+      : Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    return (bounds ? innerHeight * .3 - bounds.top : scrollY) / distance;
+  },
+  paint(element, fraction) { element.style.transform = `scaleX(${fraction})`; },
+});
 
 const tocLinks = [...document.querySelectorAll('.article-toc a')];
 const headings = [...document.querySelectorAll('.article-copy h2')];
@@ -62,5 +60,6 @@ if (tocLinks.length && headings.length) {
     }
   }, { rootMargin: '-12% 0px -45% 0px', threshold: 0 });
   headings.forEach(heading => observer.observe(heading));
+  events.add(() => observer.disconnect());
 }
 

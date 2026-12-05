@@ -1,14 +1,24 @@
-import { mountInkPrintFallback } from './ink-print-fallback.js';
+import { createEventScope } from './event-scope.js';
+import { mountReadingProgress } from './reading-progress.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksWaterMotion } from './works-water-motion.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
-import { mountAboutLake } from './about-lake.js';
+import { mountSharedPrint } from './shared-print.js';
+import { mountMotionSettings } from './motion-settings.js';
+import { readInteractionChoice } from './interaction-notice.js';
+
+const events = createEventScope();
+events.on(window, 'pagehide', event => {
+  if (event.persisted) return;
+  events.dispose();
+});
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let aboutLake;
-try { aboutLake = mountAboutLake(document.querySelector('[data-about-lake]'), { motion: !reduced.matches }); }
-catch (error) { console.warn('The About lake is using its still print.', error); }
+let sharedPrint;
+let interactionEnabled = readInteractionChoice() !== 'off';
+try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
+catch (error) { console.warn('Print unavailable.', error); }
 let fluidSurfaces;
 try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Images are using their static surfaces.', error); }
@@ -22,30 +32,26 @@ let worksWater;
 try { worksWater = mountWorksWaterMotion(document.querySelector('#works [data-floating-collection]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The work cards are using their static layout.', error); }
 
-// Printed artwork stays intact while the real work cards drift as a group.
-for (const root of document.querySelectorAll('[data-ink-field]')) {
-  try { mountInkPrintFallback(root, { variant: root.dataset.inkVariant || 'hero' }); }
-  catch (error) { console.warn('The ink print is using its photograph.', error); }
+function syncMotion() {
+  const motion = !reduced.matches && interactionEnabled;
+  sharedPrint?.setMotion(!reduced.matches);
+  sharedPrint?.setPaused(!interactionEnabled);
+  fluidSurfaces?.setMotion(motion);
+  pageLiquid?.setMotion(motion);
+  journalPreview?.setMotion(motion);
+  worksWater?.setMotion(motion);
 }
-reduced.addEventListener('change', () => {
-  aboutLake?.setMotion(!reduced.matches);
-  fluidSurfaces?.setMotion(!reduced.matches);
-  pageLiquid?.setMotion(!reduced.matches);
-  journalPreview?.setMotion(!reduced.matches);
-  worksWater?.setMotion(!reduced.matches);
+events.on(reduced, 'change', syncMotion);
+events.on(window, 'siteinteractionchange', event => {
+  interactionEnabled = Boolean(event.detail?.enabled); syncMotion();
 });
+mountMotionSettings(document.querySelector('[data-motion-settings]'), reduced);
+syncMotion();
 
-const progress = document.querySelector('.reading-progress');
-if (progress) {
-  let frame = 0;
-  function updateProgress() {
-    frame = 0;
+mountReadingProgress(document.querySelector('.reading-progress'), {
+  measure() {
     const range = document.documentElement.scrollHeight - innerHeight;
-    progress.style.width = `${range > 0 ? Math.min(100, Math.max(0, scrollY / range * 100)) : 0}%`;
-  }
-  addEventListener('scroll', () => {
-    if (!frame) frame = requestAnimationFrame(updateProgress);
-  }, { passive: true });
-  addEventListener('resize', updateProgress, { passive: true });
-  updateProgress();
-}
+    return range > 0 ? scrollY / range : 0;
+  },
+  paint(element, fraction) { element.style.width = `${fraction * 100}%`; },
+});

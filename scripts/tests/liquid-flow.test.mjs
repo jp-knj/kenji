@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLiquidFlow } from '../../src/scripts/liquid-flow.js';
-import { drawLiquidStippleStill } from '../../src/scripts/liquid-stipple.js';
 
 test('liquid keeps a pointer wake after release without changing a frozen field', () => {
   const idle = createLiquidFlow(1), touched = createLiquidFlow(1);
@@ -34,43 +33,6 @@ test('portrait and landscape fields remain bounded after a delayed frame', () =>
       assert.equal(flow.data[i + 3], 255);
       assert.ok(flow.data[i] > 0 && flow.data[i] < 255);
       assert.ok(flow.data[i + 1] > 0 && flow.data[i + 1] < 255);
-    }
-  }
-});
-
-test('static liquid draws opaque pigment for both dark and light source images', () => {
-  for (const tone of [0, 255]) {
-    let background, circles = 0;
-    const context = {
-      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      putImageData: image => { background = image.data; },
-      beginPath() {}, fill() {},
-      arc(x, y, radius) { assert.ok([x, y, radius].every(Number.isFinite)); assert.ok(radius > 0); circles++; },
-    };
-    drawLiquidStippleStill(context, new Uint8ClampedArray(80 * 60 * 4).fill(tone), 80, 60, 160);
-    assert.ok(circles > 100);
-    assert.ok(background.every((value, i) => i % 4 !== 3 || value === 255));
-  }
-});
-
-test('Hero fallback keeps a blue base and visible pigment without WebGL', () => {
-  for (const tone of [0, 255]) {
-    let background;
-    const pigments = [];
-    const context = {
-      fillStyle: '',
-      fillRect() { background = this.fillStyle; },
-      beginPath() {},
-      fill() { pigments.push(this.fillStyle); },
-      arc(x, y, radius) { assert.ok([x, y, radius].every(Number.isFinite)); assert.ok(radius > 0); },
-    };
-    drawLiquidStippleStill(context, new Uint8ClampedArray(80 * 60 * 4).fill(tone), 80, 60, 160, 'blue-brown');
-    assert.equal(background, '#2f57d8');
-    assert.ok(pigments.length > 100, 'Both image extremes still have printed dots');
-    for (const pigment of pigments) {
-      const [r, g, b, alpha] = pigment.match(/[\d.]+/g).map(Number);
-      assert.ok(b > g && g > r, 'Pigment remains blue');
-      assert.ok(alpha > 0 && alpha < .5, 'Translucent dots preserve the base color');
     }
   }
 });

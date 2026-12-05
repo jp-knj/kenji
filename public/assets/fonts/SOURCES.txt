@@ -1,6 +1,6 @@
 Production fonts for Kenji
 
-Syne for headings; Manrope and Noto Sans JP for body text.
+Syne for Latin text and headings; Zen Kaku Gothic New for Japanese text.
 All fonts are self-hosted. Original SIL Open Font License 1.1 files are included.
 
 Syne
@@ -11,27 +11,38 @@ Output: syne-variable.woff2 (60636 bytes)
 Output SHA256: ac0f58a8c295f1fe8789f34603a1e360f660f98b30dd666acadbddeed1691dd3
 License: OFL-Syne.txt
 
-Manrope
-Version: Version 4.505
-Pinned source: https://raw.githubusercontent.com/google/fonts/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf
-Source TTF SHA256: 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6
-Output: manrope-variable.woff2 (53892 bytes)
-Output SHA256: 30b83738add8c9edd9e3450b98036a9a8fb5668d0cbd4eb0ce5fe6761197f21f
-License: OFL-Manrope.txt
+Zen Kaku Gothic New
+Version: Version 1.002
+Reference: https://yohaku.dev/ and its Kinari theme https://kinari.yohaku.dev/
+Downloaded directly from the Kinari theme on 2026-12-05.
+License: OFL-Zen-Kaku-Gothic-New.txt
+License source: https://github.com/google/fonts/blob/main/ofl/zenkakugothicnew/OFL.txt
 
-Noto Sans JP
-Version: Version 2.004-H2;hotconv 1.0.118;makeotfexe 2.5.65603
-Pinned source: https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf
-Source TTF SHA256: c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
-Output: noto-sans-jp-subset.woff2 (278704 bytes)
-Output SHA256: b1acbb2f16bc701e0401b38a59174cda5183cbd1da32d1154f36fef1a6b61e1c
-License: OFL-Noto-Sans-JP.txt
+Weight: 400
+Source: https://kinari.yohaku.dev/_astro/fonts/73d0adfaad0773f8.woff2
+Source WOFF2 SHA256: 808ac401470e9d1a6a4282f0a600b9dfbb1e99ad5b211d02bea879dc97caf8f5
+Output: zen-kaku-gothic-new-400-subset.woff2 (82316 bytes)
+Output SHA256: 110204ce72f45207d73be6fdbac56ec451e0c7217384b35e41e7915b8d32a77d
 
-Syne and Manrope retain the complete upstream variable fonts.
-Noto Sans JP is subset to text in src/, content/, and public/ source files,
+Weight: 500
+Source: https://kinari.yohaku.dev/_astro/fonts/a43c510199c9c490.woff2
+Source WOFF2 SHA256: 325556beb0e6d5a150d04b08829407825ab8063e1a0e391f9742a1238858f894
+Output: zen-kaku-gothic-new-500-subset.woff2 (82740 bytes)
+Output SHA256: 673f12c72211211e3a84a564403d1b5a09bbb3bafbd8d4ddc247f5d2a22b6fb7
+
+Weight: 700
+Source: https://kinari.yohaku.dev/_astro/fonts/7f9f96089c4fafa6.woff2
+Source WOFF2 SHA256: 8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533
+Output: zen-kaku-gothic-new-700-subset.woff2 (82800 bytes)
+Output SHA256: d3254500372ee7d18a42df0fc24c76e78a134a9f4b0b57485b0ec163e7957102
+
+The source theme declares its bold font as 600; the font itself has weight 700.
+This site uses the actual font weights: 400 (Regular), 500 (Medium), 700 (Bold).
+Latin text continues to use the complete upstream Syne variable font.
+Zen Kaku Gothic New is subset to text in src/, content/, and public/ source files,
 plus Latin punctuation and Japanese kana. Its size and checksum change with the text.
-Weight axes, layout features, naming and license metadata are retained.
+Layout features, naming and license metadata are retained.
 
 Rebuild: python scripts/subset-fonts.py (requires fonttools and brotli).
-The script verifies the pinned source SHA256 before generating WOFF2 files.
-Original TTFs stay in a temporary cache outside public/.
+The script verifies the source SHA256 before generating WOFF2 files.
+Original font files stay in a temporary cache outside public/.

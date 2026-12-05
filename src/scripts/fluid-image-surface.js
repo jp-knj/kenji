@@ -1,3 +1,4 @@
+import { createProgram, createLinearTexture } from './webgl-resources.js';
 import { createFluidTextTexture, getFluidTextRuns } from './fluid-text-texture.js';
 
 const PAD = 24;
@@ -140,30 +141,14 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       gl = canvas.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: false,
         preserveDrawingBuffer: true, powerPreference: 'low-power'});
       if (!gl) return false;
-      function compile(type, code) {
-        const shader = gl.createShader(type); gl.shaderSource(shader, code); gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          const message = gl.getShaderInfoLog(shader); gl.deleteShader(shader); throw new Error(message);
-        }
-        return shader;
-      }
-      program = gl.createProgram();
-      for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-        const shader = compile(type, code); gl.attachShader(program, shader); gl.deleteShader(shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Could not link the fluid surface.');
+      program = createProgram(gl, vertex, fragment);
       gl.useProgram(program);
       const mesh = createFluidMesh(); count = mesh.indices.length;
       vertices = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vertices); gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
       indices = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
       const position = gl.getAttribLocation(program, 'a_uv');
       gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-      texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      texture = createLinearTexture(gl);
       // UVs use DOM's top-left orientation, so do not flip the source on upload.
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       uniforms = Object.fromEntries(['image', 'size', 'pointer', 'time', 'energy', 'bend', 'crop', 'cropOrigin', 'stipple'].map(name => [name, gl.getUniformLocation(program, 'u_' + name)]));

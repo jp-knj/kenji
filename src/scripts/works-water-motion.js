@@ -1,3 +1,4 @@
+import { createEventScope } from './event-scope.js';
 import { createPointFloatMotion, createWaterRippleMotion, waterRippleAmplitude,
   WATER_RIPPLE_LIFETIME, WATER_RIPPLE_UNIT } from './water-point-motion.js';
 
@@ -23,7 +24,8 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
     point: { floatPhase: index * 1.83 + .3, floatSpeed: Math.PI * 2 / (20 + index * 3.5),
       floatX: 8, floatY: 12, motionGain: 1 },
   }));
-  const cleanups = [];
+  const events = createEventScope();
+  const listen = events.on;
   let enabled = Boolean(motion), destroyed = false, pageActive = true, visible = false;
   let width = 0, height = 0, dpr = 1, frame = 0, previous = null, time = 0;
   let lastPaint = -Infinity, lastPulse = -Infinity, ripples = [];
@@ -31,10 +33,6 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
   const held = card => card.hovered || card.focused || card.pointers.size > 0;
   const active = () => enabled && !reduced.matches && visible && !document.hidden
     && pageActive && !destroyed && width > 0 && height > 0;
-  function listen(target, name, handler, options) {
-    target.addEventListener(name, handler, options);
-    cleanups.push(() => target.removeEventListener(name, handler, options));
-  }
   function place(card) {
     card.element.style.setProperty('--work-x', `${card.x.toFixed(3)}px`);
     card.element.style.setProperty('--work-y', `${card.y.toFixed(3)}px`);
@@ -206,7 +204,7 @@ export function mountWorksWaterMotion(root, { motion = true } = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true; stop(); clearCanvas(); resize.disconnect(); intersection.disconnect();
-    cleanups.forEach(cleanup => cleanup());
+    events.dispose();
     for (const card of cards) {
       card.element.style.removeProperty('--work-x'); card.element.style.removeProperty('--work-y');
     }

@@ -127,10 +127,14 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert html.count('data-about-material=') == 5
+assert html.count('data-shared-print="photo"') == 6
+assert html.count('data-photo-clean="true"') == 1
+assert html.count('class="about-photo-card ') == 7
+assert all(f'about-column-{column}' in html for column in ('china', 'station', 'conference', 'street', 'koi', 'essay', 'lake'))
+assert 'data-print-reset' not in html
 assert 'data-about-pause' not in html
-# Works now uses inline artwork; the Hero retains the photograph fallback.
-assert html.count('data-ink-field') == 1
+# Works uses inline artwork; the hidden Hero photograph supplies the GPU texture.
+assert html.count('class="ink-water-source"') == 1
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
@@ -189,22 +193,19 @@ for page in content_pages.values():
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'contact']
-assert len(home.liquid_regions) == 4
+assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about', 'contact']
+assert len(home.liquid_regions) == 2
 assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
 assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
-assert len(photos) == 2
-assert all('杭州' in image['alt'] for image in photos)
-assert all(any(place in image['alt'] for image in photos) for place in ('平海路', '鯉'))
-lake = re.search(r'<svg\b[^>]*data-lake-scene[\s\S]*?</svg>', html).group()
-assert 'role="img"' in lake and 'aria-labelledby="about-lake-title about-lake-description"' in lake
-assert '杭州・西湖と雷峰塔' in lake and '<image ' in lake and '<pattern ' in lake
-assert 'about-lake-water-mask' in lake and 'data-lake-motion' in html
+assert len(photos) == 7
+assert all(any(place in image['alt'] for image in photos) for place in ('杭州', '壁画', 'Kenji', '駅', 'JSNation'))
 assert {'about-print-blue', 'about-print-ochre', 'about-print-red'} <= home.ids
-assert '中国・浙江省 杭州' in html
+assert all(place in html for place in ('杭州', 'マニラ', '東京'))
+assert 'data-lake-motion' not in html
+assert 'motion-panel' in home.ids
 assert all(image.get('loading') == 'lazy' for image in photos)
 assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
 hero = next(image for image in home.images if 'ink-water-source' in image.get('class', ''))
@@ -215,7 +216,7 @@ assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the e
 assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
 assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
-assert '/ink.css' in home.refs
+assert '/ink.css' not in home.refs and '/display-fonts.css' not in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
@@ -275,7 +276,10 @@ assets = [path for path in public.rglob('*')
           if path.is_file() and path.suffix in ('.js', '.mjs', '.css', '.png', '.webp', '.svg', '.woff2', '.zip')]
 unused = [str(path.relative_to(ROOT)) for path in assets
           if (DIST / path.relative_to(public)).resolve() not in reachable]
-# Retained artwork can still be used by archived components; missing referenced assets fail above.
+# The default thumbnail in src/data/home.ts is used for entries without a visual.
+# Current entries all supply one, so this deliberate fallback is not in the HTML.
+fallback_assets = {'public/assets/water-field-points.svg'}
+assert set(unused) <= fallback_assets, f'Unused public assets: {set(unused) - fallback_assets}'
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
 print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets) - len(unused)} reachable public assets; {len(bundles)} JS bundles; Ink content, controls, anchors and loading passed')

@@ -1,0 +1,368 @@
+import { createEventScope } from './event-scope.js';
+import { createProgram, createLinearTexture } from './webgl-resources.js';
+import { createFluidTextTexture } from './fluid-text-texture.js';
+import { createPrintField } from './print-field.js';
+import { printVertex, printFragment } from './shared-print-shaders.js';
+
+const colors = { blue: ['#2f57d8', '#091d70'], ochre: ['#b58b4b', '#49372b'], red: ['#f0522b', '#6c2927'] };
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+async function loadArtwork(source) {
+  if (source.tagName.toLowerCase() !== 'svg') {
+    await source.decode();
+    return source;
+  }
+  const clone = source.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  [source, ...source.querySelectorAll('*')].forEach((node, index) => {
+    const copy = [clone, ...clone.querySelectorAll('*')][index],
+      style = getComputedStyle(node);
+    for (const name of ['fill', 'stroke', 'stroke-width', 'fill-rule'])
+      copy.setAttribute(name, style.getPropertyValue(name));
+    copy.removeAttribute('class');
+    copy.removeAttribute('style');
+  });
+  const box = source.viewBox.baseVal;
+  clone.setAttribute('width', String(box.width));
+  clone.setAttribute('height', String(box.height));
+  const url = URL.createObjectURL(
+    new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }),
+  );
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** One WebGL renderer paints complete prints into persistent, element-local surfaces. */
+export function mountSharedPrint(root = document, { motion = true } = {}) {
+  const elements = [...root.querySelectorAll('[data-shared-print]')];
+  if (!elements.length) return null;
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    powerPreference: 'low-power',
+  });
+  if (!gl) return null;
+  let program;
+  try {
+    program = createProgram(gl, printVertex, printFragment);
+  } catch {
+    return null;
+  }
+  const events = createEventScope();
+  const uniforms = Object.fromEntries(
+    ['source', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow'].map((n) => [
+      n,
+      gl.getUniformLocation(program, `u_${n}`),
+    ]),
+  );
+  const items = elements.map((element) => ({
+    element,
+    source: element.querySelector('[data-print-source]') || element,
+    mode: element.dataset.sharedPrint,
+    field: createPrintField(),
+    visible: false,
+    texture: null,
+    fieldTexture: null,
+    loading: false,
+    failed: false,
+    dirty: true,
+    width: 0,
+    height: 0,
+    artwork: null,
+    surface: null,
+    presentation: null,
+    painted: false,
+    dpr: 0,
+    version: 0,
+    lastPointer: 0,
+  }));
+  let destroyed = false,
+    frame = 0,
+    active = true,
+    enabled = motion,
+    paused = false,
+    clock = 0,
+    lastTime = null;
+  const running = () => enabled && !paused && active && !document.hidden;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = null;
+  };
+  function request() {
+    if (!destroyed && active && !document.hidden && !frame) frame = requestAnimationFrame(paint);
+  }
+  function release(item) {
+    item.version++;
+    item.loading = false;
+    if (item.texture) gl.deleteTexture(item.texture);
+    if (item.fieldTexture) gl.deleteTexture(item.fieldTexture);
+    item.texture = item.fieldTexture = null;
+    item.surface?.remove();
+    item.surface = item.presentation = null;
+    delete item.element.dataset.printReady;
+  }
+  async function prepare(item, rect) {
+    if (item.loading || item.failed || destroyed) return;
+    item.loading = true;
+    const version = ++item.version;
+    try {
+      if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
+      else if (!item.artwork) item.artwork = await loadArtwork(item.source);
+      if (destroyed || version !== item.version) return;
+      const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width);
+      let raster;
+      if (item.mode === 'text' || item.mode === 'halo')
+        raster = createFluidTextTexture(item.mode === 'halo' ? item.element : item.source, rect, scale);
+      else {
+        raster = document.createElement('canvas');
+        raster.width = Math.ceil(rect.width * scale);
+        raster.height = Math.ceil(rect.height * scale);
+        const ctx = raster.getContext('2d');
+        if (!ctx) throw new Error('Print source raster unavailable');
+        ctx.scale(scale, scale);
+        const image = item.artwork;
+        if (item.mode === 'photo') {
+          const factor = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+          const w = image.naturalWidth * factor,
+            h = image.naturalHeight * factor;
+          ctx.drawImage(
+            image,
+            (rect.width - w) * Number(item.source.dataset.objectX || 0.5),
+            (rect.height - h) * Number(item.source.dataset.objectY || 0.5),
+            w,
+            h,
+          );
+        } else {
+          const box = item.source.getBoundingClientRect();
+          ctx.drawImage(image, box.left - rect.left, box.top - rect.top, box.width, box.height);
+        }
+      }
+      item.texture ||= createLinearTexture(gl);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, item.texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster);
+      if (!item.fieldTexture) {
+        item.fieldTexture = createLinearTexture(gl, gl.TEXTURE1);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RG32F,
+          item.field.size,
+          item.field.size,
+          0,
+          gl.RG,
+          gl.FLOAT,
+          item.field.data,
+        );
+      }
+      item.width = rect.width;
+      item.height = rect.height;
+      item.dirty = false;
+      item.painted = false;
+      request();
+    } catch (error) {
+      item.failed = true;
+      release(item);
+      console.warn('Print unavailable.', error);
+    } finally {
+      item.loading = false;
+    }
+  }
+  function paint(now) {
+    frame = 0;
+    if (destroyed || !active || document.hidden) return;
+    if (running() && lastTime !== null) clock += Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    let animating = false;
+    for (const item of items) {
+      const rect = item.element.getBoundingClientRect();
+      if (!item.visible || rect.width < 1 || rect.height < 1)
+        continue;
+      if (item.dirty || item.width !== rect.width || item.height !== rect.height) {
+        prepare(item, rect);
+        continue;
+      }
+      if (!item.texture || item.failed) continue;
+      const dpr = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2200000 / (rect.width * rect.height)));
+      const needsPaint = !item.painted || item.field.active || item.dpr !== dpr;
+      if (running()) item.field.advance(clock);
+      animating ||= item.field.active;
+      if (!needsPaint) continue;
+      const width = Math.max(1, Math.round(rect.width * dpr));
+      const height = Math.max(1, Math.round(rect.height * dpr));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(program);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.viewport(0, 0, width, height);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, item.texture);
+      gl.uniform1i(uniforms.source, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, item.fieldTexture);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        item.field.size,
+        item.field.size,
+        gl.RG,
+        gl.FLOAT,
+        item.field.data,
+      );
+      gl.uniform1i(uniforms.field, 1);
+      const spacing = Math.max(
+        Number(item.element.dataset.printSpacing) || (item.mode === 'text' ? 1.8 : 2.7),
+        1.2,
+        Math.sqrt((rect.width * rect.height) / 125000),
+      );
+      const columns = Math.ceil(rect.width / spacing),
+        rows = Math.ceil(rect.height / spacing);
+      const palette =
+        colors[
+          item.element.classList.contains('ink-ochre')
+            ? 'ochre'
+            : item.element.classList.contains('ink-red')
+              ? 'red'
+              : 'blue'
+        ];
+      gl.uniform2f(uniforms.size, rect.width, rect.height);
+      gl.uniform2i(uniforms.grid, columns, rows);
+      gl.uniform1f(uniforms.dpr, dpr);
+      gl.uniform1f(uniforms.mode, { hero: 0, photo: 1, text: 2, halo: 3 }[item.mode]);
+      gl.uniform3fv(uniforms.ink, rgb(palette[0]));
+      gl.uniform3fv(uniforms.shadow, rgb(palette[1]));
+      gl.drawArrays(gl.POINTS, 0, columns * rows);
+      if (gl.getError() !== gl.NO_ERROR) {
+        item.failed = true;
+        release(item);
+        continue;
+      }
+      if (!item.surface) {
+        const surface = document.createElement('canvas');
+        const presentation = surface.getContext('2d');
+        if (!presentation) {
+          item.failed = true;
+          release(item);
+          continue;
+        }
+        surface.className = 'shared-print-layer';
+        surface.setAttribute('aria-hidden', 'true');
+        item.surface = surface;
+        item.presentation = presentation;
+        item.element.append(surface);
+      }
+      if (item.surface.width !== width) item.surface.width = width;
+      if (item.surface.height !== height) item.surface.height = height;
+      // Copy the successful WebGL frame synchronously, before its buffer is reused.
+      // The complete print scrolls with its element even when the main thread is busy.
+      item.presentation.clearRect(0, 0, width, height);
+      item.presentation.drawImage(canvas, 0, 0);
+      item.dpr = dpr;
+      item.painted = true;
+      item.element.dataset.printReady = 'true';
+    }
+    if (animating && running()) request();
+    else lastTime = null;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const item = items.find((i) => i.element === entry.target);
+        item.visible = entry.isIntersecting;
+      }
+      request();
+    },
+    { rootMargin: '150px' },
+  );
+  const resize = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      items.find((i) => i.element === entry.target).dirty = true;
+    }
+    request();
+  });
+  for (const item of items) {
+    observer.observe(item.element);
+    resize.observe(item.element);
+    const input = (event) => {
+      if (!running() || !item.visible || item.failed) return;
+      if (event.type === 'pointermove' && event.pointerType === 'touch') return;
+      if (event.timeStamp - item.lastPointer < 35 && event.type !== 'pointerdown') return;
+      item.lastPointer = event.timeStamp;
+      const rect = item.element.getBoundingClientRect();
+      item.field.stroke(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height, clock);
+      request();
+    };
+    events.on(item.element, 'pointermove', input, { passive: true });
+    events.on(item.element, 'pointerdown', input, { passive: true });
+  }
+  events.add(() => observer.disconnect());
+  events.add(() => resize.disconnect());
+  events.on(window, 'resize', request, { passive: true });
+  events.on(document, 'visibilitychange', () => {
+    stop();
+    if (!document.hidden) request();
+  });
+  if (document.fonts?.addEventListener)
+    events.on(document.fonts, 'loadingdone', () => {
+      for (const item of items) if (['text', 'halo'].includes(item.mode)) item.dirty = true;
+      request();
+    });
+  events.on(canvas, 'webglcontextlost', (event) => {
+    event.preventDefault();
+    destroy();
+  });
+  events.on(window, 'pagehide', (event) => {
+    if (event.persisted) {
+      active = false;
+      stop();
+    } else destroy();
+  });
+  events.on(window, 'pageshow', () => {
+    active = true;
+    request();
+  });
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    stop();
+    events.dispose();
+    items.forEach(release);
+    gl.deleteProgram(program);
+    canvas.remove();
+  }
+  request();
+  return {
+    setMotion(value) {
+      enabled = Boolean(value);
+      if (!enabled) items.forEach((i) => { i.field.clear(); i.painted = false; });
+      stop();
+      request();
+    },
+    setPaused(value) {
+      paused = Boolean(value);
+      stop();
+      request();
+    },
+    destroy,
+  };
+}

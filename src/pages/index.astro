@@ -7,6 +7,7 @@ import InkAbout from '../components/home/InkAbout.astro';
 import Journal from '../components/home/Journal.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
+import MotionSettings from '../components/home/MotionSettings.astro';
 import water from '../assets/profile/gallery-water.webp';
 import { siteIdentity } from '../data/site';
 ---
@@ -14,7 +15,7 @@ import { siteIdentity } from '../data/site';
   title={siteIdentity.name}
   description={`${siteIdentity.name}は、Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
   bodyClass="portfolio-home ink-home"
-  styles={['/styles.css', '/display-fonts.css', '/ink.css']}
+  styles={['/styles.css']}
   heroImage={water.src}
   themeColor="#2f57d8"
 >
@@ -30,17 +31,24 @@ import { siteIdentity } from '../data/site';
     <Closing />
   </main>
   <Footer />
+  <MotionSettings />
   <script>
     import '../scripts/ink-app.js';
   </script>
 </BaseLayout>
 
 <style>
+:global(.shared-print-layer) { position:absolute; inset:0; display:block; width:100%; height:100%; z-index:1; pointer-events:none; }
 .page-liquid {
   position:absolute; inset:0 0 auto; z-index:-1; display:block;
   width:100%; height:100vh; height:100dvh; pointer-events:none; visibility:hidden;
 }
 :global(.ink-home[data-liquid-ready='true']) .page-liquid { visibility:visible; }
-.reading-progress { z-index:80; height:3px; }
+.reading-progress {
+  position:fixed; z-index:80; top:0; left:0; height:3px; width:0;
+  background:var(--footer-paper); pointer-events:none;
+}
+.portfolio-frame { border:0; width:var(--frame-width); max-width:var(--frame-max); margin:0 auto; }
+.portfolio-frame :global(.page-width) { width:100%; max-width:none; }
 .portfolio-frame :global(section[id]) { scroll-margin-top:var(--section-scroll-margin,24px); }
 </style>

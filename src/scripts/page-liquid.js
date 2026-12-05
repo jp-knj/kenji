@@ -1,3 +1,5 @@
+import { createProgram, createLinearTexture } from './webgl-resources.js';
+import { createEventScope } from './event-scope.js';
 import { createLiquidFlow } from './liquid-flow.js';
 import { pageLiquidShaders } from './page-liquid-shaders.js';
 
@@ -43,19 +45,16 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   const derivatives = webgl2 || Boolean(gl.getExtension('OES_standard_derivatives'));
   const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
   const sources = pageLiquidShaders(webgl2, precision, derivatives);
-  let program, buffer, imageTexture, flowTexture, flow, shaders = [], uniforms = {};
+  let program, buffer, imageTexture, flowTexture, flow, uniforms = {};
   let enabled = Boolean(motion), destroyed = false, lost = false, failed = false, uploaded = false, ready = false;
   let width = 0, height = 0, dpr = 1, frame = 0, lastPaint = null, time = 0;
   let canvasViewportTop = 0;
   let pageActive = true, layoutDirty = true, regions = [];
   let lastScroll = window.scrollY || 0, clothBend = 0, clothVelocity = 0;
   const pointer = { x: .5, y: .5, strength: 0, targetX: .5, targetY: .5, targetStrength: 0 };
-  const cleanups = [];
+  const events = createEventScope();
+  const listen = events.on;
 
-  function listen(target, event, handler, options) {
-    target.addEventListener(event, handler, options);
-    cleanups.push(() => target.removeEventListener(event, handler, options));
-  }
   function stop() {
     cancelAnimationFrame(frame); frame = 0; lastPaint = null;
     pointer.targetStrength = 0; pointer.strength = 0; flow?.resetPointer();
@@ -71,8 +70,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     if (buffer) gl.deleteBuffer(buffer);
     if (imageTexture) gl.deleteTexture(imageTexture);
     if (flowTexture) gl.deleteTexture(flowTexture);
-    shaders.forEach(shader => gl.deleteShader(shader));
-    program = buffer = imageTexture = flowTexture = null; shaders = [];
+    program = buffer = imageTexture = flowTexture = null;
     flow = null; uploaded = false;
   }
   function fallback(error) {
@@ -80,31 +78,9 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     if (!lost) release();
     if (error) console.warn('Page liquid is using the static section backgrounds.', error);
   }
-  function compile(type, source) {
-    const shader = gl.createShader(type);
-    if (!shader) throw new Error('Could not allocate the page liquid shader.');
-    shaders.push(shader); gl.shaderSource(shader, source); gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'Page liquid compilation failed.');
-    return shader;
-  }
-  function texture(unit) {
-    const target = gl.createTexture();
-    if (!target) throw new Error('Could not allocate a page liquid texture.');
-    gl.activeTexture(unit); gl.bindTexture(gl.TEXTURE_2D, target);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return target;
-  }
   function initialize() {
     release(); failed = false;
-    program = gl.createProgram();
-    if (!program) throw new Error('Could not allocate the page liquid program.');
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, sources.vertex));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, sources.fragment));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Page liquid linking failed.');
+    program = createProgram(gl, sources.vertex, sources.fragment);
     gl.useProgram(program);
     buffer = gl.createBuffer();
     if (!buffer) throw new Error('Could not allocate the page liquid geometry.');
@@ -112,7 +88,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
     const position = gl.getAttribLocation(program, 'a_position');
     gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    imageTexture = texture(gl.TEXTURE0); flowTexture = texture(gl.TEXTURE1);
+    imageTexture = createLinearTexture(gl, gl.TEXTURE0); flowTexture = createLinearTexture(gl, gl.TEXTURE1);
     uniforms = Object.fromEntries(['image', 'flow', 'imageSize', 'view', 'region', 'time', 'dpr', 'theme', 'strength', 'pointer', 'clothBend']
       .map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
     gl.uniform1i(uniforms.image, 0); gl.uniform1i(uniforms.flow, 1);
@@ -216,7 +192,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true; stop(); resizeObserver.disconnect();
-    cleanups.forEach(cleanup => cleanup()); release(); markReady(false);
+    events.dispose(); release(); markReady(false);
   }
 
   try { initialize(); }
@@ -252,7 +228,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   listen(image, 'error', () => fallback());
   listen(canvas, 'webglcontextlost', event => {
     event.preventDefault(); lost = true; stop(); markReady(false);
-    program = buffer = imageTexture = flowTexture = null; shaders = []; flow = null; uploaded = false;
+    program = buffer = imageTexture = flowTexture = null; flow = null; uploaded = false;
   });
   listen(canvas, 'webglcontextrestored', () => {
     if (destroyed) return;

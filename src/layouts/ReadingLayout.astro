@@ -15,7 +15,7 @@ const { title, description, active, pageClass } = Astro.props;
   title={`${title} — ${siteIdentity.name}`}
   description={description}
   bodyClass={`reading-page ${pageClass}`}
-  styles={['/styles.css', '/display-fonts.css']}
+  styles={['/styles.css']}
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
   <Header active={active} />

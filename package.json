@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",
-    "@paper-design/shaders": "0.0.82",
     "astro": "7.4.13"
   },
   "devDependencies": {

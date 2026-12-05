@@ -1,3 +1,4 @@
+import { createEventScope } from './event-scope.js';
 import { createJournalInkTransition } from './journal-ink-transition.js';
 
 /** Native article links select the photograph in the adjacent, sticky panel. */
@@ -16,17 +17,15 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const stage = showcase ? root.querySelector('[data-journal-paper-trigger]') : null;
   const section = showcase ? root.closest('[data-journal-section]') : null;
   const heading = section?.querySelector('[data-journal-sticky-heading]');
-  const images = new Map(), cleanups = [];
+  const images = new Map();
+  const events = createEventScope();
+  const listen = events.on;
   let enabled = Boolean(motion), destroyed = false, touchInput = false;
   let selected = controls[0], request = 0, transition, attemptedTransition = false, hovered = null;
   let swapAnimation;
   let swapTimer = 0, lastSwap = -Infinity;
   const motionAllowed = () => enabled && !reduced.matches;
 
-  function listen(element, name, handler, options) {
-    element.addEventListener(name, handler, options);
-    cleanups.push(() => element.removeEventListener(name, handler, options));
-  }
   function markSelected() {
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
@@ -196,7 +195,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true; request++; resetHover(); resetSwap(); transition?.destroy();
-    cleanups.forEach(cleanup => cleanup()); images.clear();
+    events.dispose(); images.clear();
     for (const control of controls) delete control.dataset.active;
     delete root.dataset.previewReady;
     delete root.dataset.previewFailed;
@@ -206,7 +205,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   if (heading && typeof ResizeObserver === 'function') {
     const observer = new ResizeObserver(measureHeading);
     observer.observe(heading);
-    cleanups.push(() => observer.disconnect());
+    events.add(() => observer.disconnect());
   }
   if (image.complete && !image.naturalWidth) root.dataset.previewFailed = 'true';
   syncMode();

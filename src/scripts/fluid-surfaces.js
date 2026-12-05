@@ -1,3 +1,4 @@
+import { createEventScope } from './event-scope.js';
 import { createFluidImageSurface } from './fluid-image-surface.js';
 
 const instances = new WeakMap();
@@ -10,7 +11,8 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
   if (!elements.length) return null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
-  const cleanups = [];
+  const events = createEventScope();
+  const listen = events.on;
   let enabled = Boolean(motion), destroyed = false, pageActive = true;
   let frame = 0, previous = null, time = 0, scrollForce = 0, lastScroll = window.scrollY || 0;
   const surfaces = elements.map((element, index) => ({
@@ -21,10 +23,6 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
   const allowed = () => enabled && !reduced.matches && !document.hidden && pageActive && !destroyed;
   const surfaceGain = (item, box) => Math.min(1, box.width / 420,
     item.element.dataset.fluidText !== undefined ? box.height / 180 : 1);
-  function listen(target, name, handler, options) {
-    target.addEventListener(name, handler, options);
-    cleanups.push(() => target.removeEventListener(name, handler, options));
-  }
   function stop() {
     cancelAnimationFrame(frame); frame = 0; previous = null;
     for (const item of surfaces) delete item.element.dataset.fluidMoving;
@@ -151,7 +149,7 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
   if (observer) measure();
   function destroy() {
     if (destroyed) return;
-    destroyed = true; suspend(); observer?.disconnect(); cleanups.forEach(cleanup => cleanup());
+    destroyed = true; suspend(); observer?.disconnect(); events.dispose();
     surfaces.forEach(item => item.renderer?.destroy());
     instances.delete(root);
   }

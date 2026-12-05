@@ -1,5 +1,4 @@
 ---
-import InteractionNotice from '../components/home/InteractionNotice.astro';
 import { siteIdentity } from '../data/site';
 interface Props {
   title: string;
@@ -7,10 +6,9 @@ interface Props {
   bodyClass: string;
   styles: string[];
   heroImage?: string;
-  interactionNotice?: boolean;
   themeColor?: string;
 }
-const { title, description, bodyClass, styles, heroImage, interactionNotice = false, themeColor = '#2f57d8' } = Astro.props;
+const { title, description, bodyClass, styles, heroImage, themeColor = '#2f57d8' } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -33,7 +31,6 @@ const { title, description, bodyClass, styles, heroImage, interactionNotice = fa
 </head>
 <body class={bodyClass}>
   <slot />
-  {interactionNotice && <InteractionNotice />}
 </body>
 </html>
 
@@ -56,8 +53,8 @@ html:root {
 html:root:has(.ink-home) { background:var(--blue); }
 body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); }
 body.ink-home {
-  /* Document-aligned colors remain visible while the GPU catches up to scrolling. */
-  background:linear-gradient(var(--blue),var(--blue)) top / 100% var(--home-hero-height) no-repeat var(--footer-paper);
+  /* Transparent GPU regions reveal paper while a new scroll frame is pending. */
+  background:var(--paper);
   color:var(--paper);
 }
 body::before {
