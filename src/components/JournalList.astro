@@ -48,9 +48,9 @@ const Preview = linkedPreview ? 'a' : 'div';
             target={linkedPreview && firstPreview?.external ? '_blank' : undefined}
             rel={linkedPreview && firstPreview?.external ? 'noopener noreferrer' : undefined}
             aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
-            <FluidSurface id="journal-preview" strength={variant === 'showcase' ? .65 : 1}
+            <FluidSurface id="journal-preview" strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'}
               triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
-            {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
+            {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
             </FluidSurface>
@@ -163,6 +163,7 @@ const Preview = linkedPreview ? 'a' : 'div';
 .showcase .journal-thumbnail img, .showcase .journal-image-reveal img { aspect-ratio:16 / 9; }
 .showcase .journal-collection { display:block; }
 .showcase .journal-preview-rail { display:none; }
+.showcase .journal-image-reveal:has(:global([data-print-ready='true']))::after { opacity:0; }
 @media(min-width:1024px) {
   .showcase .journal-title { font-size:clamp(22px,2.05vw,36px); }
   .showcase[data-preview-ready='true'] .journal-collection { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); }

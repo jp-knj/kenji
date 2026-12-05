@@ -114,6 +114,21 @@ test('pointer and keyboard input deform images while click and touch scroll rema
   f.event(f.triggers[0], 'focusin'); f.run(.2); assert.ok(f.scale() > 0);
 });
 
+test('a new print redraws a settled active cloth surface without ignoring the motion preference', t => {
+  const f=fixture(t);
+  f.event(f.triggers[0],'pointermove',{pointerType:'mouse',clientX:610,clientY:450});
+  f.run(5);
+  const previous=f.pose();
+  assert.ok(previous);assert.equal(f.frames.size,0);
+  f.event(f.surfaces[0],'sharedprintpaint');
+  assert.equal(f.frames.size,1);
+  f.step();assert.notEqual(f.pose(),previous);
+  assert.equal(f.frames.size,0);
+  assert.equal(f.allocations[0],1);
+  f.instance.setMotion(false);f.event(f.surfaces[0],'sharedprintpaint');
+  assert.equal(f.frames.size,0);
+});
+
 test('surface strength softens pointer and scroll response independently', t => {
   const f = fixture(t, {strength: .65});
   for (const trigger of f.triggers) f.event(trigger, 'pointermove', {pointerType:'mouse',clientX:610,clientY:450});

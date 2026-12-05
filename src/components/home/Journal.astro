@@ -9,14 +9,6 @@ const cards = await resolveHomeItems(inTheMaking);
     <div class="journal-intro" data-journal-sticky-heading>
       <h2 id="journal-heading">In the making<span class="journal-title-period">.</span></h2>
       <a href="/journal/" class="inline-link">
-        <svg class="journal-link-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
-          <g class="journal-paper-back">
-            <rect x="6" y="9" width="28" height="34" transform="rotate(-8 20 26)" />
-          </g>
-          <rect class="journal-paper-middle" x="10" y="7" width="28" height="34" transform="rotate(4 24 24)" />
-          <rect class="journal-paper-front" x="14" y="5" width="28" height="34" />
-          <path class="journal-paper-lines" d="M20 16h16M20 22h11" />
-        </svg>
         <span class="journal-link-label">Journal一覧へ</span>
       </a>
     </div>
@@ -47,16 +39,11 @@ h2 {
 .journal-title-period { color:var(--footer-paper); }
 .inline-link {
   --link-brown:#301b12;
-  position:relative; display:inline-flex; align-items:center; gap:12px;
+  position:relative; display:inline-flex; align-items:center;
   grid-column:2; align-self:end; justify-self:end; width:max-content; min-height:56px; margin:0; padding:0;
   background:transparent; color:var(--link-brown); border:0;
   font:600 1.375rem/1.4 var(--sans); letter-spacing:-.015em; white-space:nowrap; text-decoration:none;
 }
-.journal-link-icon { display:block; flex:none; width:48px; height:48px; }
-.journal-paper-back { fill:var(--link-brown); transition:transform 180ms ease; }
-.journal-paper-middle { fill:var(--paper); stroke:var(--link-brown); stroke-width:1.5; }
-.journal-paper-front { fill:var(--footer-paper); stroke:var(--link-brown); stroke-width:1.5; }
-.journal-paper-lines { fill:none; stroke:var(--link-brown); stroke-width:2; }
 .journal-link-label { position:relative; display:inline-flex; align-items:center; min-height:44px; }
 .journal-link-label::after {
   content:''; position:absolute; inset:auto 0 3px; height:3px;
@@ -64,7 +51,6 @@ h2 {
   transition:transform 180ms ease,background-color 180ms;
 }
 .inline-link:is(:hover,:focus-visible) .journal-link-label::after { transform:scaleX(1); background:var(--link-brown); }
-.inline-link:is(:hover,:focus-visible) .journal-paper-back { transform:translate(2px,-2px); }
 .inline-link:focus-visible { outline:2px solid var(--link-brown); outline-offset:4px; }
 @media(min-width:1024px) {
   .journal-intro {
@@ -77,10 +63,8 @@ h2 {
   h2 { font-size:clamp(2.5rem,10vw,3.5rem); }
   .journal-intro { display:block; margin-bottom:72px; }
   .inline-link { min-height:44px; margin-top:24px; font-size:1.125rem; }
-  .journal-link-icon { width:40px; height:40px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .journal-link-label::after, .journal-paper-back { transition:none; }
-  .inline-link:is(:hover,:focus-visible) .journal-paper-back { transform:none; }
+  .journal-link-label::after { transition:none; }
 }
 </style>

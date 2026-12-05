@@ -127,14 +127,14 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert html.count('data-shared-print="photo"') == 6
-assert html.count('data-print-spacing="1.8"') == 6
+assert html.count('data-shared-print="photo"') == 7
+assert html.count('data-print-spacing="1.8"') == 7
 assert 'data-print-softness' not in html and 'about-station-cover' not in html
 assert html.count('class="about-station-person"') == 1
 assert html.count('class="about-photo-card ') == 7
 assert html.count('data-fluid-strength=".22"') == 8
 assert html.count('data-fluid-crop="element"') == 2
-assert html.count('data-fluid-stipple="0"') == 8
+assert html.count('data-fluid-stipple="0"') == 9
 assert all(f'about-column-{column}' in html for column in ('china', 'station', 'conference', 'street', 'koi', 'essay', 'lake'))
 assert 'data-print-reset' not in html
 assert 'data-about-pause' not in html

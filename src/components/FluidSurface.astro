@@ -1,10 +1,10 @@
 ---
-interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; as?: 'span' | 'div'; enabled?: boolean; }
-const { id, fill = false, triggers, text = false, strength = 1, as: tag, enabled = true } = Astro.props;
+interface Props { id: string; fill?: boolean; triggers?: string; text?: boolean; strength?: number; as?: 'span' | 'div'; enabled?: boolean; print?: boolean; }
+const { id, fill = false, triggers, text = false, strength = 1, as: tag, enabled = true, print = false } = Astro.props;
 const Tag = tag ?? (text ? 'span' : 'div');
 ---
-{enabled ? <Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength}>
-  <Tag class="fluid-sheet" data-fluid-content><slot /></Tag>
+{enabled ? <Tag class:list={['fluid-surface', { fill, 'fluid-text': text }]} data-fluid-surface={id} data-fluid-triggers={triggers} data-fluid-text={text || undefined} data-fluid-strength={strength === 1 ? undefined : strength} data-fluid-stipple={print ? '0' : undefined}>
+  <Tag class="fluid-sheet" data-fluid-content data-shared-print={print ? 'photo' : undefined} data-print-spacing={print ? '1.8' : undefined}><slot /></Tag>
   <canvas class="fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
 </Tag> : <slot />}
 
@@ -13,6 +13,7 @@ const Tag = tag ?? (text ? 'span' : 'div');
 .fluid-text { width:auto; padding-block:.18em; margin-block:-.18em; }
 .fill, .fill .fluid-sheet { height:100%; }
 .fluid-sheet { display:block; position:relative; visibility:visible; }
+.fluid-sheet[data-print-ready='true'] > :global([data-print-source]) { opacity:0; }
 .fluid-canvas { position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); max-width:none; pointer-events:none; visibility:hidden; }
 .fluid-surface[data-fluid-ready='true'] > .fluid-sheet { visibility:hidden; opacity:0; }
 .fluid-text[data-fluid-ready='true'] > .fluid-sheet { visibility:visible; }

@@ -118,7 +118,11 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     const version = ++item.version;
     try {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
-      else if (!item.artwork) item.artwork = await loadArtwork(item.source);
+      else if (!item.artwork) {
+        const artwork = await loadArtwork(item.source);
+        if (destroyed || version !== item.version) return;
+        item.artwork = artwork;
+      }
       if (destroyed || version !== item.version) return;
       const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width);
       let raster;
@@ -176,11 +180,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       item.painted = false;
       request();
     } catch (error) {
+      if (destroyed || version !== item.version) return;
       item.failed = true;
       release(item);
       console.warn('Print unavailable.', error);
     } finally {
-      item.loading = false;
+      if (version === item.version) item.loading = false;
     }
   }
   function paint(now) {
@@ -190,7 +195,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     lastTime = now;
     let animating = false;
     for (const item of items) {
-      const rect = item.element.getBoundingClientRect();
+      const bounds = item.element.getBoundingClientRect();
+      // A tilted preview still needs an untransformed image crop and pixel grid.
+      const rect = item.mode === 'photo'
+        ? { left: bounds.left, top: bounds.top,
+            width: item.element.clientWidth || bounds.width, height: item.element.clientHeight || bounds.height }
+        : bounds;
       if (!item.visible || rect.width < 1 || rect.height < 1)
         continue;
       if (item.dirty || item.width !== rect.width || item.height !== rect.height) {
@@ -282,6 +292,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       item.dpr = dpr;
       item.painted = true;
       item.element.dataset.printReady = 'true';
+      item.element.dispatchEvent(new Event('sharedprintpaint', { bubbles: true }));
     }
     if (animating && running()) request();
     else lastTime = null;
@@ -305,6 +316,18 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   for (const item of items) {
     observer.observe(item.element);
     resize.observe(item.element);
+    if (item.mode === 'photo') {
+      events.on(item.source, 'load', () => {
+        // Keep the previous complete print until the replacement has decoded and painted.
+        item.version++;
+        item.loading = false;
+        item.failed = false;
+        item.artwork = null;
+        item.dirty = true;
+        item.field.clear();
+        request();
+      });
+    }
     const input = (event) => {
       if (!running() || !item.visible || item.failed) return;
       if (event.type === 'pointermove' && event.pointerType === 'touch') return;

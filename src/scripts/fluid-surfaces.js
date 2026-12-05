@@ -92,6 +92,7 @@ export function mountFluidSurfaces(root = document, { motion = true, rendererFac
   }
   for (const item of surfaces) {
     for (const image of item.element.querySelectorAll('img')) listen(image, 'load', request);
+    listen(item.element, 'sharedprintpaint', () => { if (item.renderer) request(); });
     const triggers = item.element.dataset.fluidTriggers
       ? [...root.querySelectorAll(item.element.dataset.fluidTriggers)]
       : [item.element.closest('a') || item.element];

@@ -22,7 +22,7 @@ async function fixture({gpu=true,compile=true,count=7}={}) {
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
-    const source={tagName:'IMG',naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{}};
+    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{}});
     return Object.assign(new EventTarget(),{dataset:{sharedPrint:'photo'},classList:{contains:()=>false},
       append(c){c.parentElement=this;attached.push(c);},
       querySelector:()=>source,getBoundingClientRect:()=>({left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80})});
@@ -30,7 +30,7 @@ async function fixture({gpu=true,compile=true,count=7}={}) {
   const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:()=>elements,
     body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
       const c=Object.assign(new EventTarget(),{style:{},dataset:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
-        if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,width:source.width,height:source.height,frame:draws.length};}};
+        if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,url:source.src,width:source.width,height:source.height,frame:draws.length};}};
       }});canvases.push(c);return c;
     }});
   const window=Object.assign(new EventTarget(),{scrollY:0});
@@ -96,6 +96,72 @@ test('resizing keeps the previous full print until its replacement has been draw
   assert.equal(surface.width,560);assert.equal(surface.height,160);
   assert.notEqual(surface.lastCopy,snapshot);
   assert.equal(f.attached.length,1);assert.equal(f.contexts(),1);
+  f.instance.destroy();
+});
+
+test('image loads replace a paused preview print, preserve the prior frame while decoding and release listeners',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const element=f.elements[0],source=element.querySelector('[data-print-source]'),surface=f.attached[0];
+  f.instance.setMotion(false);f.advance(20);
+  const previous=surface.lastCopy,revision=Number(surface.dataset.printRevision);
+  source.src='/next.webp';source.dispatchEvent(new Event('load'));
+  f.advance(30);
+  assert.equal(surface.lastCopy,previous,'Loading a replacement keeps the complete previous print');
+  assert.equal(element.dataset.printReady,'true');
+  await new Promise(setImmediate);f.advance(60);
+  assert.notEqual(surface.lastCopy,previous);
+  assert.equal(Number(surface.dataset.printRevision),revision+1);
+  assert.equal(f.canvases.at(-1).lastCopy.url,'/next.webp');
+  assert.equal(f.attached.length,1);assert.equal(f.contexts(),1);
+  assert.equal(f.frames.size,0,'A static image replacement does not start an idle animation');
+  f.instance.destroy();
+  source.dispatchEvent(new Event('load'));
+  assert.equal(f.frames.size,0);
+});
+
+for(const staleFails of [false,true])test(`rapid image loads ignore a stale decode (${staleFails?'rejected':'resolved'})`,async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const element=f.elements[0],source=element.querySelector('[data-print-source]'),surface=f.attached[0];
+  const previous=surface.lastCopy,pending=[];
+  source.decode=()=>new Promise((resolve,reject)=>pending.push({resolve,reject}));
+  source.src='/slow.webp';source.dispatchEvent(new Event('load'));f.advance(30);
+  source.src='/latest.webp';source.dispatchEvent(new Event('load'));f.advance(60);
+  if(staleFails)pending[0].reject(new Error('Superseded image'));
+  else pending[0].resolve();
+  await new Promise(setImmediate);
+  // A resize request must not start another decode while the latest one is pending.
+  f.resize(element);f.advance(90);
+  assert.equal(pending.length,2);
+  assert.equal(surface.lastCopy,previous);
+  pending[1].resolve();await new Promise(setImmediate);f.advance(120);
+  assert.notEqual(surface.lastCopy,previous);
+  assert.equal(f.canvases.at(-1).lastCopy.url,'/latest.webp');
+  assert.equal(element.dataset.printReady,'true');assert.equal(f.attached.length,1);
+  f.instance.destroy();
+});
+
+test('a later image load recovers from a failed decode and offscreen updates paint on re-entry',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const element=f.elements[0],source=element.querySelector('[data-print-source]');
+  source.decode=async()=>{throw new Error('Image decode failed');};
+  source.dispatchEvent(new Event('load'));f.advance(30);await new Promise(setImmediate);
+  assert.equal(element.dataset.printReady,undefined);
+  assert.equal(f.attached.length,0);
+  f.visibility(element,false);f.advance(60);
+  source.decode=async()=>{};source.src='/recovered.webp';source.dispatchEvent(new Event('load'));
+  f.advance(90);assert.equal(f.attached.length,0);
+  f.visibility(element,true);f.advance(120);await new Promise(setImmediate);f.advance(150);
+  assert.equal(element.dataset.printReady,'true');assert.equal(f.attached.length,1);
+  assert.equal(f.canvases.at(-2).lastCopy.url,'/recovered.webp');
+  f.instance.destroy();
+});
+
+test('rotating a preview keeps its print dimensions and photo crop in local coordinates',async()=>{
+  const f=await fixture({count:1});
+  Object.assign(f.elements[0],{clientWidth:320,clientHeight:180,
+    getBoundingClientRect:()=>({left:20,top:20,width:340,height:202})});
+  await f.ready();
+  assert.equal(f.attached[0].width,320);assert.equal(f.attached[0].height,180);
   f.instance.destroy();
 });
 

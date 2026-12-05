@@ -45,7 +45,7 @@ import { aboutGallery } from '../../data/about';
                 ))}
               </div>
               {group.id === 'china' && <div class="about-color-block about-block-china" aria-hidden="true"></div>}
-              {group.id === 'koi' && <div class="about-color-block about-block-cream" aria-hidden="true"></div>}
+              {group.id === 'koi' && <div class="about-color-block about-block-koi" aria-hidden="true"></div>}
             </div>}
             {group.id === 'station' && <div class="about-intro text-grain-root" data-shared-print="halo">
               <h3 class="about-thought">設計と実装のあいだ。</h3>
@@ -192,8 +192,8 @@ import { aboutGallery } from '../../data/about';
   width:calc((100% - var(--photo-gap) * 6) * 2 / 7 + var(--photo-gap));
   background:var(--about-blue);
   margin:24px 0 0 auto}
-.about-block-cream {
-  background:var(--about-paper);
+.about-block-koi {
+  background:var(--about-orange);
   border:1px solid var(--about-rule);
   margin-top:24px}
 .about-photo-card {
@@ -361,7 +361,7 @@ import { aboutGallery } from '../../data/about';
 .about-block-china {
   width:calc((100% - var(--photo-gap) * 3) / 4);
   margin-top:16px}
-.about-block-cream {
+.about-block-koi {
   margin-top:16px}
 .about-photo-card figcaption {
   gap:3px 8px;
