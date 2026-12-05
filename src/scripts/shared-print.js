@@ -81,6 +81,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     surface: null,
     presentation: null,
     painted: false,
+    revision: 0,
     dpr: 0,
     version: 0,
     lastPointer: 0,
@@ -277,6 +278,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       // The complete print scrolls with its element even when the main thread is busy.
       item.presentation.clearRect(0, 0, width, height);
       item.presentation.drawImage(canvas, 0, 0);
+      item.surface.dataset.printRevision = String(++item.revision);
       item.dpr = dpr;
       item.painted = true;
       item.element.dataset.printReady = 'true';

@@ -11,7 +11,8 @@ Retrieved on 2026-12-05. These are documentary views of Hangzhou by the credited
 photographers, not photographs taken by the site author. The local files are
 resized WebP copies with metadata removed. `InkAbout.astro` displays these
 photographs as semantic HTML images with CSS grayscale and the reference's
-panel crops. Photograph files are preserved without additional point rendering.
+panel crops. The shared-print renderer adds colored pigment at runtime while
+the original photograph files remain unchanged.
 
 All three source files are published under CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/
@@ -36,16 +37,21 @@ The three files below preserve the supplied WebP bytes. They are the images
 selected by the user in the reference, not the earlier stock event photographs.
 
 - `kenji-cat-mural.webp` — 1448 × 1086. Used twice for the joined wall/portrait
-  composition. Both the wall and portrait use CSS grayscale.
+  composition. The wall uses ochre stippling; the portrait retains CSS grayscale.
 - `kenji-station.webp` — 1448 × 1086. The station and bottom-right portrait
-  retain the reference crop and use CSS grayscale.
-- `jsnation-audience.webp` — 2048 × 1152. Grayscale photograph with three panels.
+  retain the reference crop. The station uses blue stippling and the portrait
+  retains CSS grayscale.
+- `jsnation-audience.webp` — 2048 × 1152. Red stippling with three panels.
 
 The original six image files were retrieved again from the reference Site and
-verified byte-for-byte, including the updated wall/portrait photograph. No blue
-cover, blur, or photographic stippling is applied. On pointer and scroll input,
-the shared WebGL2 cloth renderer gently deforms the grayscale photos, preserving
-their panel crops. The motion setting and reduced-motion preference disable it.
+verified byte-for-byte, including the updated wall/portrait photograph. The two
+portrait compositions (wall with portrait, station with portrait) each occupy
+70% of their original group width, with the portrait and surroundings resized
+together. Caption and biography font sizes are unchanged. The other six panels
+use the reference's 1.8px pigment spacing and blue, ochre, or red ink. On pointer and
+scroll input, the existing cloth renderer deforms the latest printed surface,
+preserving its ink colors and panel crop. Disabling motion keeps the static
+print; unavailable WebGL restores the grayscale photograph.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.
 No additional license is inferred for these reference-supplied photographs.

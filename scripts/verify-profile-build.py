@@ -127,7 +127,8 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert 'data-shared-print="photo"' not in html
+assert html.count('data-shared-print="photo"') == 6
+assert html.count('data-print-spacing="1.8"') == 6
 assert 'data-print-softness' not in html and 'about-station-cover' not in html
 assert html.count('class="about-station-person"') == 1
 assert html.count('class="about-photo-card ') == 7

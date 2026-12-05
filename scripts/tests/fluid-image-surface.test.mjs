@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFluidImageSurface, createFluidMesh } from '../../src/scripts/fluid-image-surface.js';
 
-function fixture(t, { unavailable = false, compileFails = false, drawFails = false, uploadFails = false, text = false } = {}) {
+function fixture(t, { unavailable = false, compileFails = false, drawFails = false, uploadFails = false, text = false, print = false } = {}) {
   const calls = {buffers: [], uploads: [], uniforms: new Map(), draws: 0, deleted: [], contexts: 0, released: 0};
   let lost = false;
   const gl = new Proxy({
@@ -26,13 +26,20 @@ function fixture(t, { unavailable = false, compileFails = false, drawFails = fal
   const canvas = liveCanvas = makeCanvas();
   const image = Object.assign(new EventTarget(), {tagName: 'IMG', complete: true, naturalWidth: 1200, naturalHeight: 800, src: '/first.webp'});
   const transition = {dataset: {}, width: 600, height: 400};
-  const content = {textContent:'Water Field', querySelector: selector => selector === 'img, svg' ? image : text ? null : transition};
+  const printed = {width:900, height:600, dataset:{printRevision:'1'}};
+  const content = {textContent:'Water Field', dataset:print ? {sharedPrint:'photo'} : {},
+    querySelector: selector => selector === 'img, svg' ? image
+      : selector === '.shared-print-layer' ? printed : text ? null : transition};
   const root = {dataset: text ? {fluidText:''} : {}, clientWidth: 600, clientHeight: 400,
     getBoundingClientRect: () => ({left:0,top:0,width:root.clientWidth,height:root.clientHeight}),
     querySelector: selector => selector === '[data-fluid-canvas]' ? liveCanvas : content};
   const style = {filter:'saturate(0.6)', mixBlendMode:'normal', opacity:'1', color:'#091d70', fontStyle:'normal', fontWeight:'550', fontSize:'100px', fontFamily:'Syne', letterSpacing:'-3px'};
   const nodes = [{textContent:'Water Field', parentElement:content}];
-  const globals = {getComputedStyle: element => element.style || style, devicePixelRatio: 3};
+  const globals = {getComputedStyle: element => {
+    // FluidSurface hides the native text only after its replacement is ready.
+    if (element === content && root.dataset.fluidReady === 'true') return {...style, opacity:'0'};
+    return element.style || style;
+  }, devicePixelRatio: 3};
   if (text) Object.assign(globals, {NodeFilter:{SHOW_TEXT:4}, document:{fonts:{ready:Promise.resolve()},
     createElement:() => ({getContext:() => ({scale() {}, measureText:() => ({fontBoundingBoxAscent:80,fontBoundingBoxDescent:20}), fillText() {}, strokeText() {}})}),
     createTreeWalker:() => { let i=0; return {nextNode:() => nodes[i++]}; },
@@ -48,7 +55,7 @@ function fixture(t, { unavailable = false, compileFails = false, drawFails = fal
     Object.entries(previous).forEach(([key, descriptor]) => descriptor
       ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
   });
-  return {surface, root, image, canvas, transition, calls, pose, style, nodes,
+  return {surface, root, content, printed, image, canvas, transition, calls, pose, style, nodes,
     lose() { lost = true; const e = new Event('webglcontextlost', {cancelable: true}); canvas.dispatchEvent(e); return e; },
     restore() { lost = false; canvas.dispatchEvent(new Event('webglcontextrestored')); },
     ready: () => ready,
@@ -83,6 +90,25 @@ test('text uses one cached texture, refreshes hover color and sizing, and omits 
   assert.equal(f.calls.uploads.length,3);
   f.surface.reset();
   assert.equal(f.root.dataset.fluidReady,undefined);
+});
+
+for (const opacity of ['1', '.65']) test(`text stays visible across animation frames when its native source is hidden (opacity ${opacity})`, async t => {
+  const f = fixture(t, {text:true});
+  f.style.opacity = opacity;
+  await Promise.resolve();
+  assert.equal(f.surface.render(f.pose), true);
+  assert.equal(getComputedStyle(f.content).opacity, '0', 'The successful frame hides the native text');
+  assert.equal(f.canvas.style.opacity, opacity);
+  for (let frame = 1; frame <= 12; frame++) {
+    assert.equal(f.surface.render({...f.pose, time:frame / 30}), true);
+    assert.equal(f.canvas.style.opacity, opacity, 'Later frames keep the text visible');
+  }
+  f.surface.reset();
+  assert.equal(getComputedStyle(f.content).opacity, opacity, 'Settling restores the native text');
+  f.style.opacity = '.8';
+  f.surface.render(f.pose);
+  f.surface.render({...f.pose, time:2});
+  assert.equal(f.canvas.style.opacity, '.8', 'A new motion captures the visible source opacity');
 });
 
 test('one text plane refreshes descendant fill, outline and font changes independently', async t => {
@@ -146,6 +172,35 @@ test('Journal image changes and ink transitions replace the texture without stal
   assert.equal(f.calls.uploads.at(-1), f.transition);
   delete f.transition.dataset.running; f.surface.render(f.pose);
   assert.equal(f.calls.uploads.at(-1), f.image);
+});
+
+test('cloth preserves printed ink and uploads only new print frames, including recovery to the photograph', t => {
+  const f = fixture(t, {print:true});
+  f.style.filter = 'grayscale(1)';
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.at(-1), f.image);
+  assert.equal(f.canvas.style.filter, 'grayscale(1)');
+  f.content.dataset.printReady = 'true';
+  f.style.opacity = '0';
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.at(-1), f.printed);
+  assert.equal(f.canvas.style.filter, 'none');
+  assert.equal(f.canvas.style.opacity, '1', 'Hidden native sources do not hide the printed cloth');
+  assert.deepEqual(f.calls.uniforms.get('u_crop'), [1, 1]);
+  assert.deepEqual(f.calls.uniforms.get('u_cropOrigin'), [0, 0]);
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length, 2, 'An unchanged print is cached');
+  f.printed.dataset.printRevision = '2';
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.length, 3, 'Moving pigment refreshes the same canvas texture');
+  f.root.clientWidth = 320; f.root.clientHeight = 400;
+  f.surface.render(f.pose);
+  assert.deepEqual(f.calls.uniforms.get('u_crop'), [1, 1], 'The print already includes its photograph crop');
+  delete f.content.dataset.printReady; f.style.opacity = '1';
+  f.surface.render(f.pose);
+  assert.equal(f.calls.uploads.at(-1), f.image);
+  assert.equal(f.canvas.style.filter, 'grayscale(1)');
+  assert.equal(f.canvas.style.opacity, '1');
 });
 
 test('cloth preserves an off-center photograph crop during motion and resizing', t => {

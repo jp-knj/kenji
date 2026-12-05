@@ -29,7 +29,7 @@ async function fixture({gpu=true,compile=true,count=7}={}) {
   });
   const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:()=>elements,
     body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
-      const c=Object.assign(new EventTarget(),{style:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
+      const c=Object.assign(new EventTarget(),{style:{},dataset:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
         if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,width:source.width,height:source.height,frame:draws.length};}};
       }});canvases.push(c);return c;
     }});

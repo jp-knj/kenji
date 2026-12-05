@@ -14,29 +14,30 @@ interface AboutPhoto {
   alt: string;
   ratio: string;
   y: number;
+  ink?: 'blue' | 'ochre' | 'red';
   splitPortrait?: boolean;
 }
 
 export const aboutPhotos: readonly AboutPhoto[] = [
-  { id: 'mural', image: mural, ratio: '4/3', y: 0,
+  { id: 'mural', image: mural, ratio: '4/3', y: 0, ink: 'ochre',
     caption: '中国で見つけた壁画', note: '猫と、本と、街の文字',
     alt: '中国の街角で見つけた猫と本の壁画。縦長の部分と右上の部分をつないだ切り抜き。' },
   { id: 'portrait', image: mural, ratio: '4/3', y: 1,
     caption: '中国の街角で', note: '本の壁画と、街歩きのひと休み',
     alt: '中国の街角で、本の壁画を背景に座るKenji。' },
-  { id: 'station', image: station, ratio: '4/3', y: .5, splitPortrait: true,
+  { id: 'station', image: station, ratio: '4/3', y: .5, ink: 'blue', splitPortrait: true,
     caption: '旅先の駅で', note: 'ガラスと鉄骨がつくる、大きな屋根',
     alt: 'ガラスと鉄骨の大きな駅で、リュックを背負って立つKenji。' },
-  { id: 'conference', image: conference, ratio: '16/9', y: .5,
+  { id: 'conference', image: conference, ratio: '16/9', y: .5, ink: 'red',
     caption: 'JSNationの会場', note: '同じ技術に関心がある人たちと',
     alt: 'JSNationの会場。大きなスクリーンとステージを客席から見渡す。' },
-  { id: 'street', image: road, ratio: '4/5', y: .5,
+  { id: 'street', image: road, ratio: '4/5', y: .5, ink: 'ochre',
     caption: '杭州・平海路', note: '並木と街の往来',
     alt: '中国・杭州の平海路。並木の間をバスや自転車、人々が行き交う。' },
-  { id: 'koi', image: koi, ratio: '1', y: .5,
+  { id: 'koi', image: koi, ratio: '1', y: .5, ink: 'red',
     caption: '西湖の鯉', note: '水面に映る木々',
     alt: '中国・杭州の西湖を泳ぐ鯉と、水面に映る木々。' },
-  { id: 'lake', image: lake, ratio: '8/5', y: .5,
+  { id: 'lake', image: lake, ratio: '8/5', y: .5, ink: 'blue',
     caption: '杭州・西湖', note: '水面と、遠くの山並み',
     alt: '中国・杭州の西湖。水面の船と、遠くの雷峰塔と山並み。' },
 ];

@@ -5,9 +5,7 @@ import { aboutGallery } from '../../data/about';
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
     <header class="about-heading-row">
-      <div class="print-heading" data-shared-print="text">
-        <h2 id="about-heading" data-print-source>A little about me<span class="about-title-period">.</span></h2>
-      </div>
+      <h2 id="about-heading">A little about me.</h2>
     </header>
     <div class="about-observations">
       <div class="about-gallery-label"><p>日々の風景と、学びの場</p></div>
@@ -17,34 +15,38 @@ import { aboutGallery } from '../../data/about';
         <div class="about-color-block about-block-blue" aria-hidden="true"></div>
         {aboutGallery.map(group => (
           <div class={`about-photo-column about-column-${group.id}`}>
-            {group.photos.length > 0 && <div class:list={['about-photo-group', { 'about-china-layout': group.id === 'china' }]}>
-              {group.photos.map(photo => (
-                <figure class={`about-photo-card about-photo-${photo.id}`}>
-                  <div class:list={['about-photo-surface', { 'about-station-layout': photo.splitPortrait }]}>
-                    <div class={`about-material about-material-${photo.id}`}
-                      data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0"
-                      data-fluid-crop={photo.id === 'portrait' ? 'element' : undefined}
-                      style={`--frame-ratio:${photo.ratio};--focal-y:${photo.y * 100}%`}>
-                      <div class="about-photo-content" data-fluid-content>
-                        <img src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
-                          loading="lazy" decoding="async" />
+            {group.photos.length > 0 && <div class:list={['about-photo-composition', { 'about-portrait-group': group.id === 'china' || group.id === 'station' }]}>
+              <div class:list={['about-photo-group', { 'about-china-layout': group.id === 'china' }]}>
+                {group.photos.map(photo => (
+                  <figure class={`about-photo-card about-photo-${photo.id}`}>
+                    <div class:list={['about-photo-surface', { 'about-station-layout': photo.splitPortrait }]}>
+                      <div class={`about-material about-material-${photo.id}`}
+                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0"
+                        data-fluid-crop={photo.id === 'portrait' ? 'element' : undefined}
+                        style={`--frame-ratio:${photo.ratio};--focal-y:${photo.y * 100}%`}>
+                        <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`]} data-fluid-content
+                          data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? '1.8' : undefined}>
+                          <img data-print-source={photo.ink ? true : undefined} data-object-y={photo.y}
+                            src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
+                            loading="lazy" decoding="async" />
+                        </div>
+                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
                       </div>
-                      <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+                      {photo.splitPortrait && <div class="about-station-person" aria-hidden="true"
+                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0" data-fluid-crop="element">
+                        <div class="about-photo-content" data-fluid-content>
+                          <img src={photo.image.src} alt="" width={photo.image.width} height={photo.image.height} loading="lazy" decoding="async" />
+                        </div>
+                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+                      </div>}
                     </div>
-                    {photo.splitPortrait && <div class="about-station-person" aria-hidden="true"
-                      data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0" data-fluid-crop="element">
-                      <div class="about-photo-content" data-fluid-content>
-                        <img src={photo.image.src} alt="" width={photo.image.width} height={photo.image.height} loading="lazy" decoding="async" />
-                      </div>
-                      <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
-                    </div>}
-                  </div>
-                  <figcaption><span>{photo.caption}<span class="about-photo-note">{photo.note}</span></span></figcaption>
-                </figure>
-              ))}
+                    <figcaption><span>{photo.caption}<span class="about-photo-note">{photo.note}</span></span></figcaption>
+                  </figure>
+                ))}
+              </div>
+              {group.id === 'china' && <div class="about-color-block about-block-china" aria-hidden="true"></div>}
+              {group.id === 'koi' && <div class="about-color-block about-block-cream" aria-hidden="true"></div>}
             </div>}
-            {group.id === 'china' && <div class="about-color-block about-block-china" aria-hidden="true"></div>}
-            {group.id === 'koi' && <div class="about-color-block about-block-cream" aria-hidden="true"></div>}
             {group.id === 'station' && <div class="about-intro text-grain-root" data-shared-print="halo">
               <h3 class="about-thought">設計と実装のあいだ。</h3>
               <p class="about-bio">Kenjiです。デザインエンジニアとして、画面の見え方から、それを支える仕組みまで考えています。Astroのメンテナーとして開発に参加し、Astro Japan Communityも主催しています。Rustやコンパイラ、開発ツールに関心があり、使う人とつくる人の両方に目を向けながら、設計と実装を行き来しています。</p>
@@ -68,7 +70,7 @@ import { aboutGallery } from '../../data/about';
   --about-ochre:#b58b4b;
   --about-rule:color-mix(in srgb,var(--about-navy) 24%,transparent);
   isolation:isolate;
-  padding:clamp(88px,9vw,150px) var(--section-inset) clamp(96px,10vw,160px);
+  padding:0 var(--section-inset) clamp(96px,10vw,160px);
   background:var(--about-paper);
   box-shadow:0 0 0 100vmax var(--about-paper);
   clip-path:inset(0 -100vmax);
@@ -93,21 +95,24 @@ import { aboutGallery } from '../../data/about';
   min-width:0;
   position:relative}
 .about-heading-row {
+  margin-inline:calc(-1 * var(--section-inset));
+  padding:clamp(88px,9vw,150px) var(--section-inset) clamp(40px,5vw,72px);
+  background:var(--about-blue);
+  box-shadow:0 0 0 100vmax var(--about-blue);
+  clip-path:inset(0 -100vmax);
+  color:#fff;
   align-items:flex-end;
   gap:20px;
   display:flex}
-.about-heading-row .print-heading {
-  flex:1;
-  margin-block:-18px}
 .about-heading-row h2 {
+  flex:1;
+  min-width:0;
   max-width:100%;
-  color:var(--about-navy);
+  color:inherit;
   font:650 clamp(3.5rem,7vw,7.5rem)/1.04 var(--display);
   letter-spacing:-.04em;
   text-wrap:balance;
   margin:0}
-.about-title-period {
-  color:var(--about-orange)}
 .about-intro,.about-places {
   min-width:0;
   margin:24px -18px 12px}
@@ -123,8 +128,6 @@ import { aboutGallery } from '../../data/about';
   overflow-wrap:anywhere;
   margin:0}
 .about-observations {
-  border-top:1px solid var(--about-rule);
-  margin-top:clamp(40px,5vw,72px);
   padding-top:24px}
 .about-gallery-label {
   font:500 .875rem/1.6 var(--sans);
@@ -148,6 +151,8 @@ import { aboutGallery } from '../../data/about';
   display:grid}
 .about-photo-column {
   min-width:0}
+.about-portrait-group {
+  width:70%}
 .about-column-china {
   margin-top:var(--collage-step);
   grid-area:1/1/auto/span 7}
@@ -217,6 +222,8 @@ import { aboutGallery } from '../../data/about';
   display:block;
   position:absolute;
   inset:0}
+.about-photo-content[data-print-ready='true']>[data-print-source] {
+  opacity:0}
 .about-fluid-canvas {
   position:absolute;
   inset:-24px;
@@ -298,16 +305,11 @@ import { aboutGallery } from '../../data/about';
   font-size:.875rem;
   font-weight:400;
   display:block}
-@media (width<=1000px) {
-  .about-heading-row {
-  flex-wrap:wrap}
-.about-heading-row .print-heading {
-  flex-basis:100%}
-}
 @media (width<=740px) {
   .ink-about {
-  padding:72px var(--section-inset) 80px}
+  padding:0 var(--section-inset) 80px}
 .about-heading-row {
+  padding-block:72px 32px;
   gap:12px}
 .about-heading-row h2 {
   max-width:11ch;
@@ -319,7 +321,6 @@ import { aboutGallery } from '../../data/about';
   margin-bottom:18px;
   font-size:clamp(1.5rem,5.6vw,2rem)}
 .about-observations {
-  margin-top:32px;
   padding-top:20px}
 .about-gallery-label {
   margin-bottom:16px;
@@ -371,10 +372,7 @@ import { aboutGallery } from '../../data/about';
 }
 
 .ink-about { --section-scroll-margin:-1px; }
-.print-heading { position:relative; min-width:0; padding-block:18px; }
-[data-shared-print] { position:relative; }
-[data-shared-print="text"][data-print-ready="true"] [data-print-source] { opacity:0; }
-.text-grain-root { padding:18px; }
+.text-grain-root { position:relative; padding:18px; }
 .about-china-layout .about-photo-surface { display:contents; }
 /* Transparent cuts expose the same paper texture as the surrounding section. */
 .about-material-conference {

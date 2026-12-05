@@ -118,10 +118,12 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
   const isText = element.dataset.fluidText !== undefined;
   const source = isText ? content : content?.querySelector('img, svg');
   const transition = content?.querySelector('[data-journal-ink-transition]');
+  const isPrint = content?.dataset?.sharedPrint === 'photo';
   if (!canvas || !source) return null;
   let gl, program, vertices, indices, texture, uniforms, count = 0;
   let destroyed = false, lost = false, failed = false, uploaded = null, uploadedURL = '', svgImage = null;
   let width = 0, height = 0;
+  let uploadedRevision;
   const isSVG = !isText && source.tagName.toLowerCase() === 'svg';
   let textImage = null, textKey = '', fontsReady = !isText;
   if (isText) Promise.resolve(document.fonts?.ready).then(() => {
@@ -134,7 +136,7 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       if (vertices) gl.deleteBuffer(vertices); if (indices) gl.deleteBuffer(indices);
       if (texture) gl.deleteTexture(texture); if (program) gl.deleteProgram(program);
     }
-    program = vertices = indices = texture = null; uploaded = null; uploadedURL = '';
+    program = vertices = indices = texture = null; uploaded = null; uploadedURL = ''; uploadedRevision = undefined;
   }
   function initialize() {
     try {
@@ -154,8 +156,6 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       uniforms = Object.fromEntries(['image', 'size', 'pointer', 'time', 'energy', 'bend', 'crop', 'cropOrigin', 'stipple'].map(name => [name, gl.getUniformLocation(program, 'u_' + name)]));
       gl.uniform1i(uniforms.image, 0);
       gl.uniform1f(uniforms.stipple, isText || element.dataset.fluidStipple === '0' ? 0 : 1);
-      const style = getComputedStyle(source);
-      canvas.style.filter = style.filter; canvas.style.mixBlendMode = style.mixBlendMode; canvas.style.opacity = style.opacity;
       return true;
     } catch { dispose(); return false; }
   }
@@ -165,10 +165,20 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
   function render({time, bend, energy, x, y}) {
     if (destroyed || lost || failed) { reset(); return false; }
     if (!fontsReady) { reset(); return false; }
-    let image = transition?.dataset.running === 'true' ? transition : isSVG ? svgImage : source;
+    const print = isPrint && content.dataset.printReady === 'true'
+      ? content.querySelector('.shared-print-layer') : null;
+    let image = print || (transition?.dataset.running === 'true' ? transition : isSVG ? svgImage : source);
     if (!image || ('complete' in image && (!image.complete || !image.naturalWidth))) { reset(); return false; }
     if (!program && !initialize()) { failed = true; reset(); return false; }
     try {
+      const style = getComputedStyle(source);
+      // Printed textures already contain ink colors; their hidden source must not hide the cloth.
+      canvas.style.filter = print ? 'none' : style.filter;
+      canvas.style.mixBlendMode = style.mixBlendMode;
+      // Ready-state CSS hides native text, so retain its visible opacity during motion.
+      if (!isText || element.dataset.fluidReady !== 'true') {
+        canvas.style.opacity = print ? '1' : style.opacity;
+      }
       const w = element.clientWidth, h = element.clientHeight;
       if (!(w > 0 && h > 0)) { reset(); return false; }
       if (isText) {
@@ -190,19 +200,22 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
       const url = image.currentSrc || image.src || '';
-      if (uploaded !== image || url !== uploadedURL || image === transition) {
+      const revision = print?.dataset.printRevision;
+      if (uploaded !== image || url !== uploadedURL || revision !== uploadedRevision || image === transition) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         if (gl.getError() !== gl.NO_ERROR) throw new Error('Could not upload the image texture.');
-        uploaded = image; uploadedURL = url;
+        uploaded = image; uploadedURL = url; uploadedRevision = revision;
       }
       const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
       const cover = Math.max(width / iw, height / ih);
       let cropX = width / (iw * cover), cropY = height / (ih * cover);
-      const position = (getComputedStyle(source).objectPosition || '50% 50%').split(/\s+/);
+      const position = (style.objectPosition || '50% 50%').split(/\s+/);
       const fraction = value => value?.endsWith('%') ? Math.max(0, Math.min(1, parseFloat(value) / 100)) : .5;
       let originX = (1 - cropX) * fraction(position[0]), originY = (1 - cropY) * fraction(position[1]);
       // Cropped collage panels can show part of an oversized, absolutely positioned image.
-      if (element.dataset.fluidCrop === 'element') {
+      if (print) {
+        cropX = cropY = 1; originX = originY = 0;
+      } else if (element.dataset.fluidCrop === 'element') {
         const bounds = element.getBoundingClientRect(), imageBounds = source.getBoundingClientRect();
         if (imageBounds.width > 0 && imageBounds.height > 0) {
           cropX = bounds.width / imageBounds.width; cropY = bounds.height / imageBounds.height;
