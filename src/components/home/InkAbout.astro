@@ -1,5 +1,5 @@
 ---
-import { aboutGallery } from '../../data/about';
+import { aboutBiography, aboutCareer, aboutGallery } from '../../data/about';
 ---
 <section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
@@ -48,17 +48,31 @@ import { aboutGallery } from '../../data/about';
               {group.id === 'koi' && <div class="about-color-block about-block-cream" aria-hidden="true"></div>}
             </div>}
             {group.id === 'station' && <div class="about-intro text-grain-root" data-shared-print="halo">
-              <h3 class="about-thought">設計と実装のあいだ。</h3>
-              <p class="about-bio">Kenjiです。デザインエンジニアとして、画面の見え方から、それを支える仕組みまで考えています。Astroのメンテナーとして開発に参加し、Astro Japan Communityも主催しています。Rustやコンパイラ、開発ツールに関心があり、使う人とつくる人の両方に目を向けながら、設計と実装を行き来しています。</p>
+              <h3 class="about-thought">Wu Kenji</h3>
+              {aboutBiography.map(paragraph => <p class="about-bio">{paragraph}</p>)}
             </div>}
             {group.id === 'essay' && <div class="about-places text-grain-root" data-shared-print="halo">
-              <h3 class="about-thought">街から持ち帰るもの。</h3>
-              <p class="about-place-copy">山口出身。マニラでの仕事を経て、いまは杭州と東京を行き来しています。街を歩くときは、建物の形や看板の文字、人の動きに目が向きます。同じ場所でも、時間や立つ位置によって見え方は変わる。旅先で出会う風景やことばの違いを手がかりに、普段なら見過ごす細部を観察し、デザインやコードで試すきっかけにしています。</p>
+              <h3 class="about-thought">日々のこと</h3>
+              <p class="about-place-copy">山口出身。いまは杭州と東京を行き来しています。街を歩くときは、建物の形や看板の文字、人の動きに目が向きます。同じ場所でも、時間や立つ位置によって見え方は変わる。旅先で出会う風景やことばの違いを手がかりに、普段なら見過ごす細部を観察し、デザインやコードで試すきっかけにしています。</p>
             </div>}
           </div>
         ))}
       </div>
     </div>
+    <section class="about-career" aria-labelledby="about-career-heading">
+      <h3 id="about-career-heading">これまで</h3>
+      <ol class="about-career-list">
+        {aboutCareer.map(entry => (
+          <li>
+            <div class="about-career-company">
+              <h4>{entry.company}</h4>
+              <p class="about-career-role">{entry.role}</p>
+            </div>
+            <p class="about-career-description">{entry.description}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   </div>
 </section>
 <style>
@@ -129,6 +143,48 @@ import { aboutGallery } from '../../data/about';
   margin:0}
 .about-observations {
   padding-top:24px}
+.about-bio + .about-bio {
+  margin-top:1.25em}
+.about-career {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,3fr);
+  gap:24px clamp(24px,4vw,64px);
+  margin-top:clamp(64px,7vw,112px);
+  padding-top:28px;
+  border-top:1px solid var(--about-rule)}
+.about-career > h3 {
+  margin:0;
+  font:500 1.125rem/1.7 var(--sans)}
+.about-career-list {
+  min-width:0;
+  margin:0;
+  padding:0;
+  list-style:none}
+.about-career-list li {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  gap:12px 24px;
+  padding:24px 0;
+  border-top:1px solid var(--about-rule)}
+.about-career-list li:first-child {
+  padding-top:0;
+  border-top:0}
+.about-career-list li:last-child {
+  padding-bottom:0}
+.about-career-company h4 {
+  margin:0;
+  font:500 1rem/1.7 var(--sans)}
+.about-career-role {
+  margin:6px 0 0;
+  font:400 .875rem/1.8 var(--sans)}
+.about-career-description {
+  max-width:46em;
+  margin:0;
+  font:400 1rem/1.95 var(--sans);
+  overflow-wrap:anywhere}
+@media (width<=1000px) {
+  .about-career { grid-template-columns:minmax(0,1fr); }
+}
 .about-gallery-label {
   font:500 .875rem/1.6 var(--sans);
   letter-spacing:.06em;
@@ -306,6 +362,7 @@ import { aboutGallery } from '../../data/about';
   font-weight:400;
   display:block}
 @media (width<=740px) {
+  .about-career-list li { grid-template-columns:minmax(0,1fr); }
   .ink-about {
   padding:0 var(--section-inset) 80px}
 .about-heading-row {

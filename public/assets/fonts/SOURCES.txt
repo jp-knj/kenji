@@ -13,30 +13,30 @@ License: OFL-Syne.txt
 
 Zen Kaku Gothic New
 Version: Version 1.002
-Reference: https://yohaku.dev/ and its Kinari theme https://kinari.yohaku.dev/
-Downloaded directly from the Kinari theme on 2026-12-05.
+Pinned upstream: https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/zenkakugothicnew
+The original Kinari download endpoints returned HTTP 403 during regeneration.
+Subsets are rebuilt from the official Google Fonts TTFs of the same family and version.
 License: OFL-Zen-Kaku-Gothic-New.txt
-License source: https://github.com/google/fonts/blob/main/ofl/zenkakugothicnew/OFL.txt
+License source: https://github.com/google/fonts/blob/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/zenkakugothicnew/OFL.txt
 
 Weight: 400
-Source: https://kinari.yohaku.dev/_astro/fonts/73d0adfaad0773f8.woff2
-Source WOFF2 SHA256: 808ac401470e9d1a6a4282f0a600b9dfbb1e99ad5b211d02bea879dc97caf8f5
-Output: zen-kaku-gothic-new-400-subset.woff2 (81916 bytes)
-Output SHA256: b78ae8983f0d49481589ccf231acba3c6f320bf9fdf694e9d53920b80df7b8be
+Source: https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/zenkakugothicnew/ZenKakuGothicNew-Regular.ttf
+Source TTF SHA256: b840cd07a67d89cacca44249ae49aa99ee7640eb5ce623be8d8983d6aabac801
+Output: zen-kaku-gothic-new-400-subset.woff2 (85032 bytes)
+Output SHA256: 5516b6a89a1e41912e2ee2583684380f9b2650cc5069846375f2042d83c79964
 
 Weight: 500
-Source: https://kinari.yohaku.dev/_astro/fonts/a43c510199c9c490.woff2
-Source WOFF2 SHA256: 325556beb0e6d5a150d04b08829407825ab8063e1a0e391f9742a1238858f894
-Output: zen-kaku-gothic-new-500-subset.woff2 (82236 bytes)
-Output SHA256: e3745385e5f8a57f61dc88e94fea40ce5995debba20a92f852156a09394efce1
+Source: https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/zenkakugothicnew/ZenKakuGothicNew-Medium.ttf
+Source TTF SHA256: 651a3f7280b7f36262601ee76d8388a8dc4372dcc67aff025a608939a562b525
+Output: zen-kaku-gothic-new-500-subset.woff2 (85364 bytes)
+Output SHA256: 789e793416437d93af96b0588e8b384d0c7744b0fd401c7e423f054af76ab8d3
 
 Weight: 700
-Source: https://kinari.yohaku.dev/_astro/fonts/7f9f96089c4fafa6.woff2
-Source WOFF2 SHA256: 8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533
-Output: zen-kaku-gothic-new-700-subset.woff2 (82332 bytes)
-Output SHA256: f5a2785f23066fe3121b6cd05594d35d48c887df1bc0977b4a36a2359d874fe8
+Source: https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/zenkakugothicnew/ZenKakuGothicNew-Bold.ttf
+Source TTF SHA256: 0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235
+Output: zen-kaku-gothic-new-700-subset.woff2 (85600 bytes)
+Output SHA256: c245b1c86302d364c8e525ff779202508df90375712fafc47cd25a2ab82ea5f0
 
-The source theme declares its bold font as 600; the font itself has weight 700.
 This site uses the actual font weights: 400 (Regular), 500 (Medium), 700 (Bold).
 Latin text continues to use the complete upstream Syne variable font.
 Zen Kaku Gothic New is subset to text in src/, content/, and public/ source files,

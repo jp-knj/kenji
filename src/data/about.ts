@@ -6,6 +6,30 @@ import road from '../assets/profile/hangzhou-pinghai-road.webp';
 import koi from '../assets/profile/hangzhou-west-lake-koi.webp';
 import lake from '../assets/profile/hangzhou-west-lake.webp';
 
+export const aboutBiography = [
+  'Wu Kenjiです。プレイドのデザイン組織、Communication Design Teamに所属するデザインエンジニアです。サービスサイトやコーポレートサイトの制作、CMSの移行、デザインシステムの整備を担当しています。画面の見せ方と、それを実現するコードの両方に取り組んでいます。',
+  '以前はマニラで、オフショアの受託開発にプロジェクトマネージャーとして携わっていました。日本の顧客とフィリピンの開発チームの間に立ち、要件整理や開発調整、実装を担当。その後、SaaSの開発を経て現在の仕事に至ります。',
+  '個人では開発ツールもつくっています。TypeScriptに加えて、GoやRustも書きます。Astroのメンテナーとして開発に参加し、Astro Japan Communityを主催しています。',
+] as const;
+
+export const aboutCareer = [
+  {
+    company: 'プレイド',
+    role: 'デザインエンジニア',
+    description: 'デザイン組織のCommunication Design Teamに所属。サービスサイトやコーポレートサイトの制作、CMSの移行、デザインシステムの整備を担当しています。画面の見せ方と実装の両面から、ウェブサイトや共通のUIをつくっています。',
+  },
+  {
+    company: 'basic',
+    role: 'フロントエンド／フルスタックエンジニア',
+    description: 'SaaSの機能開発を担当。既存フロントエンドの改善や共通UIの整備にも取り組みました。',
+  },
+  {
+    company: 'YNS Philippines Inc.',
+    role: 'プロジェクトマネージャー／フロントエンドエンジニア',
+    description: 'マニラを拠点とするオフショアの受託開発に従事。日本の顧客との要件整理、フィリピンの開発チームとの調整、実装を担当しました。',
+  },
+] as const;
+
 interface AboutPhoto {
   id: string;
   image: ImageMetadata;
