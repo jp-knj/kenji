@@ -12,6 +12,9 @@ photographers, not photographs taken by the site author. The local files are
 resized WebP copies with metadata removed. `InkAbout.astro` applies the site's
 paper and ink palette through SVG filters; the original photographs are not
 displayed in natural color. The filters preserve the buildings and street scene.
+`AboutLakeScene.astro` combines the West Lake photograph with a vector dot pattern
+whose opacity follows the original luminance. The lake remains an SVG composite
+with an embedded raster source; only the water region receives gentle motion.
 
 All three source files are published under CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/

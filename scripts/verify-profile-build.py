@@ -196,9 +196,13 @@ assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
-assert len(photos) == 3
+assert len(photos) == 2
 assert all('杭州' in image['alt'] for image in photos)
-assert all(any(place in image['alt'] for image in photos) for place in ('雷峰塔', '平海路', '鯉'))
+assert all(any(place in image['alt'] for image in photos) for place in ('平海路', '鯉'))
+lake = re.search(r'<svg\b[^>]*data-lake-scene[\s\S]*?</svg>', html).group()
+assert 'role="img"' in lake and 'aria-labelledby="about-lake-title about-lake-description"' in lake
+assert '杭州・西湖と雷峰塔' in lake and '<image ' in lake and '<pattern ' in lake
+assert 'about-lake-water-mask' in lake and 'data-lake-motion' in html
 assert {'about-print-blue', 'about-print-ochre', 'about-print-red'} <= home.ids
 assert '中国・浙江省 杭州' in html
 assert all(image.get('loading') == 'lazy' for image in photos)

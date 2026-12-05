@@ -3,8 +3,12 @@ import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksWaterMotion } from './works-water-motion.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
+import { mountAboutLake } from './about-lake.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let aboutLake;
+try { aboutLake = mountAboutLake(document.querySelector('[data-about-lake]'), { motion: !reduced.matches }); }
+catch (error) { console.warn('The About lake is using its still print.', error); }
 let fluidSurfaces;
 try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Images are using their static surfaces.', error); }
@@ -24,6 +28,7 @@ for (const root of document.querySelectorAll('[data-ink-field]')) {
   catch (error) { console.warn('The ink print is using its photograph.', error); }
 }
 reduced.addEventListener('change', () => {
+  aboutLake?.setMotion(!reduced.matches);
   fluidSurfaces?.setMotion(!reduced.matches);
   pageLiquid?.setMotion(!reduced.matches);
   journalPreview?.setMotion(!reduced.matches);

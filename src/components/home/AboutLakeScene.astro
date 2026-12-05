@@ -1,0 +1,77 @@
+---
+import westLake from '../../assets/profile/hangzhou-west-lake.webp';
+---
+<svg class="lake-scene" data-lake-scene data-lake-playing="false"
+  viewBox={`0 0 ${westLake.width} ${westLake.height}`} preserveAspectRatio="xMidYMid slice"
+  role="img" aria-labelledby="about-lake-title about-lake-description">
+  <title id="about-lake-title">杭州・西湖と雷峰塔</title>
+  <desc id="about-lake-description">湖を渡る船、対岸の雷峰塔と山並み。写真の明暗を青い点描に重ねた風景。</desc>
+  <defs>
+    <pattern id="about-lake-dots" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <circle cx="7" cy="7" r="4.8" fill="#2f57d8" />
+    </pattern>
+    <filter id="about-lake-ink-density" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="1 .95 .75 .4 0" />
+        <feFuncG type="table" tableValues="1 .95 .75 .4 0" />
+        <feFuncB type="table" tableValues="1 .95 .75 .4 0" />
+      </feComponentTransfer>
+    </filter>
+    <mask id="about-lake-ink-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={westLake.width} height={westLake.height} mask-type="luminance">
+      <image href={westLake.src} width={westLake.width} height={westLake.height} filter="url(#about-lake-ink-density)" />
+    </mask>
+    <radialGradient id="about-lake-print-blend" cx="85%" cy="72%" r="85%">
+      <stop offset="0" stop-color="white" stop-opacity=".95" />
+      <stop offset=".46" stop-color="white" stop-opacity=".78" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </radialGradient>
+    <mask id="about-lake-print-mask">
+      <rect width={westLake.width} height={westLake.height} fill="url(#about-lake-print-blend)" />
+    </mask>
+    <linearGradient id="about-lake-water-blend" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".49" stop-color="white" stop-opacity="0" />
+      <stop offset=".59" stop-color="white" />
+    </linearGradient>
+    <mask id="about-lake-water-mask">
+      <rect width={westLake.width} height={westLake.height} fill="url(#about-lake-water-blend)" />
+    </mask>
+    <filter id="about-lake-water-ripple" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".007 .055" numOctaves="1" seed="11" result="ripples" />
+      <feDisplacementMap in="SourceGraphic" in2="ripples" scale="5" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <g id="about-lake-print">
+      <rect width={westLake.width} height={westLake.height} fill="#f6f3ea" />
+      <image href={westLake.src} width={westLake.width} height={westLake.height} filter="url(#about-print-blue)" />
+      <g mask="url(#about-lake-print-mask)">
+        <rect width={westLake.width} height={westLake.height} fill="#f6f3ea" opacity=".94" />
+        <rect width={westLake.width} height={westLake.height} fill="url(#about-lake-dots)" mask="url(#about-lake-ink-mask)" />
+      </g>
+    </g>
+  </defs>
+  <use href="#about-lake-print" />
+  <g class="lake-water" mask="url(#about-lake-water-mask)">
+    <g class="lake-water-motion">
+      <use href="#about-lake-print" filter="url(#about-lake-water-ripple)" />
+    </g>
+  </g>
+</svg>
+
+<style>
+.lake-scene { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:hidden; }
+.lake-water-motion {
+  transform-box:view-box;
+  transform-origin:50% 65%;
+  animation:lake-drift 14s ease-in-out infinite;
+  animation-play-state:paused;
+}
+.lake-scene[data-lake-playing='true'] .lake-water-motion { animation-play-state:running; }
+@keyframes lake-drift {
+  0%,100% { transform:translate(-4px,1px) skewX(-.15deg); }
+  50% { transform:translate(4px,-1px) skewX(.15deg); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lake-water { display:none; }
+  .lake-water-motion { animation:none; }
+}
+</style>

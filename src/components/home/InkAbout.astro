@@ -1,5 +1,5 @@
 ---
-import westLake from '../../assets/profile/hangzhou-west-lake.webp';
+import AboutLakeScene from './AboutLakeScene.astro';
 import pinghaiRoad from '../../assets/profile/hangzhou-pinghai-road.webp';
 import lakeKoi from '../../assets/profile/hangzhou-west-lake-koi.webp';
 import ribbon from '../../assets/profile/about-ribbon.svg?url';
@@ -77,11 +77,11 @@ const inkChannel = (colors: string[], channel: number) => colors
           </svg>
         </div>
       </div>
-      <figure class="about-paper-panel">
+      <figure class="about-paper-panel" data-about-lake>
         <div class="about-material about-paper-photo" data-about-material="paper">
-          <img src={westLake.src} alt="杭州・西湖の水面に船が行き交い、対岸に雷峰塔と山並みが続く。" width={westLake.width} height={westLake.height} loading="lazy" decoding="async" />
+          <AboutLakeScene />
         </div>
-        <figcaption><span>西湖と雷峰塔</span><span>湖を渡る船</span></figcaption>
+        <figcaption><span>西湖と雷峰塔</span><span>湖を渡る船</span><button class="lake-motion-control" type="button" data-lake-motion aria-pressed="false" aria-label="水面の動きを止める" hidden>動きを止める</button></figcaption>
       </figure>
       <div class="about-copy about-copy--practice">
         <p>Kenjiです。デザインとコードを行き来しながら、ウェブをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
@@ -194,6 +194,11 @@ const inkChannel = (colors: string[], channel: number) => colors
   font:500 .8125rem/1.6 var(--sans);
   letter-spacing:.04em;
 }
+.lake-motion-control {
+  min-height:28px; padding:2px 6px; border:0; border-bottom:1px solid currentColor;
+  background:transparent; color:var(--about-navy); font:inherit; cursor:pointer;
+}
+.lake-motion-control:focus-visible { outline:2px solid var(--blue); outline-offset:4px; }
 /* A wide opening, a portrait street scene and a small closing detail. */
 .about-ink-panel { grid-column:1/3; grid-row:1; }
 .about-material-stack { display:contents; }
@@ -220,7 +225,6 @@ const inkChannel = (colors: string[], channel: number) => colors
 .ink-accent { fill:var(--about-navy); }
 .paper-fiber { fill:none; stroke:var(--about-ochre); stroke-width:.7; opacity:.24; }
 .about-paper-photo { aspect-ratio:16/9; }
-.about-paper-photo img { object-position:46% 65%; filter:grayscale(1) url('#about-print-blue'); }
 .about-screen-photo { aspect-ratio:4/5; }
 .about-screen-photo img { object-position:58% 50%; filter:grayscale(1) url('#about-print-ochre'); }
 .about-koi-photo { aspect-ratio:1; }
