@@ -21,20 +21,20 @@ License source: https://github.com/google/fonts/blob/main/ofl/zenkakugothicnew/O
 Weight: 400
 Source: https://kinari.yohaku.dev/_astro/fonts/73d0adfaad0773f8.woff2
 Source WOFF2 SHA256: 808ac401470e9d1a6a4282f0a600b9dfbb1e99ad5b211d02bea879dc97caf8f5
-Output: zen-kaku-gothic-new-400-subset.woff2 (82200 bytes)
-Output SHA256: 1f4fc166fe9d1be24de419c6e04e91b18cf35ce6acc7c839d1595cfc5cea77e5
+Output: zen-kaku-gothic-new-400-subset.woff2 (81916 bytes)
+Output SHA256: b78ae8983f0d49481589ccf231acba3c6f320bf9fdf694e9d53920b80df7b8be
 
 Weight: 500
 Source: https://kinari.yohaku.dev/_astro/fonts/a43c510199c9c490.woff2
 Source WOFF2 SHA256: 325556beb0e6d5a150d04b08829407825ab8063e1a0e391f9742a1238858f894
-Output: zen-kaku-gothic-new-500-subset.woff2 (82712 bytes)
-Output SHA256: e5da7d59efea034af100c8b840f3bb70e7ada914b12c1a4e5d58bbc08217a113
+Output: zen-kaku-gothic-new-500-subset.woff2 (82236 bytes)
+Output SHA256: e3745385e5f8a57f61dc88e94fea40ce5995debba20a92f852156a09394efce1
 
 Weight: 700
 Source: https://kinari.yohaku.dev/_astro/fonts/7f9f96089c4fafa6.woff2
 Source WOFF2 SHA256: 8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533
-Output: zen-kaku-gothic-new-700-subset.woff2 (82768 bytes)
-Output SHA256: a1af8073fe08d68e9076b33f0934b189730c4ed54e62db97a230fa8a8f4a4e11
+Output: zen-kaku-gothic-new-700-subset.woff2 (82332 bytes)
+Output SHA256: f5a2785f23066fe3121b6cd05594d35d48c887df1bc0977b4a36a2359d874fe8
 
 The source theme declares its bold font as 600; the font itself has weight 700.
 This site uses the actual font weights: 400 (Regular), 500 (Medium), 700 (Bold).

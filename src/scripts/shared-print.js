@@ -119,10 +119,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
       else if (!item.artwork) item.artwork = await loadArtwork(item.source);
       if (destroyed || version !== item.version) return;
-      // Coarser source sampling removes portrait detail before it becomes pigment.
-      const softness = Math.max(0, Number(item.element.dataset.printSoftness) || 0);
-      const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width,
-        softness ? 1 / softness : Infinity);
+      const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width);
       let raster;
       if (item.mode === 'text' || item.mode === 'halo')
         raster = createFluidTextTexture(item.mode === 'halo' ? item.element : item.source, rect, scale);
@@ -134,7 +131,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         if (!ctx) throw new Error('Print source raster unavailable');
         ctx.scale(scale, scale);
         const image = item.artwork;
-        if (item.mode === 'photo' && item.element.dataset.printCrop !== 'element') {
+        if (item.mode === 'photo') {
           const factor = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
           const w = image.naturalWidth * factor,
             h = image.naturalHeight * factor;

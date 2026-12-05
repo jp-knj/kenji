@@ -30,7 +30,7 @@ async function fixture({gpu=true,compile=true,count=7}={}) {
   const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:()=>elements,
     body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
       const c=Object.assign(new EventTarget(),{style:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
-        if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(x,y){c.rasterScale=[x,y];},clearRect(){},drawImage(source,...args){c.drawArgs=[source,...args];c.lastCopy={source,width:source.width,height:source.height,frame:draws.length};}};
+        if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,width:source.width,height:source.height,frame:draws.length};}};
       }});canvases.push(c);return c;
     }});
   const window=Object.assign(new EventTarget(),{scrollY:0});
@@ -96,23 +96,6 @@ test('resizing keeps the previous full print until its replacement has been draw
   assert.equal(surface.width,560);assert.equal(surface.height,160);
   assert.notEqual(surface.lastCopy,snapshot);
   assert.equal(f.attached.length,1);assert.equal(f.contexts(),1);
-  f.instance.destroy();
-});
-
-test('soft portrait prints sample a coarse source while preserving the CSS crop',async()=>{
-  const f=await fixture({count:1});
-  Object.assign(f.elements[0].dataset,{printSoftness:'6',printCrop:'element',printSpacing:'4.5'});
-  const source=f.elements[0].querySelector('[data-print-source]');
-  source.getBoundingClientRect=()=>({left:-120,top:-210,width:420,height:315});
-  await f.ready();
-  const raster=f.canvases[1],surface=f.attached[0];
-  assert.equal(raster.width,47);assert.equal(raster.height,14);
-  assert.deepEqual(raster.rasterScale,[1/6,1/6]);
-  assert.deepEqual(raster.drawArgs,[source,-140,-230,420,315],
-    'The portrait keeps the same bottom-right crop as the native image');
-  assert.equal(surface.width,280);assert.equal(surface.height,80,
-    'Only the source loses fine detail; the complete output still survives scrolling');
-  assert.equal(f.elements[0].dataset.printReady,'true');
   f.instance.destroy();
 });
 

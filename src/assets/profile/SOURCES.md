@@ -9,11 +9,9 @@ landscape and workspace images, not documentary photographs of the author.
 
 Retrieved on 2026-12-05. These are documentary views of Hangzhou by the credited
 photographers, not photographs taken by the site author. The local files are
-resized WebP copies with metadata removed. `InkAbout.astro` applies the site's
-paper and ink palette through SVG filters; the original photographs are not
-displayed in natural color. The filters preserve the buildings and street scene.
-The photos now share a WebGL2 point renderer with the Hero, with blue, ochre,
-and red inks. Original source photographs also remain as semantic HTML images.
+resized WebP copies with metadata removed. `InkAbout.astro` displays these
+photographs as semantic HTML images with CSS grayscale and the reference's
+panel crops. Photograph files are preserved without additional point rendering.
 
 All three source files are published under CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/
@@ -38,11 +36,13 @@ The three files below preserve the supplied WebP bytes. They are the images
 selected by the user in the reference, not the earlier stock event photographs.
 
 - `kenji-cat-mural.webp` — 1448 × 1086. Used twice for the joined wall/portrait
-  composition. Ochre point rendering on the wall; the portrait uses coarser,
-  softened points without a sharp photograph underneath.
-- `kenji-station.webp` — 1448 × 1086. Blue point rendering on the station;
-  a solid blue square covers the person with the backpack at bottom right.
-- `jsnation-audience.webp` — 2048 × 1152. Red point rendering with three panels.
+  composition. Both the wall and portrait use CSS grayscale.
+- `kenji-station.webp` — 1448 × 1086. The station and bottom-right portrait
+  retain the reference crop and use CSS grayscale.
+- `jsnation-audience.webp` — 2048 × 1152. Grayscale photograph with three panels.
+
+The original six image files were retrieved again from the reference Site and
+verified byte-for-byte. No blue cover, blur, or photographic stippling is applied.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.
 No additional license is inferred for these reference-supplied photographs.

@@ -127,10 +127,9 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert html.count('data-shared-print="photo"') == 7
-assert 'data-photo-clean' not in html and 'about-station-person' not in html
-assert html.count('class="about-station-cover"') == 1
-assert html.count('data-print-softness="6"') == 1
+assert 'data-shared-print="photo"' not in html
+assert 'data-print-softness' not in html and 'about-station-cover' not in html
+assert html.count('class="about-station-person"') == 1
 assert html.count('class="about-photo-card ') == 7
 assert all(f'about-column-{column}' in html for column in ('china', 'station', 'conference', 'street', 'koi', 'essay', 'lake'))
 assert 'data-print-reset' not in html
@@ -204,7 +203,6 @@ assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
 assert len(photos) == 7
 assert all(any(place in image['alt'] for image in photos) for place in ('杭州', '壁画', 'Kenji', '駅', 'JSNation'))
-assert {'about-print-blue', 'about-print-ochre', 'about-print-red'} <= home.ids
 assert all(place in html for place in ('杭州', 'マニラ', '東京'))
 assert 'data-lake-motion' not in html
 assert 'motion-panel' in home.ids
