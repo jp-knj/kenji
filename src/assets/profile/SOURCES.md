@@ -38,9 +38,10 @@ The three files below preserve the supplied WebP bytes. They are the images
 selected by the user in the reference, not the earlier stock event photographs.
 
 - `kenji-cat-mural.webp` — 1448 × 1086. Used twice for the joined wall/portrait
-  composition. Ochre point rendering on the wall; the portrait keeps its color.
+  composition. Ochre point rendering on the wall; the portrait uses coarser,
+  softened points without a sharp photograph underneath.
 - `kenji-station.webp` — 1448 × 1086. Blue point rendering on the station;
-  the bottom-right portrait crop keeps its original color.
+  a solid blue square covers the person with the backpack at bottom right.
 - `jsnation-audience.webp` — 2048 × 1152. Red point rendering with three panels.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.

@@ -15,20 +15,20 @@ interface AboutPhoto {
   alt: string;
   ratio: string;
   y: number;
-  clean?: boolean;
-  preservePerson?: boolean;
+  softPrint?: boolean;
+  coverPerson?: boolean;
 }
 
 export const aboutPhotos: readonly AboutPhoto[] = [
   { id: 'mural', image: mural, palette: 'ochre', ratio: '4/3', y: 0,
     caption: '中国で見つけた壁画', note: '猫と、本と、街の文字',
     alt: '中国の街角で見つけた猫と本の壁画。縦長の部分と右上の部分をつないだ切り抜き。' },
-  { id: 'portrait', image: mural, palette: 'ochre', ratio: '4/3', y: 1, clean: true,
+  { id: 'portrait', image: mural, palette: 'ochre', ratio: '4/3', y: 1, softPrint: true,
     caption: '中国の街角で', note: '本の壁画と、街歩きのひと休み',
-    alt: '中国の街角で、本の壁画を背景に黒いコート姿で座るKenji。' },
-  { id: 'station', image: station, palette: 'blue', ratio: '4/3', y: .5, preservePerson: true,
+    alt: '中国の街角で、本の壁画を背景に座るKenjiを、粗い点描で表した写真。' },
+  { id: 'station', image: station, palette: 'blue', ratio: '4/3', y: .5, coverPerson: true,
     caption: '旅先の駅で', note: 'ガラスと鉄骨がつくる、大きな屋根',
-    alt: 'ガラスと鉄骨の大きな駅で、赤いリュックを背負って立つKenji。' },
+    alt: 'ガラスと鉄骨の大きな駅。人物の部分を青い四角で覆った写真。' },
   { id: 'conference', image: conference, palette: 'red', ratio: '16/9', y: .5,
     caption: 'JSNationの会場', note: '同じ技術に関心がある人たちと',
     alt: 'JSNationの会場。大きなスクリーンとステージを客席から見渡す。' },

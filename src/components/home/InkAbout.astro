@@ -40,18 +40,17 @@ const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offs
             {group.photos.length > 0 && <div class:list={['about-photo-group', { 'about-china-layout': group.id === 'china' }]}>
               {group.photos.map(photo => (
                 <figure class={`about-photo-card about-photo-${photo.id}`}>
-                  <div class:list={['about-photo-surface', { 'about-station-layout': photo.preservePerson }]}>
+                  <div class:list={['about-photo-surface', { 'about-station-layout': photo.coverPerson }]}>
                     <div class={`about-material ink-${photo.palette} about-material-${photo.id}`}
                       style={`--frame-ratio:${photo.ratio};--focal-y:${photo.y * 100}%`}
-                      data-shared-print={photo.clean ? undefined : 'photo'} data-print-spacing={photo.clean ? undefined : '1.8'}
-                      data-photo-clean={photo.clean || undefined}>
+                      data-shared-print="photo" data-print-spacing={photo.softPrint ? '4.5' : '1.8'}
+                      data-print-softness={photo.softPrint ? '6' : undefined}
+                      data-print-crop={photo.softPrint ? 'element' : undefined}>
                       <img data-print-source data-object-x=".5" data-object-y={photo.y}
                         src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
-                        loading="lazy" decoding="async" style={photo.clean ? undefined : `filter:url(#about-print-${photo.palette})`} />
+                        loading="lazy" decoding="async" style={`--photo-ink-filter:url(#about-print-${photo.palette})`} />
                     </div>
-                    {photo.preservePerson && <div class="about-station-person" aria-hidden="true">
-                      <img src={photo.image.src} alt="" width={photo.image.width} height={photo.image.height} loading="lazy" decoding="async" />
-                    </div>}
+                    {photo.coverPerson && <div class="about-station-cover" aria-hidden="true"></div>}
                   </div>
                   <figcaption><span>{photo.caption}<span class="about-photo-note">{photo.note}</span></span></figcaption>
                 </figure>
@@ -222,6 +221,7 @@ const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offs
   position:relative;
   overflow:hidden}
 .about-material>img[data-print-source] {
+  filter:var(--photo-ink-filter);
   object-fit:cover;
   object-position:50% var(--focal-y);
   opacity:1;
@@ -243,10 +243,6 @@ const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offs
   position:absolute;
   inset:0}
 .about-material[data-print-ready=true]:before {
-  display:none}
-.about-material[data-photo-clean]>img[data-print-source] {
-  filter:none}
-.about-material[data-photo-clean]:after {
   display:none}
 .about-china-layout {
   column-gap:var(--photo-gap);
@@ -273,7 +269,12 @@ const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offs
   object-fit:fill;
   max-width:none;
   height:auto;
-  inset:auto 0 0 auto}
+  inset:auto 0 0 auto;
+  filter:var(--photo-ink-filter) blur(4px) contrast(.8)}
+.about-material-portrait[data-print-ready=true]>img[data-print-source] {
+  opacity:0}
+.about-material-portrait[data-print-ready=true]> :global(.shared-print-layer) {
+  opacity:1}
 .about-china-layout figcaption {
   grid-row:2}
 .about-china-layout .about-photo-mural figcaption {
@@ -282,25 +283,19 @@ const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offs
   grid-column:2}
 .about-station-layout>.about-material {
   mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
-  mask-size:calc(52% - var(--photo-gap) / 2) 100%,calc(48% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
+  /* The 4:3 photograph leaves a square at bottom right, with the same gutter. */
+  mask-size:calc(52% - var(--photo-gap) / 2) 100%,calc(48% - var(--photo-gap) / 2) calc(36% - var(--photo-gap) / 2);
   mask-position:0 0,100% 0;
   mask-repeat:no-repeat}
-.about-station-person {
+.about-station-cover {
   width:calc(48% - var(--photo-gap) / 2);
-  height:calc(50% - var(--photo-gap) / 2);
+  aspect-ratio:1;
+  background:var(--about-blue);
+  z-index:2;
   position:absolute;
   bottom:0;
   right:0;
-  overflow:hidden}
-.about-station-person>img {
-  width:calc((100% + var(--photo-gap) / 2) / .48);
-  opacity:1;
-  filter:none;
-  max-width:none;
-  height:auto;
-  display:block;
-  position:absolute;
-  inset:auto 0 0 auto}
+  pointer-events:none}
 .about-photo-card figcaption {
   color:var(--about-navy);
   font:500 .875rem/1.5 var(--sans);
