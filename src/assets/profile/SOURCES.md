@@ -29,7 +29,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 ## Shared-print About reference
 
-Retrieved on 2026-12-05 from the user's reference Site:
+Retrieved on 2026-12-06 from version 33 of the user's reference Site:
 https://yohaku-shared-print-knj.fueledcove1.chatgpt.site/
 
 The three files below preserve the supplied WebP bytes. They are the images
@@ -42,7 +42,10 @@ selected by the user in the reference, not the earlier stock event photographs.
 - `jsnation-audience.webp` — 2048 × 1152. Grayscale photograph with three panels.
 
 The original six image files were retrieved again from the reference Site and
-verified byte-for-byte. No blue cover, blur, or photographic stippling is applied.
+verified byte-for-byte, including the updated wall/portrait photograph. No blue
+cover, blur, or photographic stippling is applied. On pointer and scroll input,
+the shared WebGL2 cloth renderer gently deforms the grayscale photos, preserving
+their panel crops. The motion setting and reduced-motion preference disable it.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.
 No additional license is inferred for these reference-supplied photographs.

@@ -162,6 +162,30 @@ test('cloth preserves an off-center photograph crop during motion and resizing',
   assert.deepEqual(f.calls.uniforms.get('u_cropOrigin'), [0, .375]);
 });
 
+test('collage panels preserve their grayscale and CSS crop through motion and resizing', t => {
+  const f = fixture(t);
+  Object.assign(f.root.dataset, {fluidCrop:'element', fluidStipple:'0'});
+  f.style.filter = 'grayscale(1)';
+  f.root.clientWidth = 400; f.root.clientHeight = 300;
+  let imageBounds = {left:-800, top:-500, width:1200, height:800};
+  f.image.getBoundingClientRect = () => imageBounds;
+  assert.equal(f.surface.render(f.pose), true);
+  assert.equal(f.canvas.style.filter, 'grayscale(1)');
+  assert.equal(f.calls.uniforms.get('u_stipple'), 0);
+  assert.deepEqual(f.calls.uniforms.get('u_crop'), [1 / 3, .375]);
+  assert.deepEqual(f.calls.uniforms.get('u_cropOrigin'), [2 / 3, .625]);
+  f.root.clientWidth = 200; f.root.clientHeight = 150;
+  imageBounds = {left:-400, top:-250, width:600, height:400};
+  f.surface.render(f.pose);
+  assert.deepEqual(f.calls.uniforms.get('u_crop'), [1 / 3, .375]);
+  assert.deepEqual(f.calls.uniforms.get('u_cropOrigin'), [2 / 3, .625]);
+  // A changed panel alignment also updates the crop without a texture upload.
+  imageBounds.left = -300;
+  f.surface.render(f.pose);
+  assert.deepEqual(f.calls.uniforms.get('u_cropOrigin'), [.5, .625]);
+  assert.equal(f.calls.uploads.length, 1);
+});
+
 test('context loss immediately restores the original image and can recreate GPU resources', t => {
   const f = fixture(t); f.surface.render(f.pose);
   assert.equal(f.lose().defaultPrevented, true);

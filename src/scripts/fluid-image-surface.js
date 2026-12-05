@@ -153,7 +153,7 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       uniforms = Object.fromEntries(['image', 'size', 'pointer', 'time', 'energy', 'bend', 'crop', 'cropOrigin', 'stipple'].map(name => [name, gl.getUniformLocation(program, 'u_' + name)]));
       gl.uniform1i(uniforms.image, 0);
-      gl.uniform1f(uniforms.stipple, isText ? 0 : 1);
+      gl.uniform1f(uniforms.stipple, isText || element.dataset.fluidStipple === '0' ? 0 : 1);
       const style = getComputedStyle(source);
       canvas.style.filter = style.filter; canvas.style.mixBlendMode = style.mixBlendMode; canvas.style.opacity = style.opacity;
       return true;
@@ -197,11 +197,21 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       }
       const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
       const cover = Math.max(width / iw, height / ih);
-      const cropX = width / (iw * cover), cropY = height / (ih * cover);
+      let cropX = width / (iw * cover), cropY = height / (ih * cover);
       const position = (getComputedStyle(source).objectPosition || '50% 50%').split(/\s+/);
       const fraction = value => value?.endsWith('%') ? Math.max(0, Math.min(1, parseFloat(value) / 100)) : .5;
+      let originX = (1 - cropX) * fraction(position[0]), originY = (1 - cropY) * fraction(position[1]);
+      // Cropped collage panels can show part of an oversized, absolutely positioned image.
+      if (element.dataset.fluidCrop === 'element') {
+        const bounds = element.getBoundingClientRect(), imageBounds = source.getBoundingClientRect();
+        if (imageBounds.width > 0 && imageBounds.height > 0) {
+          cropX = bounds.width / imageBounds.width; cropY = bounds.height / imageBounds.height;
+          originX = (bounds.left - imageBounds.left) / imageBounds.width;
+          originY = (bounds.top - imageBounds.top) / imageBounds.height;
+        }
+      }
       gl.uniform2f(uniforms.crop, cropX, cropY);
-      gl.uniform2f(uniforms.cropOrigin, (1 - cropX) * fraction(position[0]), (1 - cropY) * fraction(position[1]));
+      gl.uniform2f(uniforms.cropOrigin, originX, originY);
       gl.uniform2f(uniforms.size, width, height);
       gl.uniform2f(uniforms.pointer, x + .5, y + .5);
       gl.uniform1f(uniforms.time, time); gl.uniform1f(uniforms.bend, bend); gl.uniform1f(uniforms.energy, energy);

@@ -131,6 +131,9 @@ assert 'data-shared-print="photo"' not in html
 assert 'data-print-softness' not in html and 'about-station-cover' not in html
 assert html.count('class="about-station-person"') == 1
 assert html.count('class="about-photo-card ') == 7
+assert html.count('data-fluid-strength=".22"') == 8
+assert html.count('data-fluid-crop="element"') == 2
+assert html.count('data-fluid-stipple="0"') == 8
 assert all(f'about-column-{column}' in html for column in ('china', 'station', 'conference', 'street', 'koi', 'essay', 'lake'))
 assert 'data-print-reset' not in html
 assert 'data-about-pause' not in html
