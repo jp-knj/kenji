@@ -1,5 +1,5 @@
 ---
-title: Astro & Rust
+title: AstroとRustで考えるフロントエンドツールチェーンの今
 date: 2026-10-24
 category: 登壇
 description: AstroとRustで考えるフロントエンドツールチェーンの今。Vue Fes Japan 2026での発表。

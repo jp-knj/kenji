@@ -1,6 +1,7 @@
 ---
 import WorkArtwork from './WorkArtwork.astro';
 import FluidSurface from '../FluidSurface.astro';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
@@ -19,7 +20,7 @@ const cards = await resolveHomeItems(thingsMade);
           <li class:list={['work-item', `work-item--${variant}`]} data-floating-card data-card-id={card.id}>
             <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
               <FluidSurface id={`work-meta-${card.id}`} text strength={.65}><span class="work-meta">
-                <span>{card.source}</span>
+                <span>{card.source}{card.external && <ExternalLinkIcon />}</span>
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
               </span></FluidSurface>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
@@ -30,7 +31,7 @@ const cards = await resolveHomeItems(thingsMade);
               </h3>
               <div class="work-visual" aria-hidden="true">
                 <FluidSurface id={`work-${card.id}`} fill strength={.65}><WorkArtwork variant={variant} /></FluidSurface>
-                <span class="work-open">{card.external ? 'GitHubを見る' : '詳しく見る'} <span aria-hidden="true">↗</span></span>
+                <span class="work-open">{card.external ? 'GitHubを見る' : '詳しく見る'}</span>
               </div>
               {card.description && <div class="work-caption">
                 <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>

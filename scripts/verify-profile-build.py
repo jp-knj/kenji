@@ -163,8 +163,12 @@ assert all(preview_link.get(name) == journal_links[0].get(name) for name in ('hr
 assert preview_link['aria-label'] == journal_links[0]['data-ink-title'] + '（新しいタブで開く）'
 preview_rail = re.search(r'<div\b[^>]*class="journal-preview-rail"[^>]*>', html).group()
 assert 'aria-hidden' not in preview_rail, 'The preview link must be available to assistive technology'
-assert not any('data-journal-preview-link' in anchor for anchor in archive.anchors)
 archive_links = [anchor for anchor in archive.anchors if 'data-journal-entry' in anchor]
+archive_previews = [anchor for anchor in archive.anchors if 'data-journal-preview-link' in anchor]
+assert len(archive_previews) == 1, 'The archive shares the native showcase preview link'
+assert archive_previews[0]['href'] == archive_links[0]['href']
+assert archive_previews[0]['aria-label'] == archive_links[0]['data-ink-title']
+assert archive_previews[0].get('target') is None
 home_journal_images = {anchor['href']: anchor['data-ink-image'] for anchor in journal_links}
 for anchor in archive_links:
     assert anchor.get('data-ink-image'), 'Every archived article needs a preview image'
@@ -174,7 +178,12 @@ for anchor in archive_links:
 archive_html = archive.path.read_text()
 assert archive_html.count('data-journal-preview-image') == 1
 assert archive_html.count('data-journal-ink-transition') == 1
+assert 'data-journal-variant="showcase"' in archive_html
+assert re.search(r'<h1\b[^>]*id="journal-heading"', archive_html)
+assert archive_html.count('data-shared-print="photo"') == 1
+assert archive_html.count('data-shared-print="paper"') == 1
 assert archive.class_scopes['journal-title'] == home.class_scopes['journal-title']
+assert archive.class_scopes['journal-heading'] == home.class_scopes['journal-heading']
 assert all(image.get('alt') is not None and image.get('width') and image.get('height')
            for image in archive.images)
 assert all('aria-expanded' not in anchor for anchor in journal_links)
@@ -195,7 +204,8 @@ for page in content_pages.values():
     footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
     assert '© 2026 Wu Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
     if page is not home:
-        assert 'compact' in page.class_scopes and 'closing-heading' not in page.ids
+        assert 'closing-heading' not in page.ids
+        assert ('compact' in page.class_scopes) == (page is not archive)
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1

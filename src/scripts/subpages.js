@@ -2,10 +2,14 @@ import { mountReadingProgress } from './reading-progress.js';
 import { createEventScope } from './event-scope.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
+import { mountSharedPrint } from './shared-print.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const events = createEventScope();
 events.on(window, 'pagehide', event => { if (!event.persisted) events.dispose(); });
+let sharedPrint;
+try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
+catch (error) { console.warn('Print unavailable.', error); }
 let fluidSurfaces;
 try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Images are using their static surfaces.', error); }
@@ -17,6 +21,7 @@ try {
 } catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
 const syncMotion = () => {
   const motion = !reduced.matches;
+  sharedPrint?.setMotion(motion);
   journalPreview?.setMotion(motion);
   fluidSurfaces?.setMotion(motion);
 };

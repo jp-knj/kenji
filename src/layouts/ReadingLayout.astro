@@ -8,8 +8,9 @@ interface Props {
   description: string;
   active: 'journal';
   pageClass: string;
+  compactFooter?: boolean;
 }
-const { title, description, active, pageClass } = Astro.props;
+const { title, description, active, pageClass, compactFooter = true } = Astro.props;
 ---
 <BaseLayout
   title={`${title} — ${siteIdentity.name}`}
@@ -20,7 +21,7 @@ const { title, description, active, pageClass } = Astro.props;
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
   <Header active={active} />
   <div class="reading-frame"><slot /></div>
-  <Footer compact />
+  <Footer compact={compactFooter} />
   <script>
     import '../scripts/subpages.js';
   </script>
@@ -33,7 +34,7 @@ const { title, description, active, pageClass } = Astro.props;
   padding:var(--header-height) var(--section-inset) 0;
 }
 .article-progress {
-  position:fixed; z-index:80; inset:0 0 auto; height:2px;
+  position:fixed; z-index:80; inset:0 0 auto; height:3px;
   background:var(--footer-paper); transform:scaleX(0); transform-origin:left; pointer-events:none;
 }
 </style>

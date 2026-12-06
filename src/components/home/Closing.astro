@@ -2,6 +2,7 @@
 import { profiles } from '../../data/profiles';
 import { siteIdentity } from '../../data/site';
 import PrintTexture from '../PrintTexture.astro';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 ---
 <section class="closing" id="contact" aria-labelledby="closing-heading">
   <PrintTexture triggers="#contact" />
@@ -10,7 +11,7 @@ import PrintTexture from '../PrintTexture.astro';
     <div class="closing-note">
       <nav class="closing-profiles" aria-label={`${siteIdentity.author}のプロフィール`}>
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
-          <span>{profile.name}</span><span aria-hidden="true">↗</span>
+          <span>{profile.name}</span><ExternalLinkIcon />
         </a>)}
       </nav>
     </div>

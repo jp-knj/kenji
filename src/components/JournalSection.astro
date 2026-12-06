@@ -1,0 +1,86 @@
+---
+import type { HomeCard } from '../lib/home';
+import JournalList from './JournalList.astro';
+interface Props {
+  cards: HomeCard[];
+  heading: string;
+  headingTag?: 'h1' | 'h2';
+  page?: boolean;
+  linkHref?: string;
+  linkLabel?: string;
+}
+const { cards, heading, headingTag = 'h2', page = false, linkHref, linkLabel } = Astro.props;
+const Heading = headingTag;
+---
+<section class:list={['journal-section', { 'journal-page-section': page }]} id="journal" aria-labelledby="journal-heading" data-journal-section>
+  <div class="journal-layout">
+    <div class="journal-intro" data-journal-sticky-heading>
+      <Heading class="journal-heading" id="journal-heading">{heading}<span class="journal-title-period">.</span></Heading>
+      {linkHref && linkLabel && <a href={linkHref} class="inline-link">
+        <span class="journal-link-label">{linkLabel}</span>
+      </a>}
+      {Astro.slots.has('intro') && <div class="journal-summary"><slot name="intro" /></div>}
+    </div>
+    <JournalList cards={cards} headingTag={headingTag === 'h1' ? 'h2' : 'h3'} labelledBy="journal-heading" variant="showcase" />
+  </div>
+</section>
+
+<style>
+.journal-section {
+  --journal-content-inset:var(--section-inset);
+  --journal-sticky-height:calc(clamp(3.5rem,7vw,7.5rem) * 1.08 + 32px);
+  position:relative; isolation:isolate;
+  background:var(--paper); box-shadow:0 0 0 100vmax var(--paper);
+  clip-path:inset(-24px -100vmax 0); color:var(--ink);
+  margin-top:24px; padding-block:var(--section-space); border:0; overflow:visible;
+}
+.journal-page-section {
+  margin:0 calc(-1 * var(--section-inset));
+  padding-block:clamp(64px,7vw,112px) clamp(40px,5vw,80px);
+}
+.journal-layout { padding-inline:0; }
+.journal-summary { max-width:400px; font-size:1rem; line-height:1.9; }
+.journal-intro {
+  position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-items:end; column-gap:24px; margin-bottom:clamp(96px,10vw,160px);
+  padding-inline:var(--journal-content-inset);
+}
+.journal-heading {
+  grid-column:1; width:fit-content;
+  font:650 clamp(3.5rem,7vw,7.5rem)/1.08 var(--display);
+  letter-spacing:-.035em; color:var(--blue); margin:0;
+}
+.journal-title-period { color:var(--footer-paper); }
+.inline-link {
+  --link-brown:#301b12;
+  position:relative; display:inline-flex; align-items:center;
+  grid-column:2; align-self:end; justify-self:end; width:max-content; min-height:56px; margin:0; padding:0;
+  background:transparent; color:var(--link-brown); border:0;
+  font:600 1.375rem/1.4 var(--sans); letter-spacing:-.015em; white-space:nowrap; text-decoration:none;
+}
+.journal-link-label { position:relative; display:inline-flex; align-items:center; gap:8px; min-height:44px; }
+.journal-link-label::after {
+  content:''; position:absolute; inset:auto 0 3px; height:3px;
+  background:var(--footer-paper); transform:scaleX(.28); transform-origin:left;
+  transition:transform 180ms ease,background-color 180ms;
+}
+.inline-link:is(:hover,:focus-visible) .journal-link-label::after { transform:scaleX(1); background:var(--link-brown); }
+.inline-link:focus-visible { outline:2px solid var(--link-brown); outline-offset:4px; }
+@media(min-width:1024px) {
+  .journal-intro {
+    position:sticky; top:var(--header-height); z-index:5;
+    padding-block:16px; background:var(--paper);
+  }
+}
+@media(max-width:740px) {
+  .journal-section { margin-top:18px; }
+  .journal-page-section { margin-top:0; padding-top:48px; }
+  .journal-summary { margin-top:24px; }
+  .journal-heading { font-size:clamp(2.5rem,10vw,3.5rem); }
+  .journal-intro { display:block; margin-bottom:72px; }
+  .inline-link { min-height:44px; margin-top:24px; font-size:1.125rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .journal-link-label::after { transition:none; }
+}
+</style>

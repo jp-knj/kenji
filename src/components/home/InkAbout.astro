@@ -1,6 +1,7 @@
 ---
 import { aboutGallery } from '../../data/about';
 import { siteIdentity } from '../../data/site';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 ---
 <section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
@@ -13,8 +14,8 @@ import { siteIdentity } from '../../data/site';
         <div class="about-intro text-grain-root" data-shared-print="halo">
           <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
           <ul class="about-bio">
-            <li><a href="https://plaid.co.jp/">PLAID, Inc.</a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
-            <li><a href="https://astro.build/">Astro</a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/">Astro Japan Community</a>を主催しています。</li>
+            <li><a href="https://plaid.co.jp/" target="_blank" rel="noopener noreferrer" aria-label="PLAID, Inc.（新しいタブで開く）">PLAID, Inc.<ExternalLinkIcon /></a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
+            <li><a href="https://astro.build/" target="_blank" rel="noopener noreferrer" aria-label="Astro（新しいタブで開く）">Astro<ExternalLinkIcon /></a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer" aria-label="Astro Japan Community（新しいタブで開く）">Astro Japan Community<ExternalLinkIcon /></a>を主催しています。</li>
           </ul>
         </div>
         <div class="about-gallery-divider" aria-hidden="true"><span></span></div>
@@ -45,7 +46,7 @@ import { siteIdentity } from '../../data/site';
                         <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
                       </div>}
                     </div>
-                    <figcaption><ul><li>{photo.href ? <a href={photo.href}>{photo.caption}</a> : photo.caption}{photo.note && <>：{photo.note}</>}</li></ul></figcaption>
+                    <figcaption><ul><li>{photo.href ? <a href={photo.href} target="_blank" rel="noopener noreferrer" aria-label={`${photo.caption}（新しいタブで開く）`}>{photo.caption}<ExternalLinkIcon /></a> : photo.caption}{photo.note && <>：{photo.note}</>}</li></ul></figcaption>
                   </figure>
                 ))}
               </div>

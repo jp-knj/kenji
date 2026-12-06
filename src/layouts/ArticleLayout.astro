@@ -2,17 +2,18 @@
 import { render } from 'astro:content';
 import ReadingLayout from './ReadingLayout.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
-import { dateLabel, entryPath, readMinutes, type JournalEntry } from '../lib/content';
-import { siteIdentity } from '../data/site';
+import ExternalLinkIcon from '../components/ExternalLinkIcon.astro';
+import { dateLabel, entryPath, type JournalEntry } from '../lib/content';
 interface Props { entry: JournalEntry; }
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const { title, description, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
+const relatedExternal = /^https?:\/\//.test(related ?? '');
 ---
 <ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'}>
   <main class="reading-shell" id="main">
     <div class="article-topline">
-      <a class="back-link" href="/journal/"><span aria-hidden="true">←</span>すべての記事</a>
+      <a class="back-link" href="/journal/">すべての記事</a>
       <span>JOURNAL</span>
     </div>
     <article>
@@ -22,8 +23,6 @@ const { title, description, category, date, visual, related, relatedTitle, relat
         <p class="article-description">{description}</p>
         <div class="article-meta">
           <time datetime={date}>{dateLabel(date)}</time>
-          <span>{readMinutes(entry)}分で読めます</span>
-          <span>{siteIdentity.author}</span>
         </div>
       </header>
       <ArticleVisual visual={visual} />
@@ -36,7 +35,12 @@ const { title, description, category, date, visual, related, relatedTitle, relat
       </div>
       <div class="article-end">
         <span>思考の続きを、ここに。</span>
-        {related && relatedTitle && <a class="related-link" href={related}><span><small>{relatedLabel || 'あわせて読む'}</small><strong>{relatedTitle}</strong></span><span aria-hidden="true">↗</span></a>}
+        {related && relatedTitle && <a class="related-link" href={related}
+          target={relatedExternal ? '_blank' : undefined} rel={relatedExternal ? 'noopener noreferrer' : undefined}
+          aria-label={relatedExternal ? `${relatedTitle}（新しいタブで開く）` : undefined}>
+          <span><small>{relatedLabel || 'あわせて読む'}</small><strong>{relatedTitle}</strong></span>
+          {relatedExternal && <ExternalLinkIcon />}
+        </a>}
       </div>
     </article>
   </main>
@@ -92,7 +96,7 @@ main { max-width:1000px; margin-inline:auto; padding-bottom:32px; }
 .related-link { display:flex; align-items:center; justify-content:space-between; gap:32px; width:min(450px,100%); padding:24px 0; }
 .related-link small { display:block; font-size:14px; margin-bottom:12px; }
 .related-link strong { color:var(--blue); font-size:20px; font-weight:600; line-height:1.8; }
-.related-link>span:last-child { font-size:24px; }
+.related-link :global(.external-link-icon) { font-size:24px; }
 .related-link:hover strong { text-decoration:underline; text-underline-offset:7px; }
 @media(max-width:900px) {
   .article-layout { grid-template-columns:minmax(0,1fr); max-width:680px; margin-inline:auto; gap:32px; }

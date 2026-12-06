@@ -12,6 +12,11 @@ export function portfolioMarkdown() {
         if (node.tagName === 'a' && /^https?:/.test(String(node.properties?.href))) {
           ctx.setProperty(node, 'target', '_blank');
           ctx.setProperty(node, 'rel', 'noopener noreferrer');
+          ctx.appendChild(node, {
+            type: 'element', tagName: 'span',
+            properties: { className: ['external-link-icon'], ariaHidden: 'true' },
+            children: [{ type: 'text', value: '↗' }],
+          });
         }
       },
     },
