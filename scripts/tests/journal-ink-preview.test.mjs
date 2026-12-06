@@ -9,16 +9,28 @@ class Element extends EventTarget {
     this.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
   }
   matches(selector) { return selector === ':focus-visible' && this.focusVisible; }
+  getAttribute(name) { return typeof this[name] === 'string' ? this[name] : null; }
+  setAttribute(name, value) { this[name] = String(value); }
+  removeAttribute(name) { delete this[name]; }
   getBoundingClientRect() { return { left:40, top:100, width:600, height:180 }; }
 }
 const event = (name, properties = {}) => Object.assign(new Event(name, { cancelable: true }), properties);
 
-function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAvailable = true } = {}) {
-  const pending = [], frames = new Map(), draws = [], operations = [];
-  let serial = 0;
-  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp` }), { href: `/journal/${name}/` }));
+function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false } = {}) {
+  const pending = [], frames = new Map(), draws = [], operations = [], animations = [], timers = new Map();
+  let serial = 0, now = 0;
+  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp`, inkTitle: name }), { href: `/journal/${name}/` }));
   const image = Object.assign(new Element(), { src: '/water.webp', complete: true, naturalWidth: brokenImage ? 0 : 800, naturalHeight:600, getAttribute(name) { return this[name]; } });
   const reveal = new Element();
+  if (animationsAvailable) reveal.animate = (keyframes, options) => {
+    const animation = {keyframes, options, started:now, canceled:false, cancel() { this.canceled=true; }, finish() { this.onfinish?.(); }};
+    animations.push(animation);
+    return animation;
+  };
+  const stage = new Element(), heading = new Element(), section = new Element(), observers = [];
+  heading.height = 140;
+  heading.getBoundingClientRect = () => ({height:heading.height});
+  section.querySelector = () => heading;
   const makeCanvas = () => {
     const canvas = Object.assign(new Element(), {width:1,height:1,clientWidth:520,clientHeight:390});
     const context = {
@@ -34,13 +46,25 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
     return canvas;
   };
   const canvas = makeCanvas();
-  const root = Object.assign(new Element(), {
+  const root = Object.assign(new Element({journalVariant:variant}), {
+    closest: () => section,
     querySelectorAll: () => controls,
-    querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas})[selector],
+    querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas,'[data-journal-paper-trigger]':stage,
+      '[data-journal-preview-link]':variant === 'showcase' ? reveal : null})[selector],
   });
   const document = Object.assign(new EventTarget(), {hidden:false,createElement:makeCanvas}), window = new EventTarget();
   const desktop = Object.assign(new EventTarget(), { matches: wide });
-  const globals = { document, window, matchMedia: () => desktop,
+  const fine = Object.assign(new EventTarget(), { matches: true });
+  const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
+  const globals = { document, window, matchMedia: query => query.includes('min-width') ? desktop : query.includes('prefers-reduced-motion') ? reduced : fine,
+    performance:{now:()=>now},
+    setTimeout:(callback,delay)=>{timers.set(++serial,{callback,at:now+delay});return serial;},
+    clearTimeout:id=>timers.delete(id),
+    ResizeObserver: resizeObserver ? class {
+      constructor(callback) { this.callback=callback; observers.push(this); }
+      observe(target) { this.target=target; }
+      disconnect() { this.disconnected=true; }
+    } : undefined,
     Image: class { constructor() { this.complete=true;this.naturalWidth=800;this.naturalHeight=600;pending.push(this); } },
     requestAnimationFrame: callback => {frames.set(++serial,callback);return serial;},
     cancelAnimationFrame: id => frames.delete(id),
@@ -56,8 +80,254 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
   const hover = index => controls[index].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
   const loaded = async index => { pending[index].onload(); await Promise.resolve(); };
   const advance = now => {const callbacks=[...frames.values()];frames.clear();callbacks.forEach(callback=>callback(now));};
-  return { root, image, reveal, controls, desktop, document, window, instance, pending, frames, canvas, draws, operations, hover, loaded, advance };
+  const elapse = ms => {now+=ms;for(const [id,timer] of timers) if(timer.at<=now){timers.delete(id);timer.callback();}};
+  return { root, image, reveal, controls, desktop, fine, reduced, document, window, instance, pending, frames, canvas, draws, operations, animations, timers, elapse, hover, loaded, advance, stage, heading, section, observers };
 }
+
+test('showcase image links follow the displayed photograph and retain native internal/external navigation', async t => {
+  const f = fixture(t, { variant: 'showcase' });
+  assert.equal(f.reveal.getAttribute('href'), '/journal/water/');
+  assert.equal(f.reveal.getAttribute('aria-label'), 'water');
+  f.controls[1].setAttribute('href', 'https://example.com/forest');
+  f.controls[1].setAttribute('target', '_blank');
+  f.controls[1].setAttribute('rel', 'noopener noreferrer');
+  f.hover(1);
+  assert.equal(f.reveal.getAttribute('href'), '/journal/water/', 'Keep the old destination while loading');
+  await f.loaded(0);
+  assert.equal(f.image.src, '/forest.webp');
+  assert.equal(f.reveal.getAttribute('href'), 'https://example.com/forest');
+  assert.equal(f.reveal.getAttribute('target'), '_blank');
+  assert.equal(f.reveal.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(f.reveal.getAttribute('aria-label'), 'forest（新しいタブで開く）');
+  f.controls[2].dispatchEvent(event('focus')); await f.loaded(1);
+  assert.equal(f.reveal.getAttribute('href'), 'https://example.com/forest', 'A queued image cannot change the link early');
+  f.elapse(400);
+  assert.equal(f.image.src, '/mist.webp');
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  assert.equal(f.reveal.getAttribute('target'), null);
+  assert.equal(f.reveal.getAttribute('rel'), null);
+  assert.equal(f.reveal.getAttribute('aria-label'), 'mist');
+  for (const action of [event('click'), event('click', { metaKey: true }), event('auxclick', { button: 1 }), event('keydown', { key: 'Enter' })]) {
+    f.reveal.dispatchEvent(action);
+    assert.equal(action.defaultPrevented, false);
+  }
+});
+
+test('late and failed images cannot change the preview destination, including with reduced motion', async t => {
+  const f = fixture(t, { variant: 'showcase', reducedMotion: true });
+  f.hover(1); f.hover(2);
+  await f.loaded(1); await f.loaded(0);
+  assert.equal(f.image.src, '/mist.webp');
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  f.hover(0); f.pending[2].onerror(); await Promise.resolve();
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  assert.equal(f.animations.length, 0);
+  f.hover(1); await Promise.resolve();
+  f.instance.destroy(); f.elapse(400);
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+});
+
+test('showcase swaps loaded images with a short scale cue, without overshoot or a lingering ink blend', async t => {
+  const f=fixture(t,{variant:'showcase'});
+  assert.equal(f.animations.length,0,'Initial content does not animate');
+  f.hover(1);
+  assert.equal(f.animations.length,0,'Keep the image at full size while loading');
+  await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.animations.length,1);
+  const animation=f.animations[0];
+  assert.deepEqual(animation.keyframes.map(frame=>Number(frame.scale)),[.96,1]);
+  assert.equal(animation.options.duration,200);
+  assert.ok(animation.keyframes.every(frame=>!('transform' in frame)),'Paper tilt remains independent');
+  assert.ok(animation.keyframes.every(frame=>!('opacity' in frame)),'No added blink or flash');
+  assert.equal(f.canvas.dataset.running,undefined);
+  assert.equal(f.frames.size,0,'No secondary frame loop or slow image dissolve');
+  f.hover(1); await Promise.resolve();
+  assert.equal(f.animations.length,1,'Selecting the same image does not restart the pop');
+  animation.finish();
+  f.window.dispatchEvent(event('resize'));
+  assert.equal(animation.canceled,false,'Finished animations do not leave a persistent effect');
+});
+
+test('rapid selections cancel the preceding pop and ignore late or failed loads', async t => {
+  const f=fixture(t,{variant:'showcase'});
+  f.hover(1); await f.loaded(0);
+  f.hover(2);
+  f.pending[1].onerror(); await Promise.resolve();
+  assert.equal(f.animations.length,1);
+  assert.equal(f.image.src,'/forest.webp');
+  f.hover(2); f.hover(0);
+  await f.loaded(2);
+  assert.equal(f.animations.length,1,'A stale image cannot start a pop');
+  await f.loaded(3);
+  f.elapse(400);
+  assert.equal(f.image.src,'/water.webp');
+  assert.equal(f.animations.length,2);
+  assert.equal(f.animations[0].canceled,true);
+  f.instance.destroy();
+  assert.equal(f.animations[1].canceled,true);
+});
+
+test('keyboard selection pops the image; reduced motion, resize, hide and history cancel it', async t => {
+  const f=fixture(t,{variant:'showcase'});
+  f.controls[1].dispatchEvent(event('focus')); await f.loaded(0);
+  assert.equal(f.animations.length,1);
+  const nativeClick=event('click'); f.controls[1].dispatchEvent(nativeClick);
+  assert.equal(nativeClick.defaultPrevented,false);
+  f.instance.setMotion(false);
+  assert.equal(f.animations[0].canceled,true);
+  f.hover(2); await f.loaded(1); f.elapse(400);
+  assert.equal(f.image.src,'/mist.webp');
+  assert.equal(f.animations.length,1);
+  f.instance.setMotion(true);
+  for (const [target, change] of [
+    [f.window,event('resize')], [f.window,event('blur')], [f.window,event('pagehide',{persisted:true})],
+    [f.document,event('visibilitychange')], [f.desktop,event('change')],
+  ]) {
+    f.hover(f.image.src==='/forest.webp'?2:1); await Promise.resolve(); f.elapse(400);
+    const animation=f.animations.at(-1);
+    if (target===f.document) f.document.hidden=true;
+    if (target===f.desktop) f.desktop.matches=false;
+    target.dispatchEvent(change);
+    assert.equal(animation.canceled,true);
+    f.document.hidden=false; f.desktop.matches=true;
+    f.window.dispatchEvent(event('pageshow'));
+  }
+});
+
+test('OS reduced motion prevents scaling and tilt even when motion is explicitly enabled', async t => {
+  const f=fixture(t,{variant:'showcase',reducedMotion:true});
+  assert.equal(f.root.dataset.paperMotion,'false');
+  f.instance.setMotion(true);
+  f.hover(1); await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.animations.length,0);
+  f.reduced.matches=false; f.reduced.dispatchEvent(event('change'));
+  f.hover(2); await f.loaded(1); f.elapse(400);
+  assert.equal(f.animations.length,1);
+  f.reduced.matches=true; f.reduced.dispatchEvent(event('change'));
+  assert.equal(f.animations[0].canceled,true);
+  assert.equal(f.root.dataset.paperMotion,'false');
+  f.controls[0].dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:620,clientY:260}));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+});
+
+for (const reducedMotion of [false,true]) test(`rapid image changes are coalesced without flashing, reduced motion: ${reducedMotion}`, async t => {
+  const f=fixture(t,{variant:'showcase',reducedMotion});
+  f.hover(1); await f.loaded(0);
+  f.hover(2); await f.loaded(1);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.timers.size,1);
+  f.elapse(150); f.hover(1);
+  assert.equal(f.timers.size,0,'Returning to the displayed image cancels a pending swap');
+  f.hover(2); await Promise.resolve();
+  f.elapse(100); f.hover(0); await f.loaded(2);
+  f.elapse(149);
+  assert.equal(f.image.src,'/forest.webp');
+  f.elapse(1);
+  assert.equal(f.image.src,'/water.webp','Only the latest requested image appears at 400 ms');
+  assert.equal(f.timers.size,0);
+  if (!reducedMotion) assert.deepEqual(f.animations.map(animation=>animation.started),[0,400]);
+  f.hover(2); await Promise.resolve();
+  f.instance.destroy(); f.elapse(1000);
+  assert.equal(f.image.src,'/water.webp');
+  assert.equal(f.timers.size,0);
+});
+
+test('missing animation support keeps immediate image swaps and native links', async t => {
+  const f=fixture(t,{variant:'showcase',animationsAvailable:false});
+  f.hover(1); await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.controls[1].dataset.active,'true');
+  assert.equal(f.frames.size,0);
+});
+
+test('showcase paper follows links and the stationary stage within bounded angles, without an idle loop', t => {
+  const f=fixture(t,{variant:'showcase'});
+  f.controls[0].dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:640,clientY:280}));
+  assert.equal(f.reveal.style['--paper-x'],'8px');
+  assert.equal(f.reveal.style['--paper-y'],'6px');
+  assert.equal(f.reveal.style['--paper-rotate-x'],'-3deg');
+  assert.equal(f.reveal.style['--paper-rotate-y'],'4deg');
+  f.controls[0].dispatchEvent(event('pointerleave'));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.stage.dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:-1000,clientY:-1000}));
+  assert.equal(f.reveal.style['--paper-x'],'-8px');
+  assert.equal(f.reveal.style['--paper-rotate-x'],'3deg');
+  assert.equal(f.reveal.style['--paper-rotate-y'],'-4deg');
+  f.window.dispatchEvent(event('scroll'));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  assert.equal(f.image.src,'/water.webp');
+  assert.equal(f.controls[0].dataset.active,'true');
+  assert.equal(f.frames.size,0);
+});
+
+test('paper resets for touch, narrow screens, reduced motion, hidden documents and history', t => {
+  const f=fixture(t,{variant:'showcase'});
+  const move=()=>f.stage.dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:620,clientY:260}));
+  move(); assert.ok(f.reveal.style['--paper-x']);
+  f.root.dispatchEvent(event('pointerdown',{pointerType:'touch'}));
+  f.stage.dispatchEvent(event('pointermove',{pointerType:'touch',clientX:620,clientY:260}));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.instance.setMotion(false); move();
+  assert.equal(f.root.dataset.paperMotion,'false');
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.instance.setMotion(true); move();
+  f.fine.matches=false; f.fine.dispatchEvent(event('change')); move();
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.fine.matches=true; f.fine.dispatchEvent(event('change')); move();
+  f.desktop.matches=false; f.desktop.dispatchEvent(event('change')); move();
+  assert.equal(f.root.dataset.paperMotion,'false');
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.desktop.matches=true; f.desktop.dispatchEvent(event('change')); move();
+  f.document.hidden=true; f.document.dispatchEvent(event('visibilitychange')); move();
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.document.hidden=false; f.document.dispatchEvent(event('visibilitychange')); move();
+  f.window.dispatchEvent(event('pagehide',{persisted:true}));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.window.dispatchEvent(event('pageshow')); move();
+  assert.ok(f.reveal.style['--paper-x']);
+  f.instance.destroy(); move();
+  assert.equal(f.root.dataset.paperMotion,undefined);
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+});
+
+test('the measured sticky band tracks fonts and breakpoints, and releases its observer on teardown', t => {
+  const f=fixture(t,{variant:'showcase'});
+  assert.equal(f.observers[0].target,f.heading);
+  assert.equal(f.section.style['--journal-sticky-height'],'140px');
+  f.heading.height=168; f.observers[0].callback();
+  assert.equal(f.section.style['--journal-sticky-height'],'168px');
+  f.desktop.matches=false; f.desktop.dispatchEvent(event('change'));
+  assert.equal(f.section.style['--journal-sticky-height'],undefined);
+  f.desktop.matches=true; f.desktop.dispatchEvent(event('change'));
+  assert.equal(f.section.style['--journal-sticky-height'],'168px');
+  f.instance.destroy(); f.observers[0].callback();
+  assert.equal(f.observers[0].disconnected,true);
+  assert.equal(f.section.style['--journal-sticky-height'],undefined);
+});
+
+test('showcase still selects images without Canvas or ResizeObserver and recovers from a failed image', async t => {
+  const f=fixture(t,{variant:'showcase',canvasAvailable:false,resizeObserver:false,brokenImage:true});
+  f.stage.dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:620,clientY:260}));
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+  f.hover(1); await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.root.dataset.previewReady,'true');
+  assert.equal(f.frames.size,0);
+  f.heading.height=150; f.window.dispatchEvent(event('resize'));
+  assert.equal(f.section.style['--journal-sticky-height'],'150px');
+});
+
+test('the default archive does not measure a sticky heading or move a paper plane', t => {
+  const f=fixture(t);
+  f.controls[0].dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:620,clientY:260}));
+  f.stage.dispatchEvent(event('pointermove',{pointerType:'mouse',clientX:620,clientY:260}));
+  assert.equal(f.observers.length,0);
+  assert.equal(f.section.style['--journal-sticky-height'],undefined);
+  assert.equal(f.root.dataset.paperMotion,undefined);
+  assert.equal(f.reveal.style['--paper-x'],undefined);
+});
 
 test('the first image is present immediately; selection stays in the panel after pointer leave and scroll', async t => {
   const f = fixture(t);

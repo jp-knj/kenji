@@ -5,9 +5,9 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   {
     name: 'y',
     shapes: [
-      { d: 'M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 136 157V220H64V157C27 143 0 108 0 64Z' },
-      { d: 'M130 0H200V64C200 108 173 143 136 157H130Z', color: 'navy' },
-      { d: 'M64 154H136V220Z', color: 'orange' },
+      { d: 'M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 130 157V220H70V157C27 143 0 108 0 64Z' },
+      { d: 'M130 0H200V64C200 108 173 143 130 157Z', color: 'navy' },
+      { d: 'M70 157H130V220Z', color: 'orange' },
     ],
   },
   {
@@ -49,7 +49,7 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
 ];
 ---
 <div class="hero-graphic-field" aria-hidden="true">
-  <svg class="hero-graphic" viewBox="0 0 1260 220" focusable="false">
+  <svg data-print-source class="hero-graphic" viewBox="0 0 1260 220" focusable="false">
     {glyphs.map((glyph, index) => (
       <g class={`hero-graphic-${glyph.name}`} transform={`translate(${index * 212} 0)`}>
         {glyph.shapes.map(shape => (
@@ -63,9 +63,9 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
 <style>
   .hero-graphic-field {
     position:absolute;
-    inset:auto clamp(12px,2cqw,28px) 0;
+    inset:auto 4% 16%;
     z-index:3;
-    transform:translateY(15%);
+    transform:none;
     pointer-events:none;
   }
   .hero-graphic {
@@ -78,4 +78,5 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   .navy { fill:#091d70; }
   .orange { fill:#f0522b; }
   .ochre { fill:#b58b4b; }
+@media(max-width:740px) { .hero-graphic-field { bottom:24%; } }
 </style>

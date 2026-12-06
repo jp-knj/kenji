@@ -1,40 +1,32 @@
-<footer class="site-footer">
+---
+import PrintTexture from '../PrintTexture.astro';
+import { siteIdentity } from '../../data/site';
+interface Props { compact?: boolean; }
+const { compact = false } = Astro.props;
+---
+<footer class:list={['site-footer', { compact }]}>
+  {!compact && <PrintTexture triggers=".site-footer" />}
   <div class="footer-bottom">
-    <nav aria-label="フッターナビゲーション">
-      <a href="/feed.xml" data-astro-prefetch="false">RSS</a>
-      <a href="/journal/clouds-and-dots/">このサイトについて</a>
-    </nav>
-    <p class="footer-copyright">© 2026 Kenji</p>
-    <a class="back-to-top" href="#top" aria-label="ページの先頭へ戻る">Back to top <span aria-hidden="true">[↑]</span></a>
+    <p class="footer-copyright">© 2026 {siteIdentity.author}</p>
   </div>
 </footer>
 <style>
 .site-footer {
-  width:var(--frame-width, 100%);
-  max-width:var(--frame-max, none);
+  position:relative; isolation:isolate;
+  width:var(--frame-width);
+  max-width:var(--frame-max);
   margin-inline:auto;
-  border-inline:1px solid var(--grid-line);
+  border-top:2px solid var(--blue);
   background:var(--blue);
   color:var(--paper);
+  box-shadow:0 0 0 100vmax var(--blue);
+  clip-path:inset(0 -100vmax);
 }
 .footer-bottom {
-  display:grid;
-  grid-template-columns:minmax(0, 1fr) auto auto;
-  align-items:end;
-  gap:24px;
-  padding:24px var(--section-inset, var(--gutter)) 36px;
-  font:10px/1.6 var(--label);
+  position:relative; z-index:1;
+  padding:20px var(--section-inset) 28px;
+  font:500 .875rem/1.7 var(--sans);
 }
-.footer-bottom p { margin:0; }
-.footer-bottom nav { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
-.footer-bottom a { display:inline-flex; align-items:center; min-height:28px; }
-.back-to-top { justify-self:end; gap:12px; text-transform:uppercase; letter-spacing:.025em; }
-.footer-bottom a:hover { text-decoration:underline; text-underline-offset:4px; }
-.footer-bottom a:focus-visible { outline:2px solid currentColor; outline-offset:5px; }
-@media(max-width:767px) {
-  .footer-bottom { grid-template-columns:1fr auto; align-items:end; gap:20px 16px; padding-bottom:26px; }
-  .footer-bottom nav { grid-row:1; }
-  .footer-copyright { grid-row:2; }
-  .back-to-top { grid-column:2; grid-row:2; }
-}
+.footer-copyright { margin:0; }
+.compact .footer-bottom { padding-block:16px; }
 </style>

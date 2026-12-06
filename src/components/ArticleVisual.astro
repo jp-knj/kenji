@@ -4,3 +4,25 @@ const { visual } = Astro.props;
 ---
 {visual === 'layers' && <figure class="article-visual visual-layers"><img src="/assets/water-field-layers.svg" alt="背景の面と、その上を漂う点群。二つの層が別々の方向に動くイメージ。" width="1000" height="500" fetchpriority="high" /><figcaption class="layer-caption"><span>ONE SCENE, TWO RHYTHMS</span><span>背景とドット。それぞれの流れを重ねる。</span></figcaption></figure>}
 {visual === 'orbit' && <figure class="article-visual visual-orbit" aria-label="AstroとRustをつなぐ二つの軌道のイメージ"><span class="orbit-line" aria-hidden="true"></span><span class="orbit-title">Astro × Rust</span><figcaption class="visual-caption">VUE FES JAPAN / 2026</figcaption></figure>}
+
+<style>
+.article-visual { position:relative; overflow:hidden; margin:0 0 56px; background:var(--mist); color:var(--blue); }
+.visual-layers img { display:block; width:100%; height:auto; aspect-ratio:2/1; object-fit:contain; }
+.layer-caption { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:20px 24px; border-top:1px solid var(--grid-line); font:14px/1.8 var(--sans); }
+.layer-caption>span:first-child { font:500 12px/1.8 var(--label); letter-spacing:.06em; }
+.visual-orbit { display:grid; place-items:center; aspect-ratio:2.4/1; isolation:isolate; background:var(--cool-paper); }
+.visual-orbit::before { content:''; position:absolute; width:55%; height:75%; border:1px solid var(--blue); border-radius:50%; transform:rotate(-24deg); }
+.orbit-line { position:absolute; width:58%; height:64%; border:1px solid var(--blue); border-radius:50%; transform:rotate(24deg); }
+.orbit-title { font:650 clamp(26px,4.5vw,62px)/1 var(--display); letter-spacing:-.045em; z-index:1; background:var(--cool-paper); padding:10px 20px; }
+.visual-caption { position:absolute; bottom:20px; left:24px; font:500 12px/1.6 var(--label); letter-spacing:.08em; }
+@media(max-width:740px) {
+  .article-visual { margin-bottom:32px; }
+  .layer-caption { display:block; padding:16px; }
+  .layer-caption>span { display:block; }
+  .layer-caption>span:first-child { margin-bottom:8px; }
+  .visual-orbit { aspect-ratio:1.45/1; }
+  .orbit-title { font-size:clamp(24px,6vw,36px); padding:10px 12px; }
+  .visual-orbit::before, .orbit-line { width:80%; height:51%; }
+  .visual-caption { left:16px; bottom:16px; font-size:11px; }
+}
+</style>

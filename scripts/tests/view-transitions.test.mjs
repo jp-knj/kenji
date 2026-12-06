@@ -43,7 +43,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   return {root, document, window, reduced, saved, styles, listeners, event, transition};
 }
 
-test('native article navigation turns the page while other routes keep their shared reveal', async () => {
+test('native navigation uses the same water reveal for Home, Journal, articles and history', async () => {
   const routes = [
     ['/', '/journal/', 'push'], ['/journal/', '/', 'push'],
     ['/journal/', '/journal/clouds-and-dots/', 'push'],
@@ -57,7 +57,7 @@ test('native article navigation turns the page while other routes keep their sha
     f.window.navigation.activation = {from: {url: `https://kenji.example${from}`, index: 3}, entry: {url: `https://kenji.example${to}`, index: 2}, navigationType};
     f.event('pagereveal', {viewTransition: t.api});
     assert.equal(f.root.dataset.vtState, 'entering');
-    assert.equal(f.root.dataset.vtAnimation, /^\/journal\/[^/]+\/?$/.test(to) ? 'paper-page-turn' : 'water-page-reveal');
+    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
     assert.equal(f.root.dataset.vtDirection, undefined); assert.equal(f.root.dataset.vtShared, '');
     assert.equal(f.root.dataset.vtFrom, from); assert.equal(f.root.dataset.vtTo, to);
     t.ready.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
@@ -67,8 +67,8 @@ test('native article navigation turns the page while other routes keep their sha
   }
 });
 
-test('explicit quiet, reduced-motion and unsupported visits stay still', () => {
-  for (const options of [{choice: 'off'}, {reducedMotion: true}, {supported: false}]) {
+test('reduced-motion and unsupported visits stay still', () => {
+  for (const options of [{reducedMotion: true}, {supported: false}]) {
     const f = fixture(options), t = f.transition();
     assert.match(f.styles[0].textContent, /navigation: none/);
     f.event('pagereveal', {viewTransition: t.api});
@@ -76,16 +76,13 @@ test('explicit quiet, reduced-motion and unsupported visits stay still', () => {
   }
 });
 
-test('interaction and OS settings update policy immediately and skip an active transition', async () => {
+test('OS settings update policy immediately and skip an active transition', async () => {
   const f = fixture({choice: 'off'});
-  f.event('siteinteractionchange', {detail: {enabled: true}}); assert.match(f.styles[0].textContent, /navigation: auto/);
-  f.saved.set('kenji-interactions-v1', 'on');
+  assert.match(f.styles[0].textContent, /navigation: auto/, 'Retired preferences cannot disable navigation motion');
   const t = f.transition(); f.event('pagereveal', {viewTransition: t.api}); t.ready.resolve(); await flush();
-  f.event('siteinteractionchange', {detail: {enabled: false}});
+  f.reduced.matches = true; f.event('change', {}, f.reduced);
   assert.match(f.styles[0].textContent, /navigation: none/); assert.equal(t.api.skips, 1);
   t.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
-  f.event('siteinteractionchange', {detail: {enabled: true}});
-  f.reduced.matches = true; f.event('change', {}, f.reduced); assert.match(f.styles[0].textContent, /navigation: none/);
   f.reduced.matches = false; f.event('change', {}, f.reduced); assert.match(f.styles[0].textContent, /navigation: auto/);
 });
 
@@ -97,7 +94,7 @@ test('BFCache restores current preference and stale promises cannot finish the n
   old.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
   f.event('pageshow', {persisted: true}); assert.equal(f.root.dataset.vtState, 'active');
   fresh.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'complete');
-  f.saved.set('kenji-interactions-v1', 'off');
+  f.reduced.matches = true;
   const quiet = f.transition(); f.event('pagereveal', {viewTransition: quiet.api});
   assert.match(f.styles[0].textContent, /navigation: none/); assert.equal(quiet.api.skips, 1);
 });
@@ -114,12 +111,12 @@ test('rejected promises, hidden tabs and ordinary navigation all leave a usable 
 });
 
 
-test('first visits and blocked storage enable native transitions without a consent dialog', () => {
-  for (const options of [{choice: null}, {choice: 'invalid'}, {storageFails: true}]) {
+test('first visits, retired preferences and blocked storage enable native transitions without a consent dialog', () => {
+  for (const options of [{choice: null}, {choice: 'off'}, {choice: 'invalid'}, {storageFails: true}]) {
     const f = fixture({...options, path: '/'}), t = f.transition();
     assert.match(f.styles[0].textContent, /navigation: auto/);
     f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://kenji.example/journal/clouds-and-dots/'}}});
-    assert.equal(f.root.dataset.vtAnimation, 'paper-page-turn');
+    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
     assert.equal(t.api.skips, 0);
     assert.equal(f.listeners.includes('click'), false);
   }

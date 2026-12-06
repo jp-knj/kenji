@@ -1,20 +1,106 @@
 ---
-import type { ImageMetadata } from 'astro';
 import { siteIdentity } from '../../data/site';
+import FluidSurface from '../FluidSurface.astro';
 import HeroGraphic from './HeroGraphic.astro';
-interface Props { image: ImageMetadata }
-const { image } = Astro.props;
 ---
-<section class="ink-hero" id="top" aria-labelledby="hero-heading" data-liquid-theme="blue-brown" data-liquid-bleed="0" data-liquid-strength=".65">
-  <div class="ink-hero-field" data-ink-field data-ink-variant="hero" data-liquid-theme="blue-brown" data-liquid-strength="1">
-    <img class="ink-water-source" src={image.src} alt="" width={image.width} height={image.height} fetchpriority="high" decoding="async" aria-hidden="true" />
-    <canvas class="ink-water-canvas" data-ink-water aria-hidden="true"></canvas>
+<section class="ink-hero" id="top" aria-labelledby="hero-heading">
+  <div class="ink-hero-field" data-shared-print="hero">
     <HeroGraphic />
     <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   </div>
-  <div class="ink-hero-note" data-liquid-theme="paper" data-liquid-strength=".65">
-    <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
-    <p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p>
+  <div class="ink-hero-note">
+    <FluidSurface id="hero-thought" text as="div" strength={.65}>
+      <p class="hero-thought">日々の余白で、<br />つくることを楽しむ。</p>
+    </FluidSurface>
+    <FluidSurface id="hero-description" text as="div" strength={.65}>
+      <p class="hero-description">気になったことを試したり、<br />つくったものを少しずつ直したり。<br />その途中で考えたことも、ここに残しています。</p>
+    </FluidSurface>
     <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
   </div>
 </section>
+
+<style>
+.ink-hero {
+  --hero-water-base:var(--blue);
+  display:grid;
+  grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);
+  gap:0;
+  min-height:var(--home-hero-height);
+  height:auto;
+  background:var(--hero-water-base);
+  box-shadow:0 0 0 100vmax var(--hero-water-base);
+  clip-path:inset(0 -100vmax);
+}
+.ink-hero-field {
+  position:relative; isolation:isolate; container-type:inline-size; min-width:0;
+  overflow:hidden; background:var(--hero-water-base); color:var(--paper);
+}
+
+.ink-hero-note {
+  position:relative; isolation:isolate; flex-direction:column; align-items:flex-start;
+  padding-inline:clamp(24px,3vw,52px);
+  display:flex;
+  min-height:0;
+  background:var(--footer-paper);
+  color:#fff;
+  padding-top:calc(var(--header-height) + 24px);
+  padding-bottom:88px;
+  justify-content:center;
+  gap:18px;
+}
+.ink-hero-note::before {
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:url('/assets/textures/natural-paper.png') repeat;
+  background-size:523px 384px; mix-blend-mode:multiply; opacity:.12;
+}
+.ink-hero-note .hero-thought {
+  font-family:var(--sans); font-weight:550; letter-spacing:-.045em;
+  margin:0;
+  font-size:clamp(24px,3.8vh,40px);
+  line-height:1.5;
+}
+.ink-hero-note .hero-description {
+  font-family:var(--sans); font-weight:400; letter-spacing:.035em;
+  margin:0;
+  font-size:1rem;
+  line-height:1.65;
+}
+.ink-note-signoff {
+  position:absolute; right:24px; bottom:24px;
+  display:flex; align-items:center;
+  width:auto;
+  margin:0;
+  padding:0;
+  border:0;
+}
+.ink-note-signoff a {
+  font:400 44px/1 var(--display); display:grid; place-items:center;
+  min-width:44px; min-height:44px; color:var(--footer-ink); transition:transform .2s;
+}
+.ink-note-signoff a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
+.ink-note-signoff a:hover { transform:translateY(5px); }
+@media(prefers-reduced-motion:reduce) { .ink-note-signoff a { transition:none; transform:none; } }
+@media(min-width:741px) and (max-height:600px) {
+  .ink-hero-note { padding-top:calc(var(--header-height) + 16px); gap:10px; }
+  .ink-hero-note .hero-thought { font-size:20px; line-height:1.4; }
+  .ink-hero-note .hero-description { font-size:.875rem; line-height:1.4; }
+}
+@media(max-width:740px) {
+  .ink-hero {
+    grid-template-columns:1fr;
+    grid-template-rows:minmax(320px,52svh) auto; min-height:0;
+  }
+  .ink-hero-field { min-height:0; }
+  .ink-hero-note {
+    display:grid;
+    grid-template-columns:1fr;
+    align-items:center;
+    gap:22px;
+    padding:28px 24px 88px;
+  }
+  .ink-hero-note .hero-thought { font-size:clamp(24px,6.3vw,34px); line-height:1.4; }
+  .ink-hero-note .hero-description { padding:0; font-size:1rem; line-height:1.85; }
+}
+[data-shared-print] { position:relative; }
+[data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]) { opacity:0; }
+</style>

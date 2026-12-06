@@ -100,7 +100,7 @@ for route, destination in redirects.items():
 # same newest-first order. No content page may link through a retired route.
 article_urls = {'/' + route.removesuffix('index.html') for route in article_routes}
 archive = pages[DIST / 'journal/index.html']
-archive_urls = [anchor['href'] for anchor in archive.anchors if 'journal-entry' in anchor.get('class', '').split()]
+archive_urls = [anchor['href'] for anchor in archive.anchors if 'data-journal-entry' in anchor]
 assert len(archive_urls) == len(article_urls) and set(archive_urls) == article_urls
 items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
 assert [urlsplit(item.findtext('link')).path for item in items] == archive_urls
@@ -116,20 +116,33 @@ for route in article_routes:
 assert '/journal/water-field/' in home.refs
 for page in content_pages.values():
     assert not any(urlsplit(ref).path.startswith('/works/') for ref in page.refs), 'Use Journal URLs directly'
-assert home.sections == ['top', 'works', 'about', 'journal', 'contact'], home.sections
+assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'], home.sections
 # The Ink homepage keeps real headings, links and photographs without JavaScript.
 html = home.path.read_text()
-assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
+assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch.'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Kenjiです。', '山口出身。', 'Astro Japan', 'GitHub', '新しいタブで開く'):
+for text in ('Wu Kenji', '吴健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert html.count('data-about-material=') == 5
+assert html.count('data-shared-print="photo"') == 7
+assert html.count('data-print-spacing="1.8"') == 9
+assert html.count('data-shared-print="paper"') == 2
+assert 'data-print-softness' not in html and 'about-station-cover' not in html
+assert html.count('class="about-station-person"') == 1
+assert html.count('class="about-photo-card ') == 7
+assert html.count('data-fluid-strength=".22"') == 8
+assert html.count('data-fluid-crop="element"') == 2
+assert html.count('data-fluid-stipple="0"') == 9
+about_columns = re.findall(r'class="about-photo-column about-column-([a-z]+)"', html)
+assert about_columns == ['china', 'conference', 'station', 'lake', 'street', 'koi']
+assert 'about-gallery-divider' in html and 'about-column-essay' not in html
+assert 'data-print-reset' not in html
 assert 'data-about-pause' not in html
-assert html.count('data-ink-field') == 2
+# Hero and Works use inline artwork; paper backgrounds need no photograph.
+assert 'ink-water-source' not in html
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
@@ -143,38 +156,83 @@ assert [anchor['href'] for anchor in journal_links] == [
     '/journal/clouds-and-dots/', '/journal/beyond-a-title/', '/journal/water-field/',
 ]
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
+preview_links = [anchor for anchor in home.anchors if 'data-journal-preview-link' in anchor]
+assert len(preview_links) == 1, 'The Home preview image must be a native link'
+preview_link = preview_links[0]
+assert all(preview_link.get(name) == journal_links[0].get(name) for name in ('href', 'target', 'rel'))
+assert preview_link['aria-label'] == journal_links[0]['data-ink-title'] + '（新しいタブで開く）'
+preview_rail = re.search(r'<div\b[^>]*class="journal-preview-rail"[^>]*>', html).group()
+assert 'aria-hidden' not in preview_rail, 'The preview link must be available to assistive technology'
+archive_links = [anchor for anchor in archive.anchors if 'data-journal-entry' in anchor]
+archive_previews = [anchor for anchor in archive.anchors if 'data-journal-preview-link' in anchor]
+assert len(archive_previews) == 1, 'The archive shares the native showcase preview link'
+assert archive_previews[0]['href'] == archive_links[0]['href']
+assert archive_previews[0]['aria-label'] == archive_links[0]['data-ink-title']
+assert archive_previews[0].get('target') is None
+home_journal_images = {anchor['href']: anchor['data-ink-image'] for anchor in journal_links}
+for anchor in archive_links:
+    assert anchor.get('data-ink-image'), 'Every archived article needs a preview image'
+    assert anchor.get('target') is None, 'Local articles keep native same-tab navigation'
+    if anchor['href'] in home_journal_images:
+        assert anchor['data-ink-image'] == home_journal_images[anchor['href']]
+archive_html = archive.path.read_text()
+assert archive_html.count('data-journal-preview-image') == 1
+assert archive_html.count('data-journal-ink-transition') == 1
+assert 'data-journal-variant="showcase"' in archive_html
+assert re.search(r'<h1\b[^>]*id="journal-heading"', archive_html)
+assert archive_html.count('data-shared-print="photo"') == 1
+assert archive_html.count('data-shared-print="paper"') == 1
+assert archive.class_scopes['journal-title'] == home.class_scopes['journal-title']
+assert archive.class_scopes['journal-heading'] == home.class_scopes['journal-heading']
+assert all(image.get('alt') is not None and image.get('width') and image.get('height')
+           for image in archive.images)
 assert all('aria-expanded' not in anchor for anchor in journal_links)
 assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
 assert html.count('data-journal-preview-image') == 1
 assert html.count('data-journal-ink-transition') == 1
 assert 'data-journal-cursor' not in html
-assert html.count('data-ink-preview-trigger') == 5, 'All five articles select the adjacent preview'
+assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
+    page_html = page.path.read_text()
+    header = re.search(r'<header\b[^>]*data-site-header[^>]*>.*?</header>', page_html, re.S).group()
+    assert re.findall(r'href="([^"]+)"', header) == ['#top' if page is home else '/', '/journal/'], 'The shared header contains the brand and Journal link'
+    assert page_html.count('data-site-header') == 1, 'Each document has one fixed header snapshot'
+    assert page.class_scopes['site-header'] == home.class_scopes['site-header']
+    assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
+    footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
+    assert '© 2026 Wu Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
+    if page is not home:
+        assert 'closing-heading' not in page.ids
+        assert ('compact' in page.class_scopes) == (page is not archive)
+        assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['top', 'about', 'contact']
-assert len(home.liquid_regions) == 5
-about_liquid = next(region for region in home.liquid_regions if region.get('id') == 'about')
-assert about_liquid['data-liquid-theme'] == 'gray'
-assert about_liquid['data-liquid-bleed'] == '24'
-assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
+assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about']
+assert len(home.liquid_regions) == 1
+assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
-assert len(photos) == 2
+assert len(photos) == 7
+assert all(any(place in image['alt'] for image in photos) for place in ('杭州', '壁画', 'Kenji', '駅', 'JSNation'))
+assert all(place in html for place in ('杭州', '上海', 'ベルギー'))
+assert 'data-lake-motion' not in html
+assert 'motion-panel' not in home.ids
+assert 'data-motion-settings' not in html and '動きの設定' not in html
 assert all(image.get('loading') == 'lazy' for image in photos)
 assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
-hero = next(image for image in home.images if 'ink-water-source' in image.get('class', ''))
-assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
-assert hero['fetchpriority'] == 'high'
 preloads = [link for link in home.links if link.get('as') == 'image']
-assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
-assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
+assert not preloads, 'The inline Hero must not preload a hidden photograph'
+works_cta = [anchor for anchor in home.anchors if anchor.get('href') == '#works']
+assert len(works_cta) == 1 and works_cta[0].get('aria-label') == 'つくったものを見る'
+cta_html = re.search(r'<a\b[^>]*href="#works"[^>]*>(.*?)</a>', hero_html, re.S).group(1)
+assert re.sub(r'<[^>]+>', '', cta_html).strip() == '↓'
+assert re.search(r'<span\b[^>]*aria-hidden="true"[^>]*>↓</span>', cta_html)
 assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
-assert '/ink.css' in home.refs
+assert '/ink.css' not in home.refs and '/display-fonts.css' not in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
@@ -224,6 +282,9 @@ while pending:
         text = path.read_text()
         css_refs = [next(value for value in match.groups() if value is not None)
                     for match in css_url.finditer(text)]
+        # Runtime CSS URLs (for example an embedded SVG font data URL) are not
+        # literal files. Their static fetch sources are checked separately.
+        css_refs = [ref for ref in css_refs if '${' not in ref]
         pending.extend((path, ref) for ref in quoted_asset.findall(text) + css_refs)
 
 public = ROOT / 'public'
@@ -231,7 +292,10 @@ assets = [path for path in public.rglob('*')
           if path.is_file() and path.suffix in ('.js', '.mjs', '.css', '.png', '.webp', '.svg', '.woff2', '.zip')]
 unused = [str(path.relative_to(ROOT)) for path in assets
           if (DIST / path.relative_to(public)).resolve() not in reachable]
-# Retained artwork can still be used by archived components; missing referenced assets fail above.
+# The default thumbnail in src/data/home.ts is used for entries without a visual.
+# Current entries all supply one, so this deliberate fallback is not in the HTML.
+fallback_assets = {'public/assets/water-field-points.svg'}
+assert set(unused) <= fallback_assets, f'Unused public assets: {set(unused) - fallback_assets}'
 bundles = set(DIST.rglob('*.js'))
 assert bundles <= reachable, f'Unreachable JavaScript bundles: {bundles - reachable}'
 print(f'{len(content_pages)} pages; {len(redirects)} redirects; {len(items)} Journal/feed entries; {checked} local references; {len(assets) - len(unused)} reachable public assets; {len(bundles)} JS bundles; Ink content, controls, anchors and loading passed')

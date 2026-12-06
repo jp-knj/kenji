@@ -1,45 +1,7 @@
 ---
 import { inTheMaking } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
-import { dateLabel } from '../../lib/content';
+import JournalSection from '../JournalSection.astro';
 const cards = await resolveHomeItems(inTheMaking);
-const firstImage = cards.find(card => card.visual.kind === 'image')?.visual;
 ---
-<section class="journal-section" id="journal" aria-labelledby="journal-heading">
-  <div class="page-width journal-layout" data-journal-preview>
-    <div class="journal-intro">
-      <h2 id="journal-heading">In the making.</h2>
-      <a href="/journal/" class="inline-link">Journal</a>
-    </div>
-    <div class="journal-collection">
-      <ul class="journal-list" aria-labelledby="journal-heading">
-        {cards.map(card => (
-          <li class="journal-entry" data-card-id={card.id}>
-            <a class="journal-entry-link" href={card.href}
-              target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
-              data-journal-entry data-ink-preview-trigger data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
-              {card.visual.kind === 'image' && <img class="journal-thumbnail" src={card.visual.image.src}
-                width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />}
-              <div class="journal-entry-copy">
-                <p class="journal-meta"><span>{card.source}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
-                <h3 data-vt-key={!card.external ? card.href : undefined}>{card.title}</h3>
-                {card.description && <p class="journal-entry-description">{card.description}</p>}
-                {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
-              </div>
-              <span class="journal-entry-arrow" aria-hidden="true">↘</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <div class="journal-preview-rail" aria-hidden="true">
-        <div class="journal-preview-stage">
-          <div class="journal-image-reveal" data-ink-reveal>
-            {firstImage?.kind === 'image' && <img data-journal-preview-image src={firstImage.image.src}
-              width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
-            <canvas class="journal-ink-transition" data-journal-ink-transition></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+<JournalSection cards={cards} heading="In the making" linkHref="/journal/" linkLabel="Journal一覧へ" />

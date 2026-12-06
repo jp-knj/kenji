@@ -1,27 +1,40 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Header from '../components/Header.astro';
+import Footer from '../components/home/Footer.astro';
 import { siteIdentity } from '../data/site';
 interface Props {
   title: string;
   description: string;
   active: 'journal';
   pageClass: string;
-  headerPlacement?: 'sticky' | 'static';
+  compactFooter?: boolean;
 }
-const { title, description, active, pageClass, headerPlacement = 'sticky' } = Astro.props;
+const { title, description, active, pageClass, compactFooter = true } = Astro.props;
 ---
 <BaseLayout
   title={`${title} — ${siteIdentity.name}`}
   description={description}
   bodyClass={`reading-page ${pageClass}`}
-  styles={['/styles.css', '/subpages.css', '/display-fonts.css']}
+  styles={['/styles.css']}
 >
   <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
-  <Header placement={headerPlacement} active={active} />
-  <slot />
-  <footer class="reading-footer reading-shell"><span>© 2026 Kenji · STILL EXPLORING</span><nav aria-label="フッターナビゲーション"><a href="/">Home</a><a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://zenn.dev/ignorant_kenji" target="_blank" rel="noopener noreferrer">Zenn ↗</a><a href="/feed.xml" data-astro-prefetch="false">RSS</a></nav></footer>
+  <Header active={active} />
+  <div class="reading-frame"><slot /></div>
+  <Footer compact={compactFooter} />
   <script>
     import '../scripts/subpages.js';
   </script>
 </BaseLayout>
+
+<style>
+.reading-frame {
+  width:min(var(--frame-width),var(--frame-max)); margin-inline:auto;
+  min-height:calc(100svh - 78px);
+  padding:var(--header-height) var(--section-inset) 0;
+}
+.article-progress {
+  position:fixed; z-index:80; inset:0 0 auto; height:3px;
+  background:var(--footer-paper); transform:scaleX(0); transform-origin:left; pointer-events:none;
+}
+</style>

@@ -1,3 +1,4 @@
+import { createEventScope } from './event-scope.js';
 import { createJournalInkTransition } from './journal-ink-transition.js';
 
 /** Native article links select the photograph in the adjacent, sticky panel. */
@@ -5,43 +6,110 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const controls = [...(root?.querySelectorAll('[data-ink-preview-trigger][data-ink-image]') || [])];
   const reveal = root?.querySelector('[data-ink-reveal]');
   const image = root?.querySelector('[data-journal-preview-image]');
+  const previewLink = root?.querySelector('[data-journal-preview-link]');
   const canvas = root?.querySelector('[data-journal-ink-transition]');
   if (!controls.length || !reveal || !image) return null;
 
   const desktop = matchMedia('(min-width: 1024px)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  const images = new Map(), cleanups = [];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const showcase = root.dataset.journalVariant === 'showcase';
+  const stage = showcase ? root.querySelector('[data-journal-paper-trigger]') : null;
+  const section = showcase ? root.closest('[data-journal-section]') : null;
+  const heading = section?.querySelector('[data-journal-sticky-heading]');
+  const images = new Map();
+  const events = createEventScope();
+  const listen = events.on;
   let enabled = Boolean(motion), destroyed = false, touchInput = false;
   let selected = controls[0], request = 0, transition, attemptedTransition = false, hovered = null;
+  let swapAnimation;
+  let swapTimer = 0, lastSwap = -Infinity;
+  const motionAllowed = () => enabled && !reduced.matches;
 
-  function listen(element, name, handler, options) {
-    element.addEventListener(name, handler, options);
-    cleanups.push(() => element.removeEventListener(name, handler, options));
-  }
   function markSelected() {
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
       else delete control.dataset.active;
     }
+    // Follow the committed photograph, including during delayed or failed loads.
+    // Keep native anchor behavior for keyboard, modifier clicks and new tabs.
+    if (previewLink) {
+      for (const name of ['href', 'target', 'rel']) {
+        const value = selected.getAttribute(name);
+        if (value !== null) previewLink.setAttribute(name, value);
+        else previewLink.removeAttribute(name);
+      }
+      const suffix = selected.getAttribute('target') === '_blank' ? '（新しいタブで開く）' : '';
+      previewLink.setAttribute('aria-label', `${selected.dataset.inkTitle}${suffix}`);
+    }
   }
   function syncMode() {
-    request++; transition?.finish(); resetHover();
+    request++; transition?.finish(); resetSwap(); resetHover();
     root.dataset.previewReady = String(desktop.matches && root.dataset.previewFailed !== 'true');
+    measureHeading(); syncPaperMotion();
     markSelected();
+  }
+  function measureHeading() {
+    if (!heading || destroyed) return;
+    if (desktop.matches) section.style.setProperty('--journal-sticky-height', `${heading.getBoundingClientRect().height}px`);
+    else section.style.removeProperty('--journal-sticky-height');
+  }
+  function syncPaperMotion() {
+    if (!showcase) return;
+    root.dataset.paperMotion = String(motionAllowed() && desktop.matches && fine.matches && !document.hidden);
+    if (root.dataset.paperMotion !== 'true') resetHover();
+  }
+  function movePaper(target, event) {
+    if (!stage || root.dataset.paperMotion !== 'true' || root.dataset.previewReady !== 'true' || event.pointerType === 'touch') return;
+    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    // Measure the stationary stage or link, never the tilted image itself.
+    const box = target.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const x = Math.max(-1, Math.min(1, (event.clientX - box.left) / box.width * 2 - 1));
+    const y = Math.max(-1, Math.min(1, (event.clientY - box.top) / box.height * 2 - 1));
+    reveal.style.setProperty('--paper-x', `${x * 8}px`);
+    reveal.style.setProperty('--paper-y', `${y * 6}px`);
+    reveal.style.setProperty('--paper-rotate-x', `${-y * 3}deg`);
+    reveal.style.setProperty('--paper-rotate-y', `${x * 4}deg`);
   }
   function resetHover() {
     if (hovered) {
       hovered.style.removeProperty('--entry-x'); hovered.style.removeProperty('--entry-y');
       hovered = null;
     }
+    if (showcase) for (const name of ['--paper-x', '--paper-y', '--paper-rotate-x', '--paper-rotate-y']) reveal.style.removeProperty(name);
+  }
+  function resetSwap() {
+    clearTimeout(swapTimer); swapTimer = 0;
+    swapAnimation?.cancel();
+    swapAnimation = undefined;
+  }
+  function popImage() {
+    resetSwap();
+    if (!showcase || !motionAllowed() || !desktop.matches || document.hidden || !reveal.animate) return;
+    // Individual scale composes with the paper tilt without changing layout or link targets.
+    const animation = reveal.animate([
+      { scale: '.96' },
+      { scale: '1' },
+    ], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)' });
+    swapAnimation = animation;
+    animation.onfinish = () => { if (swapAnimation === animation) swapAnimation = undefined; };
   }
   function moveCopy(control, event) {
-    if (!enabled || !desktop.matches || !fine.matches || event.pointerType === 'touch') return;
+    if (!motionAllowed() || !desktop.matches || !fine.matches || event.pointerType === 'touch') return;
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     const row = control.getBoundingClientRect();
-    hovered = control;
-    control.style.setProperty('--entry-x', `${((event.clientX - row.left) / row.width - .5) * 8}px`);
-    control.style.setProperty('--entry-y', `${((event.clientY - row.top) / row.height - .5) * 5}px`);
+    if (!showcase) {
+      hovered = control;
+      control.style.setProperty('--entry-x', `${((event.clientX - row.left) / row.width - .5) * 8}px`);
+      control.style.setProperty('--entry-y', `${((event.clientY - row.top) / row.height - .5) * 5}px`);
+    }
+    movePaper(control, event);
+  }
+  if (stage) {
+    listen(stage, 'pointerenter', event => movePaper(stage, event), { passive: true });
+    listen(stage, 'pointermove', event => movePaper(stage, event), { passive: true });
+    listen(stage, 'pointerleave', resetHover);
   }
   function loadImage(url) {
     if (!images.has(url)) {
@@ -57,6 +125,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   }
   async function show(control) {
     if (destroyed || !desktop.matches) return;
+    clearTimeout(swapTimer); swapTimer = 0;
     const version = ++request, url = control.dataset.inkImage;
     if (url === image.getAttribute('src') && root.dataset.previewFailed !== 'true') {
       selected = control; markSelected(); return;
@@ -64,15 +133,26 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     try {
       const nextImage = await loadImage(url);
       if (destroyed || !desktop.matches || version !== request) return;
-      if (enabled && !document.hidden) {
-        if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
-        transition?.start(image, nextImage, controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1);
-      } else transition?.finish();
-      image.src = url;
-      selected = control;
-      delete root.dataset.previewFailed;
-      root.dataset.previewReady = 'true';
-      markSelected();
+      const commit = () => {
+        swapTimer = 0;
+        if (destroyed || !desktop.matches || version !== request) return;
+        if (!showcase && motionAllowed() && !document.hidden) {
+          if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
+          transition?.start(image, nextImage, controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1);
+        } else transition?.finish();
+        image.src = url;
+        selected = control;
+        delete root.dataset.previewFailed;
+        root.dataset.previewReady = 'true';
+        markSelected();
+        lastSwap = performance.now();
+        popImage();
+      };
+      // Coalesce rapid hovering, including reduced-motion mode, to avoid a flashing
+      // sequence of photographs. Keep only the latest requested image.
+      const delay = showcase ? Math.max(0, 400 - (performance.now() - lastSwap)) : 0;
+      if (delay) swapTimer = setTimeout(commit, delay);
+      else commit();
     } catch {
       images.delete(url); // Keep the previous photograph and allow a later retry.
     }
@@ -92,29 +172,40 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   listen(root, 'pointerdown', event => { touchInput = event.pointerType === 'touch'; if (touchInput) resetHover(); }, { passive: true });
   listen(document, 'keydown', () => { touchInput = false; });
   listen(desktop, 'change', syncMode);
-  listen(fine, 'change', resetHover);
+  listen(fine, 'change', () => { resetHover(); syncPaperMotion(); });
+  listen(reduced, 'change', () => { resetHover(); resetSwap(); transition?.finish(); syncPaperMotion(); });
   listen(window, 'scroll', resetHover, { passive: true });
-  listen(window, 'resize', () => { resetHover(); transition?.finish(); }, { passive: true });
-  listen(document, 'visibilitychange', () => { if (document.hidden) { resetHover(); transition?.finish(); } });
+  listen(window, 'resize', () => { resetHover(); resetSwap(); transition?.finish(); measureHeading(); }, { passive: true });
+  listen(window, 'blur', () => { resetHover(); resetSwap(); });
+  listen(window, 'pageshow', () => { resetHover(); measureHeading(); syncPaperMotion(); });
+  listen(document, 'visibilitychange', () => { if (document.hidden) { resetHover(); resetSwap(); transition?.finish(); } syncPaperMotion(); });
   listen(image, 'error', () => {
-    request++; transition?.finish(); resetHover();
+    request++; transition?.finish(); resetSwap(); resetHover();
     root.dataset.previewFailed = 'true';
     root.dataset.previewReady = 'false';
     markSelected();
   });
-  listen(window, 'pagehide', event => { if (!event.persisted) destroy(); else { resetHover(); transition?.finish(); } });
+  listen(window, 'pagehide', event => { if (!event.persisted) destroy(); else { resetHover(); resetSwap(); transition?.finish(); } });
 
   function setMotion(value) {
     enabled = Boolean(value);
-    if (!enabled) { resetHover(); transition?.finish(); }
+    if (!enabled) { resetHover(); resetSwap(); transition?.finish(); }
+    syncPaperMotion();
   }
   function destroy() {
     if (destroyed) return;
-    destroyed = true; request++; resetHover(); transition?.destroy();
-    cleanups.forEach(cleanup => cleanup()); images.clear();
+    destroyed = true; request++; resetHover(); resetSwap(); transition?.destroy();
+    events.dispose(); images.clear();
     for (const control of controls) delete control.dataset.active;
     delete root.dataset.previewReady;
     delete root.dataset.previewFailed;
+    delete root.dataset.paperMotion;
+    section?.style.removeProperty('--journal-sticky-height');
+  }
+  if (heading && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(measureHeading);
+    observer.observe(heading);
+    events.add(() => observer.disconnect());
   }
   if (image.complete && !image.naturalWidth) root.dataset.previewFailed = 'true';
   syncMode();

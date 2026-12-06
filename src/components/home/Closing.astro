@@ -1,57 +1,54 @@
 ---
 import { profiles } from '../../data/profiles';
+import { siteIdentity } from '../../data/site';
+import PrintTexture from '../PrintTexture.astro';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 ---
-<section class="closing" id="contact" aria-labelledby="closing-heading" data-liquid-theme="gray" data-liquid-bleed="0" data-liquid-strength=".8" data-liquid-end=".site-footer">
+<section class="closing" id="contact" aria-labelledby="closing-heading">
+  <PrintTexture triggers="#contact" />
   <div class="closing-inner">
+    <h2 id="closing-heading">Keep in<br />touch.</h2>
     <div class="closing-note">
-      <p class="closing-copy">つくったものから、次の会話へ。<br />どこかで、つながれたら。</p>
-      <nav class="closing-profiles" aria-label="Kenjiのプロフィール">
+      <nav class="closing-profiles" aria-label={`${siteIdentity.author}のプロフィール`}>
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
-          <span>{profile.name}</span><span aria-hidden="true">↗</span>
+          <span>{profile.name}</span><ExternalLinkIcon />
         </a>)}
       </nav>
     </div>
-    <h2 id="closing-heading">Keep in<br />touch</h2>
   </div>
 </section>
 <style>
-.closing { position:relative; isolation:isolate; background:var(--paper); color:var(--blue); }
+.closing {
+  --footer-ink:var(--blue);
+  position:relative; isolation:isolate; color:var(--footer-ink);
+  background:var(--footer-paper); box-shadow:0 0 0 100vmax var(--footer-paper);
+  clip-path:inset(0 -100vmax);
+  border-top:2px solid var(--footer-ink);
+}
 .closing-inner {
-  position:relative;
-  z-index:1;
-  display:grid;
-  grid-template-columns:minmax(0, .84fr) minmax(0, 2fr);
-  align-items:start;
-  gap:6%;
-  min-height:clamp(390px, 31vw, 490px);
-  padding:52px var(--section-inset) 62px;
+  position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:center;
+  gap:clamp(28px,4vw,56px); padding:clamp(32px,4vw,56px) var(--section-inset);
 }
-.closing-copy { margin:0; font:13px/2 var(--sans); }
 .closing h2 {
-  margin:0 -.02em 0 0;
-  padding-top:1px;
-  font:700 clamp(46px, 6.45vw, 101px)/.98 var(--display);
-  letter-spacing:-.065em;
-  text-transform:uppercase;
-  white-space:nowrap;
+  margin:0; padding:0;
+  font:650 var(--closing-heading-size)/1.08 var(--display);
+  text-transform:none; white-space:normal; letter-spacing:-.035em; max-width:100%;
 }
-.closing-profiles { display:grid; grid-template-columns:max-content max-content; gap:8px 32px; margin-top:64px; }
-.closing-profiles a { display:flex; align-items:center; gap:12px; width:fit-content; min-height:36px; font:600 14px/1.4 var(--sans); }
+.closing-note { min-width:0; }
+.closing-profiles {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0; margin:0;
+}
+.closing-profiles a {
+  display:flex; align-items:center; width:100%; min-width:0; min-height:44px;
+  padding:10px 12px; justify-content:space-between; gap:8px;
+  border:1px solid var(--footer-ink); font:550 14px/1.4 var(--display);
+}
 .closing-profiles a span:first-child { text-decoration:underline; text-decoration-color:transparent; text-underline-offset:5px; }
 .closing-profiles a:hover span:first-child { text-decoration-color:currentColor; }
 .closing-profiles a:focus-visible { outline:2px solid currentColor; outline-offset:5px; }
-@media(min-width:1680px) {
-  .closing h2 { font-size:108px; }
-}
-@media(max-width:1000px) {
-  .closing-inner { grid-template-columns:minmax(0, .85fr) minmax(0, 1.5fr); gap:5%; min-height:360px; }
-  .closing h2 { font-size:5.6vw; }
-  .closing-profiles { gap:6px 22px; }
-}
-@media(max-width:767px) {
-  .closing-inner { grid-template-columns:1fr; min-height:0; gap:36px; padding-block:42px 48px; }
-  .closing h2 { grid-row:1; font-size:clamp(29px, 7.8vw, 59px); letter-spacing:-.065em; }
-  .closing-profiles { margin-top:30px; gap:8px 42px; }
-  .closing-profiles a { min-height:40px; }
+.closing-profiles a:is(:hover,:focus-visible) { background:#2443b112; border-color:var(--footer-ink); }
+.closing-profiles a > span:last-child { flex-shrink:0; }
+@media(max-width:700px) {
+  .closing-inner { grid-template-columns:minmax(0,1fr); gap:24px; padding-block:28px; }
 }
 </style>

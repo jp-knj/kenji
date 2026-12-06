@@ -1,33 +1,27 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
 import InkHero from '../components/home/InkHero.astro';
 import Works from '../components/home/Works.astro';
 import InkAbout from '../components/home/InkAbout.astro';
 import Journal from '../components/home/Journal.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
-import water from '../assets/profile/gallery-water.webp';
 import { siteIdentity } from '../data/site';
 ---
 <BaseLayout
   title={siteIdentity.name}
-  description={`${siteIdentity.name}は、Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
+  description={`${siteIdentity.name}は、${siteIdentity.author}のポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
   bodyClass="portfolio-home ink-home"
-  styles={['/styles.css', '/display-fonts.css', '/ink.css']}
-  heroImage={water.src}
+  styles={['/styles.css']}
   themeColor="#2f57d8"
 >
   <canvas class="page-liquid" data-page-liquid aria-hidden="true"></canvas>
   <a class="skip-link" href="#main">本文へスキップ</a>
   <div class="reading-progress" aria-hidden="true"></div>
-  <header class="ink-header">
-    <nav aria-label="メインナビゲーション">
-      <a class="ink-brand" data-vt-brand href="#top" aria-label={`${siteIdentity.name} ホーム`}>{siteIdentity.monogram}<span aria-hidden="true">.</span></a>
-      <a href="/journal/">Journal <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
+  <Header />
   <main id="main" class="portfolio-frame" data-page-frame>
-    <InkHero image={water} />
+    <InkHero />
     <Works />
     <InkAbout />
     <Journal />
@@ -38,3 +32,18 @@ import { siteIdentity } from '../data/site';
     import '../scripts/ink-app.js';
   </script>
 </BaseLayout>
+
+<style>
+.page-liquid {
+  position:absolute; inset:0 0 auto; z-index:-1; display:block;
+  width:100%; height:100vh; height:100dvh; pointer-events:none; visibility:hidden;
+}
+:global(.ink-home[data-liquid-ready='true']) .page-liquid { visibility:visible; }
+.reading-progress {
+  position:fixed; z-index:80; top:0; left:0; height:3px; width:0;
+  background:var(--footer-paper); pointer-events:none;
+}
+.portfolio-frame { border:0; width:var(--frame-width); max-width:var(--frame-max); margin:0 auto; }
+.portfolio-frame :global(.page-width) { width:100%; max-width:none; }
+.portfolio-frame :global(section[id]) { scroll-margin-top:var(--section-scroll-margin,24px); }
+</style>

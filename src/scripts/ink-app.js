@@ -1,36 +1,50 @@
-import { mountInkPrintFallback } from './ink-print-fallback.js';
+import { createEventScope } from './event-scope.js';
+import { mountReadingProgress } from './reading-progress.js';
 import { mountPageLiquid } from './page-liquid.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
+import { mountWorksWaterMotion } from './works-water-motion.js';
+import { mountFluidSurfaces } from './fluid-surfaces.js';
+import { mountSharedPrint } from './shared-print.js';
+
+const events = createEventScope();
+events.on(window, 'pagehide', event => {
+  if (event.persisted) return;
+  events.dispose();
+});
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let sharedPrint;
+try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
+catch (error) { console.warn('Print unavailable.', error); }
+let fluidSurfaces;
+try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
+catch (error) { console.warn('Images are using their static surfaces.', error); }
 let pageLiquid;
 try { pageLiquid = mountPageLiquid(document.body, { motion: !reduced.matches }); }
 catch (error) { console.warn('The page is using its static backgrounds.', error); }
 let journalPreview;
 try { journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
+let worksWater;
+try { worksWater = mountWorksWaterMotion(document.querySelector('#works-section [data-floating-collection]'), { motion: !reduced.matches }); }
+catch (error) { console.warn('The work cards are using their static layout.', error); }
 
-// Work cards remain still; Hero also has a printed fallback if WebGL is unavailable.
-for (const root of document.querySelectorAll('[data-ink-field]')) {
-  try { mountInkPrintFallback(root, { variant: root.dataset.inkVariant || 'hero' }); }
-  catch (error) { console.warn('The ink print is using its photograph.', error); }
+function syncMotion() {
+  const motion = !reduced.matches;
+  sharedPrint?.setMotion(motion);
+  fluidSurfaces?.setMotion(motion);
+  pageLiquid?.setMotion(motion);
+  journalPreview?.setMotion(motion);
+  worksWater?.setMotion(motion);
 }
-reduced.addEventListener('change', () => {
-  pageLiquid?.setMotion(!reduced.matches);
-  journalPreview?.setMotion(!reduced.matches);
-});
+events.on(reduced, 'change', syncMotion);
+events.on(window, 'pageshow', syncMotion);
+syncMotion();
 
-const progress = document.querySelector('.reading-progress');
-if (progress) {
-  let frame = 0;
-  function updateProgress() {
-    frame = 0;
+mountReadingProgress(document.querySelector('.reading-progress'), {
+  measure() {
     const range = document.documentElement.scrollHeight - innerHeight;
-    progress.style.width = `${range > 0 ? Math.min(100, Math.max(0, scrollY / range * 100)) : 0}%`;
-  }
-  addEventListener('scroll', () => {
-    if (!frame) frame = requestAnimationFrame(updateProgress);
-  }, { passive: true });
-  addEventListener('resize', updateProgress, { passive: true });
-  updateProgress();
-}
+    return range > 0 ? scrollY / range : 0;
+  },
+  paint(element, fraction) { element.style.width = `${fraction * 100}%`; },
+});

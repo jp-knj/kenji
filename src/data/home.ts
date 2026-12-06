@@ -18,6 +18,7 @@ export type HomeVisual =
 interface ContentItem {
   kind: 'journal' | 'work';
   id: string;
+  description?: string;
   visual?: HomeVisual;
 }
 
@@ -38,15 +39,26 @@ export const pointFieldVisual: HomeVisual = {
   image: { src: '/assets/water-field-points.svg', width: 800, height: 600 },
 };
 
+const journalVisuals: Record<string, HomeVisual> = {
+  'astro-rust': { kind: 'image', image: workbench },
+  'clouds-and-dots': { kind: 'image', image: mist },
+  'beyond-a-title': { kind: 'image', image: study },
+  'water-field': { kind: 'image', image: water },
+};
+
+export function journalVisual(id: string): HomeVisual {
+  return journalVisuals[id] ?? pointFieldVisual;
+}
+
 export const thingsMade = [
-  { kind: 'work', id: 'water-field' },
+  { kind: 'work', id: 'water-field', description: '雲の反射、漂うカード、自己紹介の点描。触れながら確かめる、ウェブの小さな実験。' },
   {
     kind: 'external',
     id: 'astro-diagnostics',
     title: 'astro-diagnostics',
     href: 'https://github.com/jp-knj/astro-diagnostics',
     source: 'GitHub',
-    description: 'Astroのサイト構造を確かめる道具。ファイルをまたぐ問題と、変更による差分を見つける。',
+    description: 'Astroのサイト構造を確かめる開発ツール。ファイルをまたぐ問題や、変更による差分を見つけます。',
     visual: { kind: 'diagnostics' },
   },
 ] as const satisfies readonly HomeItem[];
@@ -77,11 +89,7 @@ export const inTheMaking = [
   {
     kind: 'journal',
     id: 'clouds-and-dots',
-    visual: {
-      kind: 'image',
-      image: mist,
-    },
   },
-  { kind: 'journal', id: 'beyond-a-title', visual: { kind: 'image', image: study } },
-  { kind: 'journal', id: 'water-field', visual: { kind: 'image', image: water } },
+  { kind: 'journal', id: 'beyond-a-title' },
+  { kind: 'journal', id: 'water-field' },
 ] as const satisfies readonly HomeItem[];

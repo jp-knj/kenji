@@ -1,16 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
+import { createContext } from 'node:vm';
+import { loadModule } from './helpers/modules.mjs';
 
-async function fixture({ reducedMotion = false, failedLiquid = false, failedPrint = false } = {}) {
+async function fixture({ reducedMotion = false, failedLiquid = false, failedWorks = false, nullLiquid = false, choice = null } = {}) {
   const progress = { style: {} };
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
-  const roots = [{ dataset: {} }, { dataset: { inkVariant: 'art' } }];
-  const print = [], liquid = { motion: undefined, setMotion(value) { this.motion = value; } };
+  const createdElements = [];
+  const liquid = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journal = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journalRoot = {};
+  const worksRoot = {}, works = { motion: undefined, setMotion(value) { this.motion = value; } };
   const dependencies = {
+    './shared-print.js': { mountSharedPrint: () => ({ setMotion() {}, setPaused() {} }) },
+    './fluid-surfaces.js': { mountFluidSurfaces: () => ({ setMotion() {} }) },
+    './works-water-motion.js': { mountWorksWaterMotion(root, options) {
+      assert.equal(root, worksRoot);
+      if (failedWorks) throw new Error('Motion unavailable');
+      works.motion = options.motion;
+      return works;
+    } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
       assert.equal(root, journalRoot);
       journal.motion = options.motion;
@@ -18,38 +27,35 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedPrin
     } },
     './page-liquid.js': { mountPageLiquid(_root, options) {
       if (failedLiquid) throw new Error('GPU unavailable');
+      if (nullLiquid) return null;
       liquid.motion = options.motion;
       return liquid;
     } },
-    './ink-print-fallback.js': { mountInkPrintFallback(root, options) {
-      if (failedPrint) throw new Error('Canvas unavailable');
-      print.push({ root, ...options });
-    } },
+
   };
   const events = new EventTarget();
   const document = {
     body: {}, documentElement: { scrollHeight: 3000 },
-    querySelectorAll: () => roots,
-    querySelector: selector => selector === '.reading-progress' ? progress : selector === '[data-journal-preview]' ? journalRoot : null,
+    createElement(tag) { createdElements.push(tag); return {}; },
+    querySelector: selector => ({ '.reading-progress': progress, '[data-journal-preview]': journalRoot,
+      '#works-section [data-floating-collection]': worksRoot })[selector] ?? null,
   };
-  const context = createContext({ document, matchMedia: () => reduced,
+  const context = createContext({ document, window: events, cancelAnimationFrame() {}, matchMedia: () => reduced,
+    sessionStorage: { getItem: () => choice },
     console: { warn() {} }, innerHeight: 1000, scrollY: 500,
     requestAnimationFrame: callback => { callback(); return 1; },
     addEventListener: events.addEventListener.bind(events),
   });
-  const module = new SourceTextModule(readFileSync(new URL('../../src/scripts/ink-app.js', import.meta.url), 'utf8'), { context });
-  await module.link(specifier => new SyntheticModule(Object.keys(dependencies[specifier]), function () {
-    for (const [key, value] of Object.entries(dependencies[specifier])) this.setExport(key, value);
-  }, { context }));
-  await module.evaluate();
-  return { progress, print, liquid, journal, reduced };
+  await loadModule(new URL('../../src/scripts/ink-app.js', import.meta.url), context, dependencies);
+  return { progress, createdElements, liquid, journal, works, reduced, events };
 }
 
-test('one liquid renderer starts automatically while work cards use still prints', async () => {
+test('one liquid renderer starts alongside moving work cards with intact printed artwork', async () => {
   const f = await fixture();
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
-  assert.deepEqual(f.print.map(item => item.variant), ['hero', 'art']);
+  assert.equal(f.works.motion, true);
+  assert.deepEqual(f.createdElements, []);
   assert.equal(f.progress.style.width, '25%');
 });
 
@@ -57,20 +63,58 @@ test('OS reduced motion starts the liquid still and updates it without playback 
   const f = await fixture({ reducedMotion: true });
   assert.equal(f.liquid.motion, false);
   assert.equal(f.journal.motion, false);
+  assert.equal(f.works.motion, false);
   f.reduced.matches = false;
   f.reduced.dispatchEvent(new Event('change'));
   assert.equal(f.liquid.motion, true);
   assert.equal(f.journal.motion, true);
+  assert.equal(f.works.motion, true);
   f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));
   assert.equal(f.liquid.motion, false);
   assert.equal(f.journal.motion, false);
+  assert.equal(f.works.motion, false);
 });
 
-test('GPU and canvas failures preserve independent static content and progress', async () => {
-  const partial = await fixture({ failedLiquid: true });
-  assert.equal(partial.print.length, 2);
-  const unavailable = await fixture({ failedLiquid: true, failedPrint: true });
-  assert.equal(unavailable.progress.style.width, '25%');
-  unavailable.reduced.dispatchEvent(new Event('change'));
+test('retired stored preferences cannot leave Home paused without a settings panel', async () => {
+  const f = await fixture({ choice: 'off' });
+  assert.equal(f.liquid.motion, true);
+  assert.equal(f.journal.motion, true);
+  assert.equal(f.works.motion, true);
+  f.reduced.matches = true;
+  f.events.dispatchEvent(new Event('pageshow'));
+  assert.equal(f.liquid.motion, false);
+  assert.equal(f.journal.motion, false);
+  assert.equal(f.works.motion, false);
+});
+
+for (const failure of ['failedLiquid', 'nullLiquid']) test(`${failure} creates no replacement canvas and preserves other effects`, async () => {
+  const f = await fixture({ [failure]: true });
+  assert.deepEqual(f.createdElements, []);
+  assert.equal(f.progress.style.width, '25%');
+  assert.equal(f.journal.motion, true);
+  assert.equal(f.works.motion, true);
+  f.reduced.matches = true;
+  f.reduced.dispatchEvent(new Event('change'));
+  assert.equal(f.journal.motion, false);
+  assert.equal(f.works.motion, false);
+  assert.deepEqual(f.createdElements, []);
+});
+
+test('work motion failure preserves independent effects and progress', async () => {
+  const f = await fixture({ failedWorks: true });
+  assert.equal(f.journal.motion, true);
+  assert.equal(f.progress.style.width, '25%');
+});
+
+test('motion preference listener survives BFCache but is removed after navigation', async () => {
+  const f = await fixture();
+  f.events.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
+  f.reduced.matches = true;
+  f.reduced.dispatchEvent(new Event('change'));
+  assert.equal(f.liquid.motion, false);
+  f.events.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: false }));
+  f.reduced.matches = false;
+  f.reduced.dispatchEvent(new Event('change'));
+  assert.equal(f.liquid.motion, false);
 });

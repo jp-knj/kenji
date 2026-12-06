@@ -3,7 +3,7 @@
 
 Install build dependencies with: python -m pip install fonttools brotli
 Run from any directory with: python scripts/subset-fonts.py
-The downloaded original TTF files stay in a temporary cache, outside public/.
+The downloaded original font files stay in a temporary cache, outside public/.
 """
 from __future__ import annotations
 
@@ -15,9 +15,11 @@ from urllib.request import urlopen
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "public" / "assets" / "fonts"
+NAME_CODEPOINTS = {ord(character) for character in "吴健治"}
 SOURCES = {
     "syne": {
         "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/syne/Syne%5Bwght%5D.ttf",
@@ -25,17 +27,29 @@ SOURCES = {
         "cache": "syne-variable.ttf",
         "output": "syne-variable.woff2",
     },
-    "manrope": {
-        "url": "https://raw.githubusercontent.com/google/fonts/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf",
-        "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
-        "cache": "manrope-variable.ttf",
-        "output": "manrope-variable.woff2",
+    "zen-kaku-400": {
+        "url": "https://kinari.yohaku.dev/_astro/fonts/73d0adfaad0773f8.woff2",
+        "sha256": "808ac401470e9d1a6a4282f0a600b9dfbb1e99ad5b211d02bea879dc97caf8f5",
+        "cache": "zen-kaku-gothic-new-400.woff2",
+        "output": "zen-kaku-gothic-new-400-subset.woff2",
     },
-    "noto-sans-jp": {
+    "zen-kaku-500": {
+        "url": "https://kinari.yohaku.dev/_astro/fonts/a43c510199c9c490.woff2",
+        "sha256": "325556beb0e6d5a150d04b08829407825ab8063e1a0e391f9742a1238858f894",
+        "cache": "zen-kaku-gothic-new-500.woff2",
+        "output": "zen-kaku-gothic-new-500-subset.woff2",
+    },
+    "zen-kaku-700": {
+        "url": "https://kinari.yohaku.dev/_astro/fonts/7f9f96089c4fafa6.woff2",
+        "sha256": "8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533",
+        "cache": "zen-kaku-gothic-new-700.woff2",
+        "output": "zen-kaku-gothic-new-700-subset.woff2",
+    },
+    "chinese-name": {
         "url": "https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf",
         "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
         "cache": "noto-sans-jp-variable.ttf",
-        "output": "noto-sans-jp-subset.woff2",
+        "output": "chinese-name-400-subset.woff2",
     },
 }
 
@@ -75,7 +89,9 @@ def main() -> None:
 
     for family, spec in SOURCES.items():
         font = TTFont(original_font(spec, args.cache), recalcTimestamp=False)
-        if family == "noto-sans-jp":
+        if family == "chinese-name":
+            instantiateVariableFont(font, {"wght": 400}, inplace=True)
+        if family.startswith("zen-kaku-") or family == "chinese-name":
             options = subset.Options()
             options.layout_features = ["*"]
             options.name_IDs = ["*"]
@@ -84,19 +100,23 @@ def main() -> None:
             options.notdef_glyph = True
             options.notdef_outline = True
             subsetter = subset.Subsetter(options=options)
-            subsetter.populate(unicodes=codepoints)
+            subsetter.populate(unicodes=NAME_CODEPOINTS if family == "chinese-name" else codepoints)
             subsetter.subset(font)
             cmap = font.getBestCmap()
-            missing = sorted(character for character in characters
-                             if is_japanese(ord(character)) and ord(character) not in cmap)
+            # The explicitly marked Chinese name uses its own three-glyph face.
+            required = NAME_CODEPOINTS if family == "chinese-name" else {
+                ord(character) for character in characters
+                if is_japanese(ord(character)) and ord(character) not in NAME_CODEPOINTS
+            }
+            missing = sorted(chr(codepoint) for codepoint in required if codepoint not in cmap)
             if missing:
-                raise RuntimeError(f"Missing Japanese characters in subset: {''.join(missing)}")
+                raise RuntimeError(f"Missing characters in {family} subset: {''.join(missing)}")
         font.flavor = "woff2"
         output = ASSETS / spec["output"]
         font.save(output)
         font.close()
         print(f"{output.relative_to(ROOT)}: {output.stat().st_size:,} bytes")
-    print(f"Japanese subset covers text from {len(inputs)} source files.")
+    print(f"Japanese subsets and the Chinese name face cover CJK text from {len(inputs)} source files.")
 
 
 if __name__ == "__main__":

@@ -1,52 +1,321 @@
 ---
-import workbench from '../../assets/profile/gallery-workbench.webp';
-import forest from '../../assets/profile/gallery-forest.webp';
+import { aboutGallery } from '../../data/about';
+import { siteIdentity } from '../../data/site';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 ---
-<section class="ink-about" id="about" data-about-materials data-paper-texture="/assets/textures/natural-paper.png" aria-labelledby="about-heading" data-liquid-theme="gray" data-liquid-bleed="24" data-liquid-strength=".7">
+<section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
-    <header class="about-title-band">
+    <header class="about-heading-row">
       <h2 id="about-heading">A little about me.</h2>
     </header>
-    <div class="about-collage" aria-label="インク、紙、制作風景と水辺のコラージュ">
-      <figure class="about-ink-panel">
-        <div class="about-material about-ink" data-about-material="ink" aria-hidden="true"></div>
-        <figcaption>手を動かす</figcaption>
-      </figure>
-      <div class="about-material-stack" aria-hidden="true">
-        <div class="about-material about-gradient" data-about-material="gradient"></div>
-        <div class="about-material about-drops" data-about-material="drops"><i></i><i></i><i></i></div>
-      </div>
-      <figure class="about-paper-panel">
-        <div class="about-material about-paper-photo" data-about-material="paper">
-          <img src={workbench.src} alt="ノートパソコンとスケッチを広げた制作机。" width={workbench.width} height={workbench.height} loading="lazy" decoding="async" />
+    <div class="about-observations">
+      <div class="about-gallery">
+        <div class="about-intro text-grain-root" data-shared-print="halo">
+          <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
+          <ul class="about-bio">
+            <li><a href="https://plaid.co.jp/" target="_blank" rel="noopener noreferrer" aria-label="PLAID, Inc.（新しいタブで開く）">PLAID, Inc.<ExternalLinkIcon /></a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
+            <li><a href="https://astro.build/" target="_blank" rel="noopener noreferrer" aria-label="Astro（新しいタブで開く）">Astro<ExternalLinkIcon /></a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer" aria-label="Astro Japan Community（新しいタブで開く）">Astro Japan Community<ExternalLinkIcon /></a>を主催しています。</li>
+          </ul>
         </div>
-        <figcaption>つくる日々</figcaption>
-      </figure>
-      <figure class="about-landscape-panel">
-        <div class="about-material about-halftone" data-about-material="halftone">
-          <img src={forest.src} alt="水辺に広がる木立と、水面に映る光。" width={forest.width} height={forest.height} loading="lazy" decoding="async" />
-        </div>
-        <figcaption>見方をひろげる</figcaption>
-      </figure>
-    </div>
-    <div class="about-story">
-      <p class="about-lead">見た目を考え、<br />コードを書き、<br />動かして確かめる。</p>
-      <div class="about-copy">
-        <p>Kenjiです。デザインと実装を行き来しながら、見た目と動き、それを支える仕組みをつくっています。Astroのメンテナーとして開発に参加し、日本のコミュニティも運営しています。</p>
-        <p>山口出身。マニラで働いた経験があり、いまは杭州と東京で暮らしています。場所やことばが変わると、当たり前のことにも違う見方が生まれる。その気づきを、つくることにつなげています。</p>
-        <nav class="about-links" aria-label="自己紹介の関連リンク">
-          <a href="https://github.com/jp-knj" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
-          <a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer">Astro Japan <span aria-hidden="true">↗</span><span class="visually-hidden">（新しいタブで開く）</span></a>
-        </nav>
+        <div class="about-gallery-divider" aria-hidden="true"><span></span></div>
+        {aboutGallery.map(group => (
+          <div class={`about-photo-column about-column-${group.id}`}>
+            {group.photos.length > 0 && <div class:list={['about-photo-composition', { 'about-portrait-group': group.id === 'china' || group.id === 'station' }]}>
+              <div class:list={['about-photo-group', { 'about-china-layout': group.id === 'china' }]}>
+                {group.photos.map(photo => (
+                  <figure class={`about-photo-card about-photo-${photo.id}`}>
+                    <div class:list={['about-photo-surface', { 'about-station-layout': photo.splitPortrait }]}>
+                      <div class={`about-material about-material-${photo.id}`}
+                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0"
+                        data-fluid-crop={photo.id === 'portrait' ? 'element' : undefined}
+                        style={`--frame-ratio:${photo.ratio};--focal-y:${photo.y * 100}%`}>
+                        <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`]} data-fluid-content
+                          data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? '1.8' : undefined}>
+                          <img data-print-source={photo.ink ? true : undefined} data-object-y={photo.y}
+                            src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
+                            loading="lazy" decoding="async" />
+                        </div>
+                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+                      </div>
+                      {photo.splitPortrait && <div class="about-station-person" aria-hidden="true"
+                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0" data-fluid-crop="element">
+                        <div class="about-photo-content" data-fluid-content>
+                          <img src={photo.image.src} alt="" width={photo.image.width} height={photo.image.height} loading="lazy" decoding="async" />
+                        </div>
+                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+                      </div>}
+                    </div>
+                    <figcaption><ul><li>{photo.href ? <a href={photo.href} target="_blank" rel="noopener noreferrer" aria-label={`${photo.caption}（新しいタブで開く）`}>{photo.caption}<ExternalLinkIcon /></a> : photo.caption}{photo.note && <>：{photo.note}</>}</li></ul></figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>}
+          </div>
+        ))}
       </div>
     </div>
-    <footer class="about-colophon">
-      <p class="about-texture-credit">
-        <a href="https://www.toptal.com/designers/subtlepatterns/natural-paper/" target="_blank" rel="noopener noreferrer">Natural Paper<span class="visually-hidden">（新しいタブで開く）</span></a>
-        <span>by Mihaela Hinayon</span>
-        <a href="/third-party-licenses.txt" data-astro-prefetch="false">CC BY-SA 3.0</a>
-      </p>
-    </footer>
   </div>
 </section>
+<style>
+.ink-about {
+  --about-paper:#f6f3ea;
+  --about-blue:#2f57d8;
+  --about-navy:#091d70;
+  --about-orange:#f0522b;
+  --about-ochre:#b58b4b;
+  --about-rule:color-mix(in srgb,var(--about-navy) 24%,transparent);
+  --section-scroll-margin:-1px;
+  isolation:isolate;
+  padding:0 var(--section-inset) clamp(80px,8vw,128px);
+  background:var(--about-paper);
+  box-shadow:0 0 0 100vmax var(--about-paper);
+  clip-path:inset(0 -100vmax);
+  color:var(--about-navy);
+  border-top:1px solid var(--about-rule);
+  margin:0;
+  position:relative;
+}
+.ink-about:before {
+  content:"";
+  pointer-events:none;
+  background-image:radial-gradient(circle at 3px 5px,#63504422 .7px,#0000 1px),radial-gradient(circle at 8px 2px,#b1946930 .9px,#0000 1.2px),radial-gradient(at 25% 45%,#b1946910,#0000 65%);
+  background-size:17px 23px,29px 31px,100% 100%;
+  position:absolute;
+  inset:0 -100vmax;
+}
+:global(.ink-home[data-liquid-ready='true']) .ink-about:before { display:none; }
+:global(.ink-home[data-liquid-ready='true']) .ink-about { background:transparent; box-shadow:none; }
+.about-anchor { position:absolute; top:0; }
+.about-sheet { z-index:1; min-width:0; position:relative; }
+.about-heading-row {
+  margin-inline:calc(-1 * var(--section-inset));
+  padding:clamp(32px,3.5vw,56px) var(--section-inset);
+  background:var(--about-blue);
+  box-shadow:0 0 0 100vmax var(--about-blue);
+  clip-path:inset(0 -100vmax);
+  color:#fff;
+}
+.about-heading-row h2 {
+  max-width:100%;
+  color:inherit;
+  font:650 clamp(3rem,5.75vw,6rem)/1.05 var(--display);
+  letter-spacing:-.04em;
+  text-wrap:balance;
+  margin:0;
+}
+.about-observations { padding-top:clamp(40px,5vw,80px); }
+.about-gallery {
+  --photo-gap:12px;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:start;
+  column-gap:var(--photo-gap);
+  row-gap:clamp(40px,5vw,80px);
+}
+.about-intro {
+  grid-area:1/6/auto/-1;
+  align-self:center;
+  min-width:0;
+  position:relative;
+  margin:-18px;
+  padding:18px;
+  padding-inline-start:calc(18px + clamp(12px,2vw,32px));
+}
+.about-name {
+  margin:0 0 24px;
+  font:500 1.5rem/1.5 var(--sans);
+}
+.about-name strong { font-weight:inherit; }
+.about-name-chinese { font-family:'Yohaku Chinese Name',var(--sans); font-weight:400; }
+.about-bio {
+  max-width:30em;
+  font:400 clamp(1rem,1.25vw,1.125rem)/1.95 var(--sans);
+  letter-spacing:.015em;
+  line-break:strict;
+  overflow-wrap:anywhere;
+  margin:0;
+  padding-inline-start:1.1em;
+}
+.about-bio li + li { margin-top:1em; }
+.about-bio a,
+.about-photo-card figcaption a {
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:.2em;
+}
+.about-bio a:hover,
+.about-photo-card figcaption a:hover { color:var(--about-blue); }
+.about-gallery-divider {
+  grid-area:2/1/auto/-1;
+  display:flex;
+  align-items:center;
+  gap:24px;
+}
+.about-gallery-divider:before {
+  content:"";
+  height:1px;
+  flex:1;
+  background:var(--about-rule);
+}
+.about-gallery-divider span {
+  width:24px;
+  aspect-ratio:1;
+  background:var(--about-orange);
+}
+.about-photo-column { min-width:0; }
+.about-column-china { grid-area:1/1/auto/span 5; }
+.about-column-conference { grid-area:3/1/auto/span 5; }
+.about-column-station { grid-area:3/8/auto/span 5; }
+.about-column-lake { grid-area:4/1/auto/span 6; }
+.about-column-street { grid-area:4/8/auto/span 3; }
+.about-column-koi { grid-area:4/11/auto/span 2; }
+.about-portrait-group { --portrait-width:57%; }
+.about-photo-card {
+  isolation:isolate;
+  min-width:0;
+  margin:0;
+  position:relative}
+.about-photo-surface {
+  position:relative}
+.about-material {
+  isolation:isolate;
+  width:100%;
+  aspect-ratio:var(--frame-ratio);
+  position:relative;
+  overflow:hidden}
+.about-photo-content {
+  position:absolute;
+  inset:0}
+.about-photo-content>img {
+  filter:grayscale(1);
+  object-fit:cover;
+  object-position:50% var(--focal-y);
+  opacity:1;
+  width:100%;
+  height:100%;
+  display:block;
+  position:absolute;
+  inset:0}
+.about-photo-content[data-print-ready='true']>[data-print-source] {
+  opacity:0}
+.about-fluid-canvas {
+  position:absolute;
+  inset:-24px;
+  width:calc(100% + 48px);
+  height:calc(100% + 48px);
+  max-width:none;
+  pointer-events:none;
+  visibility:hidden}
+[data-fluid-ready='true']>.about-photo-content {
+  opacity:0}
+[data-fluid-ready='true']>.about-fluid-canvas {
+  visibility:visible}
+@media (prefers-reduced-motion:reduce) {
+  [data-fluid-ready='true']>.about-photo-content { opacity:1; }
+  [data-fluid-ready='true']>.about-fluid-canvas { visibility:hidden; }
+}
+.about-china-layout {
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  display:grid}
+.about-china-layout>.about-photo-card {
+  display:contents}
+.about-china-layout .about-material {
+  grid-area:1/1}
+.about-material-mural {
+  aspect-ratio:4/3;
+  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
+  mask-size:calc(32% - var(--photo-gap) / 2) 100%,calc(68% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
+  mask-position:0 0,100% 0;
+  mask-repeat:no-repeat}
+.about-material-portrait {
+  width:calc(68% - var(--photo-gap) / 2);
+  height:calc(50% - var(--photo-gap) / 2);
+  aspect-ratio:auto;
+  place-self:end}
+.about-material-portrait .about-photo-content>img {
+  width:calc((100% + var(--photo-gap) / 2) / .68);
+  object-fit:fill;
+  max-width:none;
+  height:auto;
+  inset:auto 0 0 auto}
+.about-china-layout figcaption {
+  grid-column:1/-1}
+.about-china-layout .about-photo-mural figcaption {
+  grid-row:2}
+.about-china-layout .about-photo-portrait figcaption {
+  grid-row:3;
+  padding-top:4px}
+.about-station-layout {
+  width:var(--portrait-width)}
+.about-station-layout>.about-material {
+  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
+  mask-size:calc(52% - var(--photo-gap) / 2) 100%,calc(48% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
+  mask-position:0 0,100% 0;
+  mask-repeat:no-repeat}
+.about-station-person {
+  width:calc(48% - var(--photo-gap) / 2);
+  height:calc(50% - var(--photo-gap) / 2);
+  position:absolute;
+  bottom:0;
+  right:0;
+  overflow:hidden}
+.about-station-person .about-photo-content>img {
+  width:calc((100% + var(--photo-gap) / 2) / .48);
+  max-width:none;
+  height:auto;
+  inset:auto 0 0 auto}
+.about-material-portrait .about-photo-content>img,
+.about-station-person .about-photo-content>img {
+  filter:grayscale(1) blur(.8px)}
+.about-photo-card figcaption {
+  color:var(--about-navy);
+  font:400 .875rem/1.65 var(--sans);
+  line-break:strict;
+  overflow-wrap:anywhere;
+  margin:0;
+  padding:10px 0 0}
+.about-photo-card figcaption ul { margin:0; padding-inline-start:1.1em; }
+
+.about-china-layout .about-photo-surface { display:contents; }
+/* Transparent cuts expose the same paper texture as the surrounding section. */
+.about-material-conference {
+  mask-image:linear-gradient(to right,
+    #000 calc(100% / 3 - var(--photo-gap) / 2),
+    transparent calc(100% / 3 - var(--photo-gap) / 2) calc(100% / 3 + var(--photo-gap) / 2),
+    #000 calc(100% / 3 + var(--photo-gap) / 2) calc(200% / 3 - var(--photo-gap) / 2),
+    transparent calc(200% / 3 - var(--photo-gap) / 2) calc(200% / 3 + var(--photo-gap) / 2),
+    #000 calc(200% / 3 + var(--photo-gap) / 2));
+}
+@media (width<=1100px) {
+  .about-bio { font-size:1rem; }
+}
+@media (width<=860px) {
+  .ink-about { padding-bottom:72px; }
+  .about-heading-row { padding-block:28px; }
+  .about-heading-row h2 {
+    max-width:11ch;
+    font-size:clamp(2.75rem,8vw,4.5rem);
+    line-height:1.05;
+  }
+  .about-observations { padding-top:36px; }
+  .about-photo-card figcaption { padding-top:8px; }
+}
+@media (width<=640px) {
+  .about-gallery {
+    --photo-gap:10px;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    row-gap:36px;
+  }
+  .about-intro { grid-area:1/1/auto/-1; padding-inline-start:18px; }
+  .about-bio { max-width:36em; font-size:1rem; }
+  .about-column-china { grid-area:2/1/auto/-1; }
+  .about-gallery-divider { grid-area:3/1/auto/-1; }
+  .about-column-conference { grid-area:4/1/auto/-1; }
+  .about-column-station { grid-area:5/1/auto/-1; }
+  .about-column-lake { grid-area:6/1/auto/-1; }
+  .about-column-street { grid-area:7/1/auto/span 2; }
+  .about-column-koi { grid-area:7/3/auto/span 2; }
+}
+</style>
