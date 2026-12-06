@@ -2,26 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo'}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
-  const fields=[],owners=[],triggers=[];
+  const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[];let decodes=0;
+  const measurements=Array(count).fill(0);
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
     texSubImage2D(...args){fields.push(Float32Array.from(args.at(-1)));},
+    texImage2D(...args){if(args.length===6)sources.push(args.at(-1));},
+    uniform1f(name,value){if(name==='u_mode')modes.push(value);},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
-    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{}});
+    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{decodes++;}});
     const owner=Object.assign(new EventTarget(),{dataset:remote?{fluidTriggers:'[data-test-print-trigger]'}:{},
       getBoundingClientRect:()=>({left:20,top:20+i*100,width:280,height:80})});
     owners.push(owner);
     triggers.push(Object.assign(new EventTarget(),{getBoundingClientRect:()=>({left:0,top:0,width:200,height:100})}));
-    return Object.assign(new EventTarget(),{dataset:{sharedPrint:'photo'},classList:{contains:()=>false},
-      closest:()=>wrapped||remote?owner:null,
+    return Object.assign(new EventTarget(),{dataset:{sharedPrint:mode,printSpacing:'1.8',...(mode==='paper'?{printTriggers:'[data-test-print-trigger]'}:{})},
+      classList:{contains:name=>mode==='paper'&&name==='ink-paper'},
+      closest:()=>mode!=='paper'&&(wrapped||remote)?owner:null,
       append(c){c.parentElement=this;attached.push(c);},
-      querySelector:()=>source,getBoundingClientRect:()=>({left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80})});
+      querySelector:()=>source,getBoundingClientRect:()=>{measurements[i]++;return {left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80};}});
   });
-  const document=Object.assign(new EventTarget(),{hidden:false,querySelectorAll:selector=>selector==='[data-shared-print]'?elements:triggers,
+  const document=Object.assign(new EventTarget(),{hidden:false,fonts:Object.assign(new EventTarget(),{ready:Promise.resolve()}),querySelectorAll:selector=>selector==='[data-shared-print]'?elements:triggers,
     body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
       const c=Object.assign(new EventTarget(),{style:{},dataset:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
         if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,url:source.src,width:source.width,height:source.height,frame:draws.length};}};
@@ -31,11 +35,16 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const context=createContext({document,window,EventTarget,Event,console:{warn(){}},devicePixelRatio:1,innerWidth:1200,innerHeight:800,
     requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},cancelAnimationFrame:id=>frames.delete(id),
     IntersectionObserver:class {constructor(fn){observer=fn;}observe(){}disconnect(){}},ResizeObserver:class{constructor(fn){resizeObserver=fn;}observe(){}disconnect(){}}});
-  const module=await loadModule(new URL('../../src/scripts/shared-print.js',import.meta.url),context);
+  const module=await loadModule(new URL('../../src/scripts/shared-print.js',import.meta.url),context,{
+    './fluid-text-texture.js':{createFluidTextTexture(_element,rect,scale){
+      const raster={width:Math.ceil(rect.width*scale),height:Math.ceil(rect.height*scale)};
+      textRasters.push(raster);return raster;
+    }},
+  });
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,owners,triggers,fields,document,window,frames,canvases,attached,draws,textures,advance,ready,
+  return {instance,elements,owners,triggers,fields,sources,modes,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
     visibility(target,isIntersecting){observer([{target,isIntersecting}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
 }
@@ -56,6 +65,114 @@ test('seven images share one GPU context, suspend, restore and release on naviga
   f.instance.setMotion(false);f.advance(4016);f.elements[0].dispatchEvent(Object.assign(new Event('pointerdown'),{clientX:100,clientY:60}));assert.equal(f.frames.size,0);
   f.window.dispatchEvent(Object.assign(new Event('pagehide'),{persisted:false}));
   assert.equal(f.attached.length,0);assert.equal(f.textures.size,0);assert.ok(f.elements.every(e=>!e.dataset.printReady));
+});
+
+test('offscreen prints are never measured and visible prints reuse dimensions throughout a wave',async()=>{
+  const f=await fixture({count:3});
+  f.advance(0);
+  assert.deepEqual(f.measurements,[0,0,0]);
+  assert.equal(f.decodes(),0);
+  await f.ready();
+  f.visibility(f.elements[0],false);f.advance(20);
+  f.elements[1].dispatchEvent(Object.assign(new Event('pointerdown'),{clientX:100,clientY:160}));
+  f.measurements.fill(0);
+  const before=f.draws.length;
+  for(let n=1;n<=20;n++)f.advance(20+n*30);
+  assert.ok(f.draws.length>before,'The water still animates');
+  assert.deepEqual(f.measurements,[0,0,0],'Neither active, resting nor offscreen prints force per-frame layout reads');
+  f.instance.destroy();
+});
+
+test('a resized print uses the pending decode once with its latest dimensions',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const element=f.elements[0],source=element.querySelector('[data-print-source]');
+  let resolve,decodes=0;
+  source.decode=()=>{decodes++;return new Promise(done=>{resolve=done;});};
+  source.dispatchEvent(new Event('load'));f.advance(30);
+  element.getBoundingClientRect=()=>({left:20,top:20,width:560,height:160});
+  f.resize(element);f.advance(60);
+  assert.equal(decodes,1);
+  resolve();await new Promise(setImmediate);f.advance(90);
+  assert.equal(f.attached[0].width,560);
+  assert.equal(f.attached[0].height,160);
+  assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('finishing a decode offscreen defers layout and painting until re-entry',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const element=f.elements[0],source=element.querySelector('[data-print-source]');
+  let resolve;
+  source.decode=()=>new Promise(done=>{resolve=done;});
+  source.dispatchEvent(new Event('load'));f.advance(30);
+  f.visibility(element,false);f.resize(element);f.advance(60);
+  f.measurements.fill(0);
+  const draws=f.draws.length;
+  resolve();await new Promise(setImmediate);f.advance(90);
+  assert.deepEqual(f.measurements,[0]);assert.equal(f.draws.length,draws);
+  f.visibility(element,true);f.advance(120);await new Promise(setImmediate);f.advance(150);
+  assert.ok(f.draws.length>draws);
+  f.instance.destroy();
+});
+
+test('font completion refreshes text dimensions and texture without an idle loop',async()=>{
+  const f=await fixture({count:1,mode:'halo'});await f.ready();
+  assert.equal(f.textRasters.length,1);
+  const before=f.textRasters[0];
+  f.elements[0].getBoundingClientRect=()=>({left:20,top:20,width:560,height:160});
+  f.document.fonts.dispatchEvent(new Event('loadingdone'));f.advance(30);
+  await new Promise(setImmediate);f.advance(60);
+  assert.equal(f.textRasters.length,2);
+  assert.equal(f.textRasters[1].width,before.width*2);
+  assert.equal(f.attached[0].width,560);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('DPR changes repaint the cached photograph without another source upload',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const uploads=f.sources.length;
+  f.context.devicePixelRatio=2;
+  f.window.dispatchEvent(new Event('resize'));f.advance(30);
+  assert.equal(f.attached[0].width,490);
+  assert.equal(f.sources.length,uploads);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('pointer coordinates follow the current screen position after scrolling',async()=>{
+  const snapshots=[];
+  for(const shift of [0,200]){
+    const f=await fixture({count:1});await f.ready();
+    f.elements[0].getBoundingClientRect=()=>({left:20,top:20+shift,width:280,height:80});
+    f.elements[0].dispatchEvent(Object.assign(new Event('pointerdown'),{clientX:100,clientY:60+shift}));
+    f.advance(30);f.advance(80);
+    snapshots.push(f.fields.at(-1));f.instance.destroy();
+  }
+  assert.deepEqual(snapshots[0],snapshots[1]);
+});
+
+test('Footer paper shares the photo water field without loading or rasterizing a photograph',async()=>{
+  const snapshots=[];
+  for(const mode of ['photo','paper']) {
+    const f=await fixture({count:1,remote:true,mode});await f.ready();
+    assert.equal(f.contexts(),1);assert.equal(f.frames.size,0);
+    if(mode==='paper') {
+      assert.equal(f.decodes(),0);
+      assert.equal(f.sources[0].width,1);assert.equal(f.sources[0].height,1);
+      assert.equal(f.modes.at(-1),4);
+    }
+    const touch=Object.assign(new Event('pointermove',{cancelable:true}),{pointerType:'touch',clientX:150,clientY:50});
+    f.triggers[0].dispatchEvent(touch);f.advance(30);f.advance(80);
+    assert.equal(touch.defaultPrevented,false);
+    snapshots.push(f.fields.at(-1));
+    assert.ok(snapshots.at(-1).some(value=>value!==0));
+    f.instance.setMotion(false);f.advance(100);
+    assert.ok(f.fields.at(-1).every(value=>value===0));
+    assert.equal(f.elements[0].dataset.printReady,'true','Reduced motion preserves the complete print');
+    assert.equal(f.frames.size,0);
+    f.instance.destroy();f.triggers[0].dispatchEvent(new Event('focusin'));
+    assert.equal(f.frames.size,0);assert.equal(f.textures.size,0);
+  }
+  assert.deepEqual(snapshots[0],snapshots[1],'Photos and Footer points follow the identical wave');
 });
 
 test('direct prints, photo wrappers and Journal rows share the same local water gesture',async()=>{

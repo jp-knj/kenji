@@ -1,5 +1,6 @@
 ---
 import { aboutGallery } from '../../data/about';
+import { siteIdentity } from '../../data/site';
 ---
 <section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45">
   <span id="study" class="about-anchor" aria-hidden="true"></span>
@@ -8,11 +9,15 @@ import { aboutGallery } from '../../data/about';
       <h2 id="about-heading">A little about me.</h2>
     </header>
     <div class="about-observations">
-      <div class="about-gallery-label"><p>日々の風景と、学びの場</p></div>
-      <div class="about-gallery" aria-label="日々の風景を集めた7枚の写真">
-        <div class="about-color-block about-block-orange" aria-hidden="true"></div>
-        <div class="about-color-block about-block-ochre" aria-hidden="true"></div>
-        <div class="about-color-block about-block-blue" aria-hidden="true"></div>
+      <div class="about-gallery">
+        <div class="about-intro text-grain-root" data-shared-print="halo">
+          <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
+          <ul class="about-bio">
+            <li><a href="https://plaid.co.jp/">PLAID, Inc.</a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
+            <li><a href="https://astro.build/">Astro</a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/">Astro Japan Community</a>を主催しています。</li>
+          </ul>
+        </div>
+        <div class="about-gallery-divider" aria-hidden="true"><span></span></div>
         {aboutGallery.map(group => (
           <div class={`about-photo-column about-column-${group.id}`}>
             {group.photos.length > 0 && <div class:list={['about-photo-composition', { 'about-portrait-group': group.id === 'china' || group.id === 'station' }]}>
@@ -40,20 +45,10 @@ import { aboutGallery } from '../../data/about';
                         <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
                       </div>}
                     </div>
-                    <figcaption><span>{photo.caption}<span class="about-photo-note">{photo.note}</span></span></figcaption>
+                    <figcaption><ul><li>{photo.href ? <a href={photo.href}>{photo.caption}</a> : photo.caption}{photo.note && <>：{photo.note}</>}</li></ul></figcaption>
                   </figure>
                 ))}
               </div>
-              {group.id === 'china' && <div class="about-color-block about-block-china" aria-hidden="true"></div>}
-              {group.id === 'koi' && <div class="about-color-block about-block-koi" aria-hidden="true"></div>}
-            </div>}
-            {group.id === 'station' && <div class="about-intro text-grain-root" data-shared-print="halo">
-              <h3 class="about-thought">設計と実装のあいだ。</h3>
-              <p class="about-bio">Kenjiです。デザインエンジニアとして、画面の見え方から、それを支える仕組みまで考えています。Astroのメンテナーとして開発に参加し、Astro Japan Communityも主催しています。Rustやコンパイラ、開発ツールに関心があり、使う人とつくる人の両方に目を向けながら、設計と実装を行き来しています。</p>
-            </div>}
-            {group.id === 'essay' && <div class="about-places text-grain-root" data-shared-print="halo">
-              <h3 class="about-thought">街から持ち帰るもの。</h3>
-              <p class="about-place-copy">山口出身。マニラでの仕事を経て、いまは杭州と東京を行き来しています。街を歩くときは、建物の形や看板の文字、人の動きに目が向きます。同じ場所でも、時間や立つ位置によって見え方は変わる。旅先で出会う風景やことばの違いを手がかりに、普段なら見過ごす細部を観察し、デザインやコードで試すきっかけにしています。</p>
             </div>}
           </div>
         ))}
@@ -69,133 +64,112 @@ import { aboutGallery } from '../../data/about';
   --about-orange:#f0522b;
   --about-ochre:#b58b4b;
   --about-rule:color-mix(in srgb,var(--about-navy) 24%,transparent);
+  --section-scroll-margin:-1px;
   isolation:isolate;
-  padding:0 var(--section-inset) clamp(96px,10vw,160px);
+  padding:0 var(--section-inset) clamp(80px,8vw,128px);
   background:var(--about-paper);
   box-shadow:0 0 0 100vmax var(--about-paper);
   clip-path:inset(0 -100vmax);
   color:var(--about-navy);
   border-top:1px solid var(--about-rule);
   margin:0;
-  position:relative}
+  position:relative;
+}
 .ink-about:before {
   content:"";
   pointer-events:none;
   background-image:radial-gradient(circle at 3px 5px,#63504422 .7px,#0000 1px),radial-gradient(circle at 8px 2px,#b1946930 .9px,#0000 1.2px),radial-gradient(at 25% 45%,#b1946910,#0000 65%);
   background-size:17px 23px,29px 31px,100% 100%;
   position:absolute;
-  inset:0 -100vmax}
-:global(.ink-home[data-liquid-ready='true']) .ink-about:before {
-  display:none}
-.about-anchor {
-  position:absolute;
-  top:0}
-.about-sheet {
-  z-index:1;
-  min-width:0;
-  position:relative}
+  inset:0 -100vmax;
+}
+:global(.ink-home[data-liquid-ready='true']) .ink-about:before { display:none; }
+:global(.ink-home[data-liquid-ready='true']) .ink-about { background:transparent; box-shadow:none; }
+.about-anchor { position:absolute; top:0; }
+.about-sheet { z-index:1; min-width:0; position:relative; }
 .about-heading-row {
   margin-inline:calc(-1 * var(--section-inset));
-  padding:clamp(88px,9vw,150px) var(--section-inset) clamp(40px,5vw,72px);
+  padding:clamp(32px,3.5vw,56px) var(--section-inset);
   background:var(--about-blue);
   box-shadow:0 0 0 100vmax var(--about-blue);
   clip-path:inset(0 -100vmax);
   color:#fff;
-  align-items:flex-end;
-  gap:20px;
-  display:flex}
+}
 .about-heading-row h2 {
-  flex:1;
-  min-width:0;
   max-width:100%;
   color:inherit;
-  font:650 clamp(3.5rem,7vw,7.5rem)/1.04 var(--display);
+  font:650 clamp(3rem,5.75vw,6rem)/1.05 var(--display);
   letter-spacing:-.04em;
   text-wrap:balance;
-  margin:0}
-.about-intro,.about-places {
+  margin:0;
+}
+.about-observations { padding-top:clamp(40px,5vw,80px); }
+.about-gallery {
+  --photo-gap:12px;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:start;
+  column-gap:var(--photo-gap);
+  row-gap:clamp(40px,5vw,80px);
+}
+.about-intro {
+  grid-area:1/6/auto/-1;
+  align-self:center;
   min-width:0;
-  margin:24px -18px 12px}
-.about-thought {
-  font:500 clamp(1.625rem,2.5vw,2.5rem)/1.5 var(--sans);
-  letter-spacing:.025em;
-  margin:0 0 20px}
-.about-bio,.about-place-copy {
-  max-width:36em;
+  position:relative;
+  margin:-18px;
+  padding:18px;
+  padding-inline-start:calc(18px + clamp(12px,2vw,32px));
+}
+.about-name {
+  margin:0 0 24px;
+  font:500 1.5rem/1.5 var(--sans);
+}
+.about-name strong { font-weight:inherit; }
+.about-name-chinese { font-family:'Yohaku Chinese Name',var(--sans); font-weight:400; }
+.about-bio {
+  max-width:30em;
   font:400 clamp(1rem,1.25vw,1.125rem)/1.95 var(--sans);
   letter-spacing:.015em;
   line-break:strict;
   overflow-wrap:anywhere;
-  margin:0}
-.about-observations {
-  padding-top:24px}
-.about-gallery-label {
-  font:500 .875rem/1.6 var(--sans);
-  letter-spacing:.06em;
-  justify-content:space-between;
-  gap:20px;
-  margin-bottom:20px;
-  display:flex}
-.about-gallery-label p {
-  margin:0}
-.about-gallery-label>span {
-  font-family:var(--display);
-  flex:none}
-.about-gallery {
-  --photo-gap:12px;
-  --collage-step:clamp(40px,4vw,64px);
-  align-items:start;
-  column-gap:var(--photo-gap);
-  row-gap:calc(var(--collage-step) * .75);
-  grid-template-columns:repeat(12,minmax(0,1fr));
-  display:grid}
-.about-photo-column {
-  min-width:0}
-.about-portrait-group {
-  width:70%}
-.about-column-china {
-  margin-top:var(--collage-step);
-  grid-area:1/1/auto/span 7}
-.about-column-station {
-  grid-area:1/9/auto/span 4}
-.about-column-conference {
-  grid-area:2/2/auto/span 6}
-.about-column-street {
-  margin-top:calc(var(--collage-step) * 2);
-  grid-area:2/8/auto/span 3}
-.about-column-koi {
-  grid-area:2/11/auto/span 2}
-.about-column-essay {
-  margin-top:calc(var(--collage-step) * 1.5);
-  grid-area:3/1/auto/span 5}
-.about-column-lake {
-  grid-area:3/7/auto/span 6}
-.about-column-essay .about-places {
-  margin-block:0;
-  padding-right:18px}
-.about-color-block {
+  margin:0;
+  padding-inline-start:1.1em;
+}
+.about-bio li + li { margin-top:1em; }
+.about-bio a,
+.about-photo-card figcaption a {
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:.2em;
+}
+.about-bio a:hover,
+.about-photo-card figcaption a:hover { color:var(--about-blue); }
+.about-gallery-divider {
+  grid-area:2/1/auto/-1;
+  display:flex;
+  align-items:center;
+  gap:24px;
+}
+.about-gallery-divider:before {
+  content:"";
+  height:1px;
+  flex:1;
+  background:var(--about-rule);
+}
+.about-gallery-divider span {
+  width:24px;
   aspect-ratio:1;
-  pointer-events:none;
-  min-width:0}
-.about-block-orange {
-  margin-top:var(--collage-step);
   background:var(--about-orange);
-  grid-area:1/8}
-.about-block-ochre {
-  margin-top:calc(var(--collage-step) * 3);
-  background:var(--about-ochre);
-  grid-area:2/1}
-.about-block-blue {
-  background:var(--about-blue);
-  grid-area:3/6}
-.about-block-china {
-  width:calc((100% - var(--photo-gap) * 6) * 2 / 7 + var(--photo-gap));
-  background:var(--about-blue);
-  margin:24px 0 0 auto}
-.about-block-koi {
-  background:var(--about-orange);
-  border:1px solid var(--about-rule);
-  margin-top:24px}
+}
+.about-photo-column { min-width:0; }
+.about-column-china { grid-area:1/1/auto/span 5; }
+.about-column-conference { grid-area:3/1/auto/span 5; }
+.about-column-station { grid-area:3/8/auto/span 5; }
+.about-column-lake { grid-area:4/1/auto/span 6; }
+.about-column-street { grid-area:4/8/auto/span 3; }
+.about-column-koi { grid-area:4/11/auto/span 2; }
+.about-portrait-group { --portrait-width:57%; }
 .about-photo-card {
   isolation:isolate;
   min-width:0;
@@ -241,14 +215,13 @@ import { aboutGallery } from '../../data/about';
   [data-fluid-ready='true']>.about-fluid-canvas { visibility:hidden; }
 }
 .about-china-layout {
-  column-gap:var(--photo-gap);
-  grid-template-columns:32fr 68fr;
+  grid-template-columns:minmax(0,1fr);
   align-items:start;
   display:grid}
 .about-china-layout>.about-photo-card {
   display:contents}
 .about-china-layout .about-material {
-  grid-area:1/1/auto/-1}
+  grid-area:1/1}
 .about-material-mural {
   aspect-ratio:4/3;
   mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
@@ -267,11 +240,14 @@ import { aboutGallery } from '../../data/about';
   height:auto;
   inset:auto 0 0 auto}
 .about-china-layout figcaption {
-  grid-row:2}
+  grid-column:1/-1}
 .about-china-layout .about-photo-mural figcaption {
-  grid-column:1}
+  grid-row:2}
 .about-china-layout .about-photo-portrait figcaption {
-  grid-column:2}
+  grid-row:3;
+  padding-top:4px}
+.about-station-layout {
+  width:var(--portrait-width)}
 .about-station-layout>.about-material {
   mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
   mask-size:calc(52% - var(--photo-gap) / 2) 100%,calc(48% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
@@ -289,90 +265,18 @@ import { aboutGallery } from '../../data/about';
   max-width:none;
   height:auto;
   inset:auto 0 0 auto}
+.about-material-portrait .about-photo-content>img,
+.about-station-person .about-photo-content>img {
+  filter:grayscale(1) blur(.8px)}
 .about-photo-card figcaption {
   color:var(--about-navy);
-  font:500 .875rem/1.5 var(--sans);
-  flex-wrap:wrap;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:4px 12px;
+  font:400 .875rem/1.65 var(--sans);
+  line-break:strict;
+  overflow-wrap:anywhere;
   margin:0;
-  padding:10px 0 0;
-  display:flex}
-.about-photo-note {
-  opacity:.76;
-  margin-top:3px;
-  font-size:.875rem;
-  font-weight:400;
-  display:block}
-@media (width<=740px) {
-  .ink-about {
-  padding:0 var(--section-inset) 80px}
-.about-heading-row {
-  padding-block:72px 32px;
-  gap:12px}
-.about-heading-row h2 {
-  max-width:11ch;
-  font-size:clamp(2.75rem,10.8vw,4.5rem);
-  line-height:1.05}
-.about-intro,.about-places {
-  margin-block:18px 24px}
-.about-thought {
-  margin-bottom:18px;
-  font-size:clamp(1.5rem,5.6vw,2rem)}
-.about-observations {
-  padding-top:20px}
-.about-gallery-label {
-  margin-bottom:16px;
-  font-size:.875rem}
-.about-gallery {
-  --photo-gap:8px;
-  --collage-step:28px;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  row-gap:24px}
-.about-column-china {
-  grid-area:1/1/auto/-1;
-  margin-top:0}
-.about-column-station {
-  grid-area:2/2/auto/-1}
-.about-column-conference {
-  grid-area:3/1/auto/-1}
-.about-column-street {
-  grid-area:4/1/auto/span 2;
-  margin-top:0}
-.about-column-koi {
-  margin-top:var(--collage-step);
-  grid-area:4/3/auto/span 2}
-.about-column-essay {
-  grid-area:5/1/auto/-1;
-  margin-top:8px}
-.about-column-lake {
-  grid-area:6/2/auto/-1}
-.about-column-essay .about-places {
-  margin-block:0}
-.about-block-orange {
-  grid-area:2/1;
-  margin-top:0}
-.about-block-ochre {
-  margin-top:var(--collage-step);
-  grid-area:6/1}
-.about-block-blue {
-  display:none}
-.about-block-china {
-  width:calc((100% - var(--photo-gap) * 3) / 4);
-  margin-top:16px}
-.about-block-koi {
-  margin-top:16px}
-.about-photo-card figcaption {
-  gap:3px 8px;
-  padding:8px 0 0;
-  font-size:.875rem}
-.about-photo-note {
-  font-size:.875rem}
-}
+  padding:10px 0 0}
+.about-photo-card figcaption ul { margin:0; padding-inline-start:1.1em; }
 
-.ink-about { --section-scroll-margin:-1px; }
-.text-grain-root { position:relative; padding:18px; }
 .about-china-layout .about-photo-surface { display:contents; }
 /* Transparent cuts expose the same paper texture as the surrounding section. */
 .about-material-conference {
@@ -383,5 +287,34 @@ import { aboutGallery } from '../../data/about';
     transparent calc(200% / 3 - var(--photo-gap) / 2) calc(200% / 3 + var(--photo-gap) / 2),
     #000 calc(200% / 3 + var(--photo-gap) / 2));
 }
-:global(.ink-home[data-liquid-ready="true"]) .ink-about { background:transparent; box-shadow:none; }
+@media (width<=1100px) {
+  .about-bio { font-size:1rem; }
+}
+@media (width<=860px) {
+  .ink-about { padding-bottom:72px; }
+  .about-heading-row { padding-block:28px; }
+  .about-heading-row h2 {
+    max-width:11ch;
+    font-size:clamp(2.75rem,8vw,4.5rem);
+    line-height:1.05;
+  }
+  .about-observations { padding-top:36px; }
+  .about-photo-card figcaption { padding-top:8px; }
+}
+@media (width<=640px) {
+  .about-gallery {
+    --photo-gap:10px;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    row-gap:36px;
+  }
+  .about-intro { grid-area:1/1/auto/-1; padding-inline-start:18px; }
+  .about-bio { max-width:36em; font-size:1rem; }
+  .about-column-china { grid-area:2/1/auto/-1; }
+  .about-gallery-divider { grid-area:3/1/auto/-1; }
+  .about-column-conference { grid-area:4/1/auto/-1; }
+  .about-column-station { grid-area:5/1/auto/-1; }
+  .about-column-lake { grid-area:6/1/auto/-1; }
+  .about-column-street { grid-area:7/1/auto/span 2; }
+  .about-column-koi { grid-area:7/3/auto/span 2; }
+}
 </style>

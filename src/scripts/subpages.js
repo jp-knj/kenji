@@ -1,36 +1,27 @@
 import { mountReadingProgress } from './reading-progress.js';
 import { createEventScope } from './event-scope.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
-import { readInteractionChoice } from './interaction-notice.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const events = createEventScope();
 events.on(window, 'pagehide', event => { if (!event.persisted) events.dispose(); });
-let interactionEnabled = readInteractionChoice() !== 'off';
 let fluidSurfaces;
-try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches && interactionEnabled }); }
+try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Images are using their static surfaces.', error); }
 let journalPreview;
 try {
   journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), {
-    motion: !reduced.matches && interactionEnabled,
+    motion: !reduced.matches,
   });
 } catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
 const syncMotion = () => {
-  const motion = !reduced.matches && interactionEnabled;
+  const motion = !reduced.matches;
   journalPreview?.setMotion(motion);
   fluidSurfaces?.setMotion(motion);
 };
 events.on(reduced, 'change', syncMotion);
-events.on(window, 'siteinteractionchange', event => {
-  interactionEnabled = event.detail?.enabled === true;
-  syncMotion();
-});
-events.on(window, 'pageshow', () => {
-  interactionEnabled = readInteractionChoice() !== 'off';
-  syncMotion();
-});
+events.on(window, 'pageshow', syncMotion);
 
 const article = document.querySelector('.article-copy');
 mountReadingProgress(document.querySelector('[data-article-progress]'), {

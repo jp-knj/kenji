@@ -5,8 +5,6 @@ import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountWorksWaterMotion } from './works-water-motion.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
-import { mountMotionSettings } from './motion-settings.js';
-import { readInteractionChoice } from './interaction-notice.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -16,7 +14,6 @@ events.on(window, 'pagehide', event => {
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let sharedPrint;
-let interactionEnabled = readInteractionChoice() !== 'off';
 try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Print unavailable.', error); }
 let fluidSurfaces;
@@ -33,19 +30,15 @@ try { worksWater = mountWorksWaterMotion(document.querySelector('#works-section 
 catch (error) { console.warn('The work cards are using their static layout.', error); }
 
 function syncMotion() {
-  const motion = !reduced.matches && interactionEnabled;
-  sharedPrint?.setMotion(!reduced.matches);
-  sharedPrint?.setPaused(!interactionEnabled);
+  const motion = !reduced.matches;
+  sharedPrint?.setMotion(motion);
   fluidSurfaces?.setMotion(motion);
   pageLiquid?.setMotion(motion);
   journalPreview?.setMotion(motion);
   worksWater?.setMotion(motion);
 }
 events.on(reduced, 'change', syncMotion);
-events.on(window, 'siteinteractionchange', event => {
-  interactionEnabled = Boolean(event.detail?.enabled); syncMotion();
-});
-mountMotionSettings(document.querySelector('[data-motion-settings]'), reduced);
+events.on(window, 'pageshow', syncMotion);
 syncMotion();
 
 mountReadingProgress(document.querySelector('.reading-progress'), {

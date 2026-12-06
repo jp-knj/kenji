@@ -18,6 +18,7 @@ export type HomeVisual =
 interface ContentItem {
   kind: 'journal' | 'work';
   id: string;
+  description?: string;
   visual?: HomeVisual;
 }
 
@@ -50,14 +51,14 @@ export function journalVisual(id: string): HomeVisual {
 }
 
 export const thingsMade = [
-  { kind: 'work', id: 'water-field' },
+  { kind: 'work', id: 'water-field', description: '雲の反射、漂うカード、自己紹介の点描。触れながら確かめる、ウェブの小さな実験。' },
   {
     kind: 'external',
     id: 'astro-diagnostics',
     title: 'astro-diagnostics',
     href: 'https://github.com/jp-knj/astro-diagnostics',
     source: 'GitHub',
-    description: 'Astroのサイト構造を確かめる道具。ファイルをまたぐ問題と、変更による差分を見つける。',
+    description: 'Astroのサイト構造を確かめる開発ツール。ファイルをまたぐ問題や、変更による差分を見つけます。',
     visual: { kind: 'diagnostics' },
   },
 ] as const satisfies readonly HomeItem[];

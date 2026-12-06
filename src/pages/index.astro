@@ -7,16 +7,13 @@ import InkAbout from '../components/home/InkAbout.astro';
 import Journal from '../components/home/Journal.astro';
 import Closing from '../components/home/Closing.astro';
 import Footer from '../components/home/Footer.astro';
-import MotionSettings from '../components/home/MotionSettings.astro';
-import water from '../assets/profile/gallery-water.webp';
 import { siteIdentity } from '../data/site';
 ---
 <BaseLayout
   title={siteIdentity.name}
-  description={`${siteIdentity.name}は、Kenjiのポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
+  description={`${siteIdentity.name}は、${siteIdentity.author}のポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
   bodyClass="portfolio-home ink-home"
   styles={['/styles.css']}
-  heroImage={water.src}
   themeColor="#2f57d8"
 >
   <canvas class="page-liquid" data-page-liquid aria-hidden="true"></canvas>
@@ -24,14 +21,13 @@ import { siteIdentity } from '../data/site';
   <div class="reading-progress" aria-hidden="true"></div>
   <Header />
   <main id="main" class="portfolio-frame" data-page-frame>
-    <InkHero image={water} />
+    <InkHero />
     <Works />
     <InkAbout />
     <Journal />
     <Closing />
   </main>
   <Footer />
-  <MotionSettings />
   <script>
     import '../scripts/ink-app.js';
   </script>

@@ -15,9 +15,11 @@ from urllib.request import urlopen
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "public" / "assets" / "fonts"
+NAME_CODEPOINTS = {ord(character) for character in "吴健治"}
 SOURCES = {
     "syne": {
         "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/syne/Syne%5Bwght%5D.ttf",
@@ -42,6 +44,12 @@ SOURCES = {
         "sha256": "8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533",
         "cache": "zen-kaku-gothic-new-700.woff2",
         "output": "zen-kaku-gothic-new-700-subset.woff2",
+    },
+    "chinese-name": {
+        "url": "https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf",
+        "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
+        "cache": "noto-sans-jp-variable.ttf",
+        "output": "chinese-name-400-subset.woff2",
     },
 }
 
@@ -81,7 +89,9 @@ def main() -> None:
 
     for family, spec in SOURCES.items():
         font = TTFont(original_font(spec, args.cache), recalcTimestamp=False)
-        if family.startswith("zen-kaku-"):
+        if family == "chinese-name":
+            instantiateVariableFont(font, {"wght": 400}, inplace=True)
+        if family.startswith("zen-kaku-") or family == "chinese-name":
             options = subset.Options()
             options.layout_features = ["*"]
             options.name_IDs = ["*"]
@@ -90,19 +100,23 @@ def main() -> None:
             options.notdef_glyph = True
             options.notdef_outline = True
             subsetter = subset.Subsetter(options=options)
-            subsetter.populate(unicodes=codepoints)
+            subsetter.populate(unicodes=NAME_CODEPOINTS if family == "chinese-name" else codepoints)
             subsetter.subset(font)
             cmap = font.getBestCmap()
-            missing = sorted(character for character in characters
-                             if is_japanese(ord(character)) and ord(character) not in cmap)
+            # The explicitly marked Chinese name uses its own three-glyph face.
+            required = NAME_CODEPOINTS if family == "chinese-name" else {
+                ord(character) for character in characters
+                if is_japanese(ord(character)) and ord(character) not in NAME_CODEPOINTS
+            }
+            missing = sorted(chr(codepoint) for codepoint in required if codepoint not in cmap)
             if missing:
-                raise RuntimeError(f"Missing Japanese characters in subset: {''.join(missing)}")
+                raise RuntimeError(f"Missing characters in {family} subset: {''.join(missing)}")
         font.flavor = "woff2"
         output = ASSETS / spec["output"]
         font.save(output)
         font.close()
         print(f"{output.relative_to(ROOT)}: {output.stat().st_size:,} bytes")
-    print(f"Japanese subset covers text from {len(inputs)} source files.")
+    print(f"Japanese subsets and the Chinese name face cover CJK text from {len(inputs)} source files.")
 
 
 if __name__ == "__main__":

@@ -1,14 +1,18 @@
 ---
+import PrintTexture from '../PrintTexture.astro';
+import { siteIdentity } from '../../data/site';
 interface Props { compact?: boolean; }
 const { compact = false } = Astro.props;
 ---
 <footer class:list={['site-footer', { compact }]}>
+  {!compact && <PrintTexture triggers=".site-footer" />}
   <div class="footer-bottom">
-    <p class="footer-copyright">© 2026 Kenji</p>
+    <p class="footer-copyright">© 2026 {siteIdentity.author}</p>
   </div>
 </footer>
 <style>
 .site-footer {
+  position:relative; isolation:isolate;
   width:var(--frame-width);
   max-width:var(--frame-max);
   margin-inline:auto;
@@ -19,6 +23,7 @@ const { compact = false } = Astro.props;
   clip-path:inset(0 -100vmax);
 }
 .footer-bottom {
+  position:relative; z-index:1;
   padding:20px var(--section-inset) 28px;
   font:500 .875rem/1.7 var(--sans);
 }

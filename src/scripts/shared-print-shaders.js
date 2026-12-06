@@ -42,7 +42,12 @@ void main() {
   float luminance = dot(source.rgb, vec3(.2126,.7152,.0722));
   float grain = .85 + hash(seedCell + 37.) * .3;
   float density;
-  if (u_mode > 2.5) {
+  if (u_mode > 3.5) {
+    // Footer paper shares the photographs' grid, grain edges and water displacement.
+    // Translucent pigment keeps native text readable above the decorative field.
+    density = .18 + hash(seedCell + 81.) * .32;
+    v_color = vec4(u_ink, .35);
+  } else if (u_mode > 2.5) {
     density = .12;
     v_color = vec4(u_shadow, source.a < .01 && seed > .97 ? .22 : 0.);
   } else if (u_mode > 1.5) {

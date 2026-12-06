@@ -2,7 +2,7 @@
 title: 肩書きの、その先に
 date: 2026-11-25
 category: 制作ノート
-description: 「何をしている人か」の前に、ものの見方や関わり方を置く。自己紹介の入口を考えた記録。
+description: 自己紹介で何を伝えるか。このサイトの入口を考えた記録。
 visual: none
 related: /journal/clouds-and-dots/
 relatedTitle: 雲とドットのあいだ

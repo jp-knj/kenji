@@ -30,7 +30,7 @@ const cards = await resolveHomeItems(thingsMade);
               </h3>
               <div class="work-visual" aria-hidden="true">
                 <FluidSurface id={`work-${card.id}`} fill strength={.65}><WorkArtwork variant={variant} /></FluidSurface>
-                <span class="work-open">{card.external ? 'View on GitHub' : 'View project'}</span>
+                <span class="work-open">{card.external ? 'GitHubを見る' : '詳しく見る'} <span aria-hidden="true">↗</span></span>
               </div>
               {card.description && <div class="work-caption">
                 <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>

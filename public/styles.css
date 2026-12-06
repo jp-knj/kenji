@@ -27,6 +27,15 @@
   font-weight:700;
   font-display:swap;
 }
+/* Only the Chinese name uses this face; the site typography stays unchanged. */
+@font-face {
+  font-family:'Yohaku Chinese Name';
+  src:url('./assets/fonts/chinese-name-400-subset.woff2') format('woff2');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  unicode-range:U+5065,U+5434,U+6CBB;
+}
 :root {
   --font-latin:'Syne';
   --font-japanese:'Zen Kaku Gothic New';

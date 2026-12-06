@@ -4,7 +4,7 @@ import { createFluidTextTexture } from './fluid-text-texture.js';
 import { createPrintField } from './print-field.js';
 import { printVertex, printFragment } from './shared-print-shaders.js';
 
-const colors = { blue: ['#2f57d8', '#091d70'], ochre: ['#b58b4b', '#49372b'], red: ['#f0522b', '#6c2927'] };
+const colors = { blue: ['#2f57d8', '#091d70'], ochre: ['#b58b4b', '#49372b'], red: ['#f0522b', '#6c2927'], paper: ['#f6f3ea', '#f6f3ea'] };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 async function loadArtwork(source) {
@@ -75,6 +75,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     loading: false,
     failed: false,
     dirty: true,
+    layout: null,
     width: 0,
     height: 0,
     artwork: null,
@@ -112,21 +113,46 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     item.surface = item.presentation = null;
     delete item.element.dataset.printReady;
   }
+  function invalidate(item) {
+    item.dirty = true;
+    item.layout = null;
+  }
+  function measure(item) {
+    if (!item.layout) {
+      const bounds = item.element.getBoundingClientRect();
+      // A tilted preview still needs an untransformed image crop and pixel grid.
+      item.layout = item.mode === 'photo' || item.mode === 'paper'
+        ? { left: bounds.left, top: bounds.top,
+            width: item.element.clientWidth || bounds.width, height: item.element.clientHeight || bounds.height }
+        : bounds;
+    }
+    return item.layout;
+  }
   async function prepare(item, rect) {
     if (item.loading || item.failed || destroyed) return;
     item.loading = true;
     const version = ++item.version;
     try {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
-      else if (!item.artwork) {
+      else if (item.mode !== 'paper' && !item.artwork) {
         const artwork = await loadArtwork(item.source);
         if (destroyed || version !== item.version) return;
         item.artwork = artwork;
       }
       if (destroyed || version !== item.version) return;
+      if (!item.visible) return;
+      // Resizing while decoding reuses that decode with the latest dimensions.
+      // Text/SVG rasters also need the current viewport origin after scrolling.
+      if (item.mode !== 'photo' && item.mode !== 'paper') item.layout = null;
+      rect = measure(item);
+      if (rect.width < 1 || rect.height < 1) return;
       const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width);
       let raster;
-      if (item.mode === 'text' || item.mode === 'halo')
+      if (item.mode === 'paper') {
+        // Decorative paper uses the same point shader without loading a photograph.
+        raster = document.createElement('canvas');
+        raster.width = raster.height = 1;
+      } else if (item.mode === 'text' || item.mode === 'halo')
         raster = createFluidTextTexture(item.mode === 'halo' ? item.element : item.source, rect, scale);
       else {
         raster = document.createElement('canvas');
@@ -195,14 +221,9 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     lastTime = now;
     let animating = false;
     for (const item of items) {
-      const bounds = item.element.getBoundingClientRect();
-      // A tilted preview still needs an untransformed image crop and pixel grid.
-      const rect = item.mode === 'photo'
-        ? { left: bounds.left, top: bounds.top,
-            width: item.element.clientWidth || bounds.width, height: item.element.clientHeight || bounds.height }
-        : bounds;
-      if (!item.visible || rect.width < 1 || rect.height < 1)
-        continue;
+      if (!item.visible || item.failed) continue;
+      const rect = measure(item);
+      if (rect.width < 1 || rect.height < 1) continue;
       if (item.dirty || item.width !== rect.width || item.height !== rect.height) {
         prepare(item, rect);
         continue;
@@ -248,18 +269,11 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       );
       const columns = Math.ceil(rect.width / spacing),
         rows = Math.ceil(rect.height / spacing);
-      const palette =
-        colors[
-          item.element.classList.contains('ink-ochre')
-            ? 'ochre'
-            : item.element.classList.contains('ink-red')
-              ? 'red'
-              : 'blue'
-        ];
+      const palette = colors[Object.keys(colors).find(name => item.element.classList.contains(`ink-${name}`)) || 'blue'];
       gl.uniform2f(uniforms.size, rect.width, rect.height);
       gl.uniform2i(uniforms.grid, columns, rows);
       gl.uniform1f(uniforms.dpr, dpr);
-      gl.uniform1f(uniforms.mode, { hero: 0, photo: 1, text: 2, halo: 3 }[item.mode]);
+      gl.uniform1f(uniforms.mode, { hero: 0, photo: 1, text: 2, halo: 3, paper: 4 }[item.mode]);
       gl.uniform3fv(uniforms.ink, rgb(palette[0]));
       gl.uniform3fv(uniforms.shadow, rgb(palette[1]));
       gl.drawArrays(gl.POINTS, 0, columns * rows);
@@ -301,6 +315,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     (entries) => {
       for (const entry of entries) {
         const item = items.find((i) => i.element === entry.target);
+        if (entry.isIntersecting && !item.visible) item.layout = null;
         item.visible = entry.isIntersecting;
       }
       request();
@@ -309,7 +324,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   );
   const resize = new ResizeObserver((entries) => {
     for (const entry of entries) {
-      items.find((i) => i.element === entry.target).dirty = true;
+      invalidate(items.find((i) => i.element === entry.target));
     }
     request();
   });
@@ -321,15 +336,16 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         // Keep the previous complete print until the replacement has decoded and painted.
         item.version++;
         item.loading = false;
+        invalidate(item);
         item.failed = false;
         item.artwork = null;
-        item.dirty = true;
         request();
       });
     }
     const owner = item.element.closest('[data-fluid-surface]');
-    const triggers = owner?.dataset.fluidTriggers
-      ? [...root.querySelectorAll(owner.dataset.fluidTriggers)]
+    const triggerSelector = item.element.dataset.printTriggers || owner?.dataset.fluidTriggers;
+    const triggers = triggerSelector
+      ? [...root.querySelectorAll(triggerSelector)]
       : [owner || item.element];
     const input = (event, trigger) => {
       if (!running() || !item.visible || item.failed) return;
@@ -362,14 +378,19 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   events.add(() => observer.disconnect());
   events.add(() => resize.disconnect());
-  events.on(window, 'resize', request, { passive: true });
+  events.on(window, 'resize', () => {
+    // ResizeObserver invalidates changed content. A viewport/DPR change alone
+    // must not restart an unrelated image decode that is still in flight.
+    items.forEach(item => { item.layout = null; });
+    request();
+  }, { passive: true });
   events.on(document, 'visibilitychange', () => {
     stop();
     if (!document.hidden) request();
   });
   if (document.fonts?.addEventListener)
     events.on(document.fonts, 'loadingdone', () => {
-      for (const item of items) if (['text', 'halo'].includes(item.mode)) item.dirty = true;
+      for (const item of items) if (['text', 'halo'].includes(item.mode)) invalidate(item);
       request();
     });
   events.on(canvas, 'webglcontextlost', (event) => {

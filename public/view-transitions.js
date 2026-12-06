@@ -11,9 +11,8 @@
   const policy = document.createElement('style');
   policy.id = 'page-transition-policy';
   document.head.append(policy);
-  let interactionEnabled = true, enabled = false, operation = null;
+  let enabled = false, operation = null;
   try {
-    interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') !== 'off';
     // Retire the old route-specific title/direction handoff.
     window.sessionStorage.removeItem('kenji-view-transition');
   } catch { /* The OS motion preference also works when storage is unavailable. */ }
@@ -39,7 +38,7 @@
     setState('skipped');
   }
   function syncPolicy() {
-    enabled = supported && interactionEnabled && !reduced.matches;
+    enabled = supported && !reduced.matches;
     policy.textContent = enabled
       ? '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }'
       : '@view-transition { navigation: none; }';
@@ -88,8 +87,7 @@
     begin(event.viewTransition, 'leaving', event.activation);
   });
   window.addEventListener('pagereveal', event => {
-    // Reconcile the preference when an old document returns from BFCache.
-    try { interactionEnabled = window.sessionStorage.getItem('kenji-interactions-v1') !== 'off'; } catch { /* Retain this visit's choice. */ }
+    // Reconcile the OS preference when an old document returns from BFCache.
     operation = null;
     syncPolicy();
     if (!event.viewTransition) { reset(); return; }
@@ -105,10 +103,6 @@
     if (!document.hidden) return;
     if (operation?.phase === 'entering') skip(operation);
     else if (!operation) reset();
-  });
-  window.addEventListener('siteinteractionchange', event => {
-    interactionEnabled = event.detail?.enabled === true;
-    syncPolicy();
   });
   reduced.addEventListener('change', syncPolicy);
   reset();

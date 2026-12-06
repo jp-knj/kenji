@@ -10,8 +10,6 @@ const home = Astro.url.pathname === '/';
       <img src="/assets/brands/yohaku.svg" width="1300" height="220" alt="" aria-hidden="true" />
     </a>
     <ul class="navigation-links">
-      <li><a href={home ? '#works' : '/#works'}>Works</a></li>
-      <li><a href={home ? '#about' : '/#about'}>About</a></li>
       <li><a class="journal-link" href="/journal/" aria-current={active === 'journal' ? 'page' : undefined}>Journal</a></li>
     </ul>
   </nav>

@@ -1,6 +1,7 @@
 Production fonts for Kenji
 
 Syne for Latin text and headings; Zen Kaku Gothic New for Japanese text.
+A three-glyph Noto Sans JP face is used only for the Chinese name in About.
 All fonts are self-hosted. Original SIL Open Font License 1.1 files are included.
 
 Syne
@@ -21,20 +22,20 @@ License source: https://github.com/google/fonts/blob/main/ofl/zenkakugothicnew/O
 Weight: 400
 Source: https://kinari.yohaku.dev/_astro/fonts/73d0adfaad0773f8.woff2
 Source WOFF2 SHA256: 808ac401470e9d1a6a4282f0a600b9dfbb1e99ad5b211d02bea879dc97caf8f5
-Output: zen-kaku-gothic-new-400-subset.woff2 (81916 bytes)
-Output SHA256: b78ae8983f0d49481589ccf231acba3c6f320bf9fdf694e9d53920b80df7b8be
+Output: zen-kaku-gothic-new-400-subset.woff2 (80788 bytes)
+Output SHA256: 62d7c06a8a337b8f838de5a7eecb6cc31e016ba510222440ab4eaf793b5a8314
 
 Weight: 500
 Source: https://kinari.yohaku.dev/_astro/fonts/a43c510199c9c490.woff2
 Source WOFF2 SHA256: 325556beb0e6d5a150d04b08829407825ab8063e1a0e391f9742a1238858f894
-Output: zen-kaku-gothic-new-500-subset.woff2 (82236 bytes)
-Output SHA256: e3745385e5f8a57f61dc88e94fea40ce5995debba20a92f852156a09394efce1
+Output: zen-kaku-gothic-new-500-subset.woff2 (81076 bytes)
+Output SHA256: 57797203c8cc6241ac4627100ee630e078fc6750c41169f759bfefbc71d6a999
 
 Weight: 700
 Source: https://kinari.yohaku.dev/_astro/fonts/7f9f96089c4fafa6.woff2
 Source WOFF2 SHA256: 8dbd5dedc331066bab7c65b1e94d2b34ac32c507eb52345df46f6c4df2a13533
-Output: zen-kaku-gothic-new-700-subset.woff2 (82332 bytes)
-Output SHA256: f5a2785f23066fe3121b6cd05594d35d48c887df1bc0977b4a36a2359d874fe8
+Output: zen-kaku-gothic-new-700-subset.woff2 (81440 bytes)
+Output SHA256: b3fca0dd628877e7aad466355b4b4a186febb42441f270aedc9f9e461b992b42
 
 The source theme declares its bold font as 600; the font itself has weight 700.
 This site uses the actual font weights: 400 (Regular), 500 (Medium), 700 (Bold).
@@ -46,3 +47,15 @@ Layout features, naming and license metadata are retained.
 Rebuild: python scripts/subset-fonts.py (requires fonttools and brotli).
 The script verifies the source SHA256 before generating WOFF2 files.
 Original font files stay in a temporary cache outside public/.
+
+Noto Sans JP — Chinese name only
+Version: Version 2.004-H2;hotconv 1.0.118;makeotfexe 2.5.65603
+Pinned source: https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf
+Source TTF SHA256: c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
+Output: chinese-name-400-subset.woff2 (1968 bytes)
+Output SHA256: 198fbffec4a5d1bfc964497411b63f5614617073fcadbcbd9dc9435ab9c2c8aa
+License: OFL-Noto-Sans-JP.txt
+Static weight: 400
+Characters: U+5434, U+5065, U+6CBB
+CSS family: Yohaku Chinese Name, used only on the Chinese name in About.
+Zen Kaku Gothic New does not contain the simplified-Chinese Wu (U+5434).

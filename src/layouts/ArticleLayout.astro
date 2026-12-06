@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import ReadingLayout from './ReadingLayout.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
 import { dateLabel, entryPath, readMinutes, type JournalEntry } from '../lib/content';
+import { siteIdentity } from '../data/site';
 interface Props { entry: JournalEntry; }
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
@@ -22,7 +23,7 @@ const { title, description, category, date, visual, related, relatedTitle, relat
         <div class="article-meta">
           <time datetime={date}>{dateLabel(date)}</time>
           <span>{readMinutes(entry)}分で読めます</span>
-          <span>Kenji</span>
+          <span>{siteIdentity.author}</span>
         </div>
       </header>
       <ArticleVisual visual={visual} />

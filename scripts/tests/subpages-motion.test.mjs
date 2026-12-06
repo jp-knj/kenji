@@ -20,10 +20,10 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
     './journal-ink-preview.js': {
       mountJournalPreview: (_root, options) => controller(journalPreviews, options),
     },
-    './interaction-notice.js': { readInteractionChoice: () => choice },
   };
   const context = createContext({
     window: windowEvents,
+    sessionStorage: { getItem: () => choice },
     document: {
       documentElement: { scrollHeight: 3000 },
       querySelector: selector => selector === '[data-article-progress]' ? progress
@@ -38,7 +38,6 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
   await loadModule(new URL('../../src/scripts/subpages.js', import.meta.url), context, dependencies);
   return {
     reduced, windowEvents, journalPreviews, surfaces,
-    setStoredChoice(value) { choice = value; },
     assertMotion(expected) {
       assert.deepEqual(journalPreviews.map(item => item.motion), [expected]);
       assert.deepEqual(surfaces.map(item => item.motion), [expected]);
@@ -46,10 +45,10 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
   };
 }
 
-test('Journal opens directly with a single preview and the saved motion preference', async () => {
+test('Journal opens with a single preview regardless of the retired stored preference', async () => {
   for (const choice of [null, 'on', 'off']) {
     const reading = await fixture({ choice });
-    reading.assertMotion(choice !== 'off');
+    reading.assertMotion(true);
   }
 });
 
@@ -63,18 +62,16 @@ test('reading progress retains the article range and uses document progress for 
   assert.equal(short.style.transform, 'scaleX(1)');
 });
 
-test('Journal motion respects OS changes and restores preferences from history without remounting', async () => {
+test('Journal motion respects OS changes and refreshes that preference from history without remounting', async () => {
   const reading = await fixture({ reducedMotion: true });
   reading.assertMotion(false);
   reading.reduced.matches = false;
   reading.reduced.dispatchEvent(new Event('change'));
   reading.assertMotion(true);
-  reading.windowEvents.dispatchEvent(Object.assign(new Event('siteinteractionchange'), { detail: { enabled: false } }));
-  reading.assertMotion(false);
-  reading.setStoredChoice('off');
+  reading.reduced.matches = true;
   reading.windowEvents.dispatchEvent(new Event('pageshow'));
   reading.assertMotion(false);
-  reading.setStoredChoice('on');
+  reading.reduced.matches = false;
   reading.windowEvents.dispatchEvent(new Event('pageshow'));
   reading.assertMotion(true);
 });

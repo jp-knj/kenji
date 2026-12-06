@@ -44,13 +44,14 @@ selected by the user in the reference, not the earlier stock event photographs.
 - `jsnation-audience.webp` — 2048 × 1152. Red stippling with three panels.
 
 The original six image files were retrieved again from the reference Site and
-verified byte-for-byte, including the updated wall/portrait photograph. The two
-portrait compositions (wall with portrait, station with portrait) each occupy
-70% of their original group width, with the portrait and surroundings resized
-together. Caption and biography font sizes are unchanged. The other six panels
-use the reference's 1.8px pigment spacing and blue, ochre, or red ink. Printed
-panels share one damped water response with the Hero and Journal preview. Pointer
-and touch gestures send waves through the points, which settle without a hold,
+verified byte-for-byte, including the updated wall/portrait photograph. The
+wall/portrait composition matches the conference photograph's column width.
+The station composition occupies 57% of its column, with the portrait and
+surroundings resized together. Captions use the full column width. Both portrait
+cutouts use grayscale and a 0.8px blur. The printed panels use the reference's
+1.8px pigment spacing and blue, ochre, or red ink. Printed
+panels share one damped water response with the Hero, Journal preview and Footer
+texture. Pointer and touch gestures send waves through the points, which settle without a hold,
 preserving the ink colors and panel crop. The portrait cutouts retain their
 cloth response. Disabling motion keeps the static print; unavailable WebGL
 restores the grayscale photograph.

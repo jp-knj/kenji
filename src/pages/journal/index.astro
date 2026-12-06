@@ -4,6 +4,7 @@ import JournalList from '../../components/JournalList.astro';
 import { getJournal, entryPath, readMinutes } from '../../lib/content';
 import { journalVisual } from '../../data/home';
 import type { HomeCard } from '../../lib/home';
+import { siteIdentity } from '../../data/site';
 const entries = await getJournal();
 const cards: HomeCard[] = entries.map(entry => ({
   id: `journal-${entry.id}`,
@@ -16,7 +17,7 @@ const cards: HomeCard[] = entries.map(entry => ({
   external: false,
 }));
 ---
-<ReadingLayout title="Journal" description="Kenjiの制作記録、登壇、日々の気づきをまとめる場所。" active="journal" pageClass="journal-list-page">
+<ReadingLayout title="Journal" description={`${siteIdentity.author}の制作記録、登壇、日々の気づきをまとめる場所。`} active="journal" pageClass="journal-list-page">
   <main id="main">
     <header class="journal-header">
       <div><p class="article-kicker">THOUGHTS, IN PROGRESS</p><h1 id="journal-heading">Journal.</h1></div>

@@ -119,27 +119,30 @@ for page in content_pages.values():
 assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'], home.sections
 # The Ink homepage keeps real headings, links and photographs without JavaScript.
 html = home.path.read_text()
-assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch'} <= set(home.headings)
+assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch.'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Kenjiです。', '山口出身。', 'GitHub', '新しいタブで開く'):
+for text in ('Wu Kenji', '吴健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
 assert html.count('data-shared-print="photo"') == 7
-assert html.count('data-print-spacing="1.8"') == 7
+assert html.count('data-print-spacing="1.8"') == 9
+assert html.count('data-shared-print="paper"') == 2
 assert 'data-print-softness' not in html and 'about-station-cover' not in html
 assert html.count('class="about-station-person"') == 1
 assert html.count('class="about-photo-card ') == 7
 assert html.count('data-fluid-strength=".22"') == 8
 assert html.count('data-fluid-crop="element"') == 2
 assert html.count('data-fluid-stipple="0"') == 9
-assert all(f'about-column-{column}' in html for column in ('china', 'station', 'conference', 'street', 'koi', 'essay', 'lake'))
+about_columns = re.findall(r'class="about-photo-column about-column-([a-z]+)"', html)
+assert about_columns == ['china', 'conference', 'station', 'lake', 'street', 'koi']
+assert 'about-gallery-divider' in html and 'about-column-essay' not in html
 assert 'data-print-reset' not in html
 assert 'data-about-pause' not in html
-# Works uses inline artwork; the hidden Hero photograph supplies the GPU texture.
-assert html.count('class="ink-water-source"') == 1
+# Hero and Works use inline artwork; paper backgrounds need no photograph.
+assert 'ink-water-source' not in html
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
@@ -182,42 +185,41 @@ assert 'data-journal-cursor' not in html
 assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
-    for target in ('works', 'about'):
-        destination = f'#{target}' if page is home else f'/#{target}'
-        assert any(anchor.get('href') == destination for anchor in page.anchors), 'Section links target their requested alignment anchor'
-        assert target in home.ids
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
     page_html = page.path.read_text()
+    header = re.search(r'<header\b[^>]*data-site-header[^>]*>.*?</header>', page_html, re.S).group()
+    assert re.findall(r'href="([^"]+)"', header) == ['#top' if page is home else '/', '/journal/'], 'The shared header contains the brand and Journal link'
     assert page_html.count('data-site-header') == 1, 'Each document has one fixed header snapshot'
     assert page.class_scopes['site-header'] == home.class_scopes['site-header']
     assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
     footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
-    assert '© 2026 Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
+    assert '© 2026 Wu Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
     if page is not home:
         assert 'compact' in page.class_scopes and 'closing-heading' not in page.ids
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert html.count('data-page-liquid') == 1
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about', 'contact']
-assert len(home.liquid_regions) == 2
-assert home.liquid_regions[-1]['data-liquid-end'] == '.site-footer'
+assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about']
+assert len(home.liquid_regions) == 1
 assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)
 photos = [image for image in home.images if image.get('alt')]
 assert len(photos) == 7
 assert all(any(place in image['alt'] for image in photos) for place in ('杭州', '壁画', 'Kenji', '駅', 'JSNation'))
-assert all(place in html for place in ('杭州', 'マニラ', '東京'))
+assert all(place in html for place in ('杭州', '上海', 'ベルギー'))
 assert 'data-lake-motion' not in html
-assert 'motion-panel' in home.ids
+assert 'motion-panel' not in home.ids
+assert 'data-motion-settings' not in html and '動きの設定' not in html
 assert all(image.get('loading') == 'lazy' for image in photos)
 assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
-hero = next(image for image in home.images if 'ink-water-source' in image.get('class', ''))
-assert hero['src'].startswith('/_astro/') and hero['src'].endswith('.webp')
-assert hero['fetchpriority'] == 'high'
 preloads = [link for link in home.links if link.get('as') == 'image']
-assert len(preloads) == 1 and preloads[0]['href'] == hero['src'], 'Preload the exact Hero URL once'
-assert preloads[0]['type'] == 'image/webp' and preloads[0]['fetchpriority'] == 'high'
+assert not preloads, 'The inline Hero must not preload a hidden photograph'
+works_cta = [anchor for anchor in home.anchors if anchor.get('href') == '#works']
+assert len(works_cta) == 1 and works_cta[0].get('aria-label') == 'つくったものを見る'
+cta_html = re.search(r'<a\b[^>]*href="#works"[^>]*>(.*?)</a>', hero_html, re.S).group(1)
+assert re.sub(r'<[^>]+>', '', cta_html).strip() == '↓'
+assert re.search(r'<span\b[^>]*aria-hidden="true"[^>]*>↓</span>', cta_html)
 assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert '/ink.css' not in home.refs and '/display-fonts.css' not in home.refs

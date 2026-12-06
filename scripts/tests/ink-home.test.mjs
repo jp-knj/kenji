@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
-async function fixture({ reducedMotion = false, failedLiquid = false, failedWorks = false, nullLiquid = false } = {}) {
+async function fixture({ reducedMotion = false, failedLiquid = false, failedWorks = false, nullLiquid = false, choice = null } = {}) {
   const progress = { style: {} };
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
   const createdElements = [];
@@ -41,6 +41,7 @@ async function fixture({ reducedMotion = false, failedLiquid = false, failedWork
       '#works-section [data-floating-collection]': worksRoot })[selector] ?? null,
   };
   const context = createContext({ document, window: events, cancelAnimationFrame() {}, matchMedia: () => reduced,
+    sessionStorage: { getItem: () => choice },
     console: { warn() {} }, innerHeight: 1000, scrollY: 500,
     requestAnimationFrame: callback => { callback(); return 1; },
     addEventListener: events.addEventListener.bind(events),
@@ -70,6 +71,18 @@ test('OS reduced motion starts the liquid still and updates it without playback 
   assert.equal(f.works.motion, true);
   f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));
+  assert.equal(f.liquid.motion, false);
+  assert.equal(f.journal.motion, false);
+  assert.equal(f.works.motion, false);
+});
+
+test('retired stored preferences cannot leave Home paused without a settings panel', async () => {
+  const f = await fixture({ choice: 'off' });
+  assert.equal(f.liquid.motion, true);
+  assert.equal(f.journal.motion, true);
+  assert.equal(f.works.motion, true);
+  f.reduced.matches = true;
+  f.events.dispatchEvent(new Event('pageshow'));
   assert.equal(f.liquid.motion, false);
   assert.equal(f.journal.motion, false);
   assert.equal(f.works.motion, false);

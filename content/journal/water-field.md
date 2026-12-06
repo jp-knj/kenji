@@ -2,7 +2,7 @@
 title: Water Field
 date: 2026-11-25
 category: インタラクティブな実験
-description: 雲の反射、漂うカード、自己紹介の点描。触れながら確かめる、ウェブの小さな実験。
+description: 雲の反射、漂うカード、自己紹介の点描。ウェブの表現を試した記録。
 visual: layers
 related: /journal/clouds-and-dots/
 relatedTitle: 雲とドットのあいだ

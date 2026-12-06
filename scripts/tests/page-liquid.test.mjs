@@ -2,13 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mountPageLiquid, liquidRegion } from '../../src/scripts/page-liquid.js';
 
-function fixture(t, { motion = true, failCompile = false } = {}) {
+function fixture(t, { motion = true, failCompile = false, paperOnly = false, withImage = true, defer = false, photoTheme = false, imageComplete = true, noGPU = false } = {}) {
   const draws = [], clears = [], times = [], bends = [], pointers = [], frames = new Map();
+  const uploads = [], observed = [];
+  let intersection, observerOptions, disconnected = false;
   let serial = 0, contexts = 0, textures = 0, top = 0, area, theme;
   const methods = {
     texStorage2D() {}, getShaderPrecisionFormat: () => ({ precision: 23 }),
     createProgram: () => ({}), createShader: () => ({}), createBuffer: () => ({}),
     createTexture: () => { textures++; return {}; },
+    texImage2D: (...args) => uploads.push(args),
     getShaderParameter: () => !failCompile, getProgramParameter: () => true,
     getShaderInfoLog: () => 'Expected compile failure', getAttribLocation: () => 0,
     getUniformLocation: (_program, name) => name, getError: () => 0, NO_ERROR: 0,
@@ -18,25 +21,33 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
     drawArrays: () => draws.push({ area, theme }), clearColor: (...value) => clears.push(value),
   };
   const gl = new Proxy(methods, { get: (obj, key) => obj[key] ?? (/^[A-Z_0-9]+$/.test(key) ? key : () => {}) });
-  const canvas = Object.assign(new EventTarget(), { style: {}, getContext() { contexts++; return gl; },
+  const canvas = Object.assign(new EventTarget(), { style: {}, getContext() { contexts++; return noGPU ? null : gl; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 800 }) });
-  const image = Object.assign(new EventTarget(), { complete: true, naturalWidth: 768, naturalHeight: 960 });
+  const image = Object.assign(new EventTarget(), { complete: imageComplete, naturalWidth: 768, naturalHeight: 960 });
   const region = (y, h, theme = 'blue', end) => ({
     dataset: { liquidTheme: theme, liquidBleed: '0', ...(end ? { liquidEnd: '.site-footer' } : {}) },
     getBoundingClientRect: () => ({ left: 20, top: y - top, width: 1160, height: h, bottom: y - top + h }),
   });
   const hero = region(80, 720, 'blue-brown'), note = region(80, 720, 'paper');
+  if (photoTheme) hero.dataset.liquidTheme = 'blue';
   const about = region(1900, 900, 'gray'), ending = region(3900, 500, 'vermilion', true);
   about.dataset.liquidBleed = '24';
   note.dataset.liquidBleed = undefined;
   note.getBoundingClientRect = () => ({ left: 880, top: 80 - top, width: 300, height: 720 });
   const footer = region(4400, 150);
-  const root = Object.assign(new EventTarget(), { dataset: {}, querySelector: key => key === '[data-page-liquid]' ? canvas : image,
-    querySelectorAll: () => [hero, note, about, ending] });
+  if (paperOnly) about.dataset.liquidTheme = 'paper';
+  const elements = paperOnly ? [about] : [hero, note, about, ending];
+  const root = Object.assign(new EventTarget(), { dataset: {}, querySelector: key => key === '[data-page-liquid]' ? canvas : withImage ? image : null,
+    querySelectorAll: () => elements });
   const document = Object.assign(new EventTarget(), { hidden: false, documentElement: {scrollHeight:4550}, querySelector: () => footer });
   [hero, note, about, ending].forEach(element => { element.ownerDocument = document; });
   const window = Object.assign(new EventTarget(), {scrollY:0});
   const globals = { document, window, devicePixelRatio: 1,
+    IntersectionObserver: class {
+      constructor(callback, options) { intersection = callback; observerOptions = options; }
+      observe(element) { observed.push(element); }
+      disconnect() { disconnected = true; }
+    },
     ResizeObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++serial, fn); return serial; },
     cancelAnimationFrame: id => frames.delete(id),
@@ -49,9 +60,12 @@ function fixture(t, { motion = true, failCompile = false } = {}) {
   }
   const originalWarn = console.warn; console.warn = () => {};
   const instance = mountPageLiquid(root, { motion });
+  function visibility(value = true) { intersection?.(elements.map(target => ({target, isIntersecting: value}))); }
+  if (!defer) visibility();
   t.after(() => { instance?.destroy(); restoreGlobals.forEach(restore => restore()); console.warn = originalWarn; });
   function advance(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
-  return { root, canvas, document, window, instance, frames, draws, clears, times, bends, pointers, advance,
+  return { root, canvas, image, document, window, instance, frames, draws, clears, times, bends, pointers, advance,
+    uploads, observed, observerOptions, visibility, disconnected: () => disconnected,
     contexts: () => contexts, textures: () => textures,
     scroll(value) { top = value; window.scrollY = value; window.dispatchEvent(new Event('scroll')); } };
 }
@@ -152,7 +166,7 @@ test('context loss restores section backgrounds until a successful replacement f
 
 test('shader failure never removes the original backgrounds', t => {
   const f = fixture(t, { failCompile: true });
-  assert.equal(f.instance, null);
+  assert.ok(f.instance, 'Deferred initialization still returns the lifecycle controls');
   assert.equal(f.root.dataset.liquidReady, undefined);
   assert.equal(f.frames.size, 0);
 });
@@ -165,4 +179,77 @@ test('offscreen and narrow viewport bounds are clipped without changing local co
   });
   element.getBoundingClientRect = () => ({ left: 0, top: 900, width: 375, height: 720 });
   assert.equal(liquidRegion(element, 375, 600), null);
+});
+
+test('paper warms one GPU context near the viewport without a photograph', t => {
+  const f = fixture(t, { paperOnly: true, withImage: false, defer: true });
+  assert.ok(f.instance);
+  assert.equal(f.observerOptions.rootMargin, '150px');
+  assert.equal(f.observed.length, 1);
+  f.visibility(false); f.scroll(500); f.advance(0);
+  assert.equal(f.contexts(), 0);
+  assert.equal(f.textures(), 0);
+  assert.equal(f.frames.size, 0);
+  f.scroll(1051); f.visibility(); f.advance(34);
+  assert.equal(f.contexts(), 1);
+  assert.ok(f.disconnected());
+  assert.ok(f.uploads.some(args => args.length === 9 && args[3] === 1 && args[4] === 1));
+  assert.ok(f.uploads.every(args => args.at(-1) !== f.image));
+  assert.equal(f.draws.length, 0, 'Prewarming does not draw an offscreen region');
+  assert.equal(f.frames.size, 0);
+  f.scroll(1800); f.advance(68);
+  assert.equal(f.draws.at(-1).theme, 1);
+  assert.ok(f.frames.size > 0);
+  f.scroll(3000); f.advance(102);
+  assert.equal(f.frames.size, 0);
+  f.scroll(1800); f.advance(136);
+  assert.equal(f.contexts(), 1, 'Returning reuses the prepared context');
+});
+
+test('deferred backgrounds honor the latest motion and visibility state', t => {
+  const f = fixture(t, { paperOnly: true, withImage: false, defer: true });
+  f.document.hidden = true;
+  f.scroll(1800); f.visibility();
+  f.instance.setMotion(false);
+  assert.equal(f.contexts(), 0);
+  f.document.hidden = false;
+  f.document.dispatchEvent(new Event('visibilitychange')); f.advance(0);
+  assert.equal(f.contexts(), 1);
+  assert.equal(f.root.dataset.liquidReady, 'true');
+  assert.equal(f.frames.size, 0);
+  f.instance.setMotion(true); f.advance(34); f.advance(68);
+  assert.ok(f.frames.size > 0);
+  f.window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted:true}));
+  assert.equal(f.frames.size, 0);
+  f.window.dispatchEvent(new Event('pageshow')); f.advance(1000);
+  assert.equal(f.contexts(), 1);
+  assert.ok(f.frames.size > 0);
+});
+
+test('navigation before first visibility never allocates a renderer', t => {
+  const f = fixture(t, { paperOnly: true, withImage: false, defer: true });
+  f.window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted:false}));
+  f.visibility(); f.scroll(1800); f.advance(34);
+  assert.ok(f.disconnected());
+  assert.equal(f.contexts(), 0);
+  assert.equal(f.frames.size, 0);
+});
+
+test('photographic themes still wait for and upload their real image', t => {
+  const f = fixture(t, { photoTheme: true, imageComplete: false });
+  f.advance(0);
+  assert.equal(f.draws.length, 0);
+  assert.equal(f.frames.size, 0);
+  f.image.complete = true; f.image.dispatchEvent(new Event('load')); f.advance(34);
+  assert.equal(f.draws[0].theme, 0);
+  assert.ok(f.uploads.some(args => args.at(-1) === f.image));
+});
+
+test('unavailable GPU keeps static paper and does not retry on scroll', t => {
+  const f = fixture(t, { paperOnly: true, withImage: false, noGPU: true });
+  const attempts = f.contexts();
+  f.scroll(1800); f.advance(34);
+  assert.equal(f.contexts(), attempts);
+  assert.equal(f.root.dataset.liquidReady, undefined);
+  assert.equal(f.frames.size, 0);
 });

@@ -6,7 +6,7 @@ import { pageLiquidShaders } from './page-liquid-shaders.js';
 const themes = { blue: 0, paper: 1, gray: 2, 'blue-brown': 3, vermilion: 4 };
 const motionRate = .3;
 
-/** Hero and the ending share one renderer; content sections stay still. */
+/** Decorative liquid regions share one viewport-clipped renderer. */
 export function liquidRegion(element, width, height, viewportTop = 0) {
   const box = element.getBoundingClientRect();
   if (!box.width || !box.height) return null;
@@ -32,19 +32,9 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   const canvas = root?.querySelector('[data-page-liquid]');
   const image = root?.querySelector('.ink-water-source');
   const elements = [...(root?.querySelectorAll('[data-liquid-theme]') || [])];
-  if (!canvas || !image || !elements.length) return null;
-  let gl;
-  try {
-    const attributes = { alpha: true, antialias: false, depth: false, stencil: false,
-      preserveDrawingBuffer: false, powerPreference: 'low-power' };
-    gl = canvas.getContext('webgl2', attributes) || canvas.getContext('webgl', attributes);
-  } catch { return null; }
-  if (!gl) return null;
-
-  const webgl2 = typeof gl.texStorage2D === 'function';
-  const derivatives = webgl2 || Boolean(gl.getExtension('OES_standard_derivatives'));
-  const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
-  const sources = pageLiquidShaders(webgl2, precision, derivatives);
+  const needsImage = elements.some(element => (themes[element.dataset.liquidTheme] ?? 0) === 0);
+  if (!canvas || !elements.length || (needsImage && !image) || typeof IntersectionObserver !== 'function') return null;
+  let gl, sources, nearby = false;
   let program, buffer, imageTexture, flowTexture, flow, uniforms = {};
   let enabled = Boolean(motion), destroyed = false, lost = false, failed = false, uploaded = false, ready = false;
   let width = 0, height = 0, dpr = 1, frame = 0, lastPaint = null, time = 0;
@@ -95,11 +85,17 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
   }
   function uploadImage() {
-    if (!image.complete || !image.naturalWidth) return false;
+    if (needsImage && (!image.complete || !image.naturalWidth)) return false;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imageTexture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.uniform2f(uniforms.imageSize, image.naturalWidth, image.naturalHeight);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, needsImage);
+    if (needsImage) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.uniform2f(uniforms.imageSize, image.naturalWidth, image.naturalHeight);
+    } else {
+      // Procedural paper does not sample a photograph; keep the sampler complete.
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.uniform2f(uniforms.imageSize, 1, 1);
+    }
     uploaded = true; return true;
   }
   function updateLayout() {
@@ -135,7 +131,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
   function paint(dt) {
-    if (destroyed || lost || failed || document.hidden || !pageActive) return;
+    if (!program || destroyed || lost || failed || document.hidden || !pageActive) return;
     try {
       if (layoutDirty) updateLayout();
       if (!flow || (!uploaded && !uploadImage())) return;
@@ -170,7 +166,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     } catch (error) { fallback(error); }
   }
   function schedule() {
-    if (!destroyed && !lost && !failed && !document.hidden && pageActive && !frame) frame = requestAnimationFrame(tick);
+    if (program && !destroyed && !lost && !failed && !document.hidden && pageActive && !frame) frame = requestAnimationFrame(tick);
   }
   function tick(now) {
     frame = 0;
@@ -183,7 +179,25 @@ export function mountPageLiquid(root, { motion = true } = {}) {
     if (enabled && uploaded && regions.length) schedule();
     else stop();
   }
-  function invalidate() { layoutDirty = true; schedule(); }
+  function activate() {
+    if (program || !nearby || destroyed || lost || failed || document.hidden || !pageActive) return;
+    try {
+      if (!gl) {
+        const attributes = { alpha: true, antialias: false, depth: false, stencil: false,
+          preserveDrawingBuffer: false, powerPreference: 'low-power' };
+        gl = canvas.getContext('webgl2', attributes) || canvas.getContext('webgl', attributes);
+        if (!gl) { fallback(); return; }
+        const webgl2 = typeof gl.texStorage2D === 'function';
+        const derivatives = webgl2 || Boolean(gl.getExtension('OES_standard_derivatives'));
+        const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
+        sources = pageLiquidShaders(webgl2, precision, derivatives);
+      }
+      initialize();
+      visibilityObserver.disconnect();
+      paint(0);
+    } catch (error) { fallback(error); }
+  }
+  function invalidate() { layoutDirty = true; activate(); schedule(); }
   function setMotion(value) {
     enabled = Boolean(value); stop();
     pointer.targetStrength = 0; pointer.strength = 0;
@@ -191,12 +205,20 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   }
   function destroy() {
     if (destroyed) return;
-    destroyed = true; stop(); resizeObserver.disconnect();
+    destroyed = true; stop(); resizeObserver.disconnect(); visibilityObserver.disconnect();
     events.dispose(); release(); markReady(false);
   }
 
-  try { initialize(); }
-  catch (error) { fallback(error); return null; }
+  const nearbyElements = new Set();
+  const visibilityObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) nearbyElements.add(entry.target);
+      else nearbyElements.delete(entry.target);
+    }
+    nearby = nearbyElements.size > 0;
+    if (nearby) invalidate();
+  }, { rootMargin: '150px' });
+  elements.forEach(element => visibilityObserver.observe(element));
   const resizeObserver = new ResizeObserver(invalidate);
   resizeObserver.observe(canvas); resizeObserver.observe(root);
   elements.forEach(element => resizeObserver.observe(element));
@@ -224,8 +246,10 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   listen(document, 'visibilitychange', () => { if (document.hidden) stop(); else invalidate(); });
   listen(window, 'pagehide', event => { if (event.persisted) { pageActive = false; stop(); } else destroy(); });
   listen(window, 'pageshow', () => { pageActive = true; invalidate(); });
-  listen(image, 'load', () => { uploaded = false; invalidate(); });
-  listen(image, 'error', () => fallback());
+  if (needsImage) {
+    listen(image, 'load', () => { uploaded = false; invalidate(); });
+    listen(image, 'error', () => fallback());
+  }
   listen(canvas, 'webglcontextlost', event => {
     event.preventDefault(); lost = true; stop(); markReady(false);
     program = buffer = imageTexture = flowTexture = null; flow = null; uploaded = false;
@@ -233,9 +257,7 @@ export function mountPageLiquid(root, { motion = true } = {}) {
   listen(canvas, 'webglcontextrestored', () => {
     if (destroyed) return;
     lost = false;
-    try { initialize(); invalidate(); }
-    catch (error) { fallback(error); }
+    invalidate();
   });
-  paint(0); schedule();
   return { setMotion, destroy };
 }

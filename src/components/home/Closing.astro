@@ -1,11 +1,14 @@
 ---
 import { profiles } from '../../data/profiles';
+import { siteIdentity } from '../../data/site';
+import PrintTexture from '../PrintTexture.astro';
 ---
-<section class="closing" id="contact" aria-labelledby="closing-heading" data-liquid-theme="vermilion" data-liquid-bleed="0" data-liquid-strength=".8" data-liquid-end=".site-footer">
+<section class="closing" id="contact" aria-labelledby="closing-heading">
+  <PrintTexture triggers="#contact" />
   <div class="closing-inner">
-    <h2 id="closing-heading">Keep in<br />touch</h2>
+    <h2 id="closing-heading">Keep in<br />touch.</h2>
     <div class="closing-note">
-      <nav class="closing-profiles" aria-label="Kenjiのプロフィール">
+      <nav class="closing-profiles" aria-label={`${siteIdentity.author}のプロフィール`}>
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
           <span>{profile.name}</span><span aria-hidden="true">↗</span>
         </a>)}
@@ -16,13 +19,10 @@ import { profiles } from '../../data/profiles';
 <style>
 .closing {
   --footer-ink:var(--blue);
-  position:relative; color:var(--footer-ink);
+  position:relative; isolation:isolate; color:var(--footer-ink);
+  background:var(--footer-paper); box-shadow:0 0 0 100vmax var(--footer-paper);
+  clip-path:inset(0 -100vmax);
   border-top:2px solid var(--footer-ink);
-}
-.closing::before {
-  /* Stay in the body's stacking context, beneath the shared GPU canvas at -1. */
-  content:''; position:absolute; inset:0 calc(50% - 50vw); z-index:-2;
-  background:var(--footer-paper); pointer-events:none;
 }
 .closing-inner {
   position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:center;

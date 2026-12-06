@@ -1,20 +1,15 @@
 ---
-import type { ImageMetadata } from 'astro';
 import { siteIdentity } from '../../data/site';
 import HeroGraphic from './HeroGraphic.astro';
-interface Props { image: ImageMetadata }
-const { image } = Astro.props;
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
   <div class="ink-hero-field" data-shared-print="hero">
-    <img class="ink-water-source" src={image.src} alt="" width={image.width} height={image.height} fetchpriority="high" decoding="async" aria-hidden="true" />
     <HeroGraphic />
-    <p class="print-caption">触れると、ほどける。</p>
     <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   </div>
   <div class="ink-hero-note">
-    <p class="hero-thought">気になる<br />ことから、<br />つくってみる。</p>
-    <div data-shared-print="halo"><p class="hero-description">デザイン、ソフトウェア、<br />そのあいだ。<br />日々の気づきを、<br />かたちにしています。</p></div>
+    <p class="hero-thought">日々の余白で、<br />つくることを楽しむ。</p>
+    <div data-shared-print="halo"><p class="hero-description">気になったことを試したり、<br />つくったものを少しずつ直したり。<br />その途中で考えたことも、ここに残しています。</p></div>
     <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
   </div>
 </section>
@@ -25,8 +20,8 @@ const { image } = Astro.props;
   display:grid;
   grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);
   gap:0;
-  min-height:0;
-  height:var(--home-hero-height);
+  min-height:var(--home-hero-height);
+  height:auto;
   background:var(--hero-water-base);
   box-shadow:0 0 0 100vmax var(--hero-water-base);
   clip-path:inset(0 -100vmax);
@@ -35,7 +30,6 @@ const { image } = Astro.props;
   position:relative; isolation:isolate; container-type:inline-size; min-width:0;
   overflow:hidden; background:var(--hero-water-base); color:var(--paper);
 }
-.ink-water-source { position:absolute; width:100%; height:100%; object-fit:cover; visibility:hidden; }
 
 .ink-hero-note {
   position:relative; isolation:isolate; flex-direction:column; align-items:flex-start;
@@ -45,7 +39,7 @@ const { image } = Astro.props;
   background:var(--footer-paper);
   color:var(--footer-ink);
   padding-top:calc(var(--header-height) + 24px);
-  padding-bottom:24px;
+  padding-bottom:88px;
   justify-content:center;
   gap:18px;
 }
@@ -65,16 +59,12 @@ const { image } = Astro.props;
 .ink-hero-note .hero-description {
   font-family:var(--sans); font-weight:400; letter-spacing:.035em;
   margin:0;
-  padding-right:32px;
   font-size:1rem;
   line-height:1.65;
 }
 .ink-note-signoff {
-  display:flex; justify-content:flex-end; align-items:center; gap:12px;
-  font:9px/1.4 var(--label); color:var(--ink);
-  position:absolute;
-  right:24px;
-  bottom:24px;
+  position:absolute; right:24px; bottom:24px;
+  display:flex; align-items:center;
   width:auto;
   margin:0;
   padding:0;
@@ -84,17 +74,18 @@ const { image } = Astro.props;
   font:400 44px/1 var(--display); display:grid; place-items:center;
   min-width:44px; min-height:44px; color:var(--footer-ink); transition:transform .2s;
 }
+.ink-note-signoff a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
 .ink-note-signoff a:hover { transform:translateY(5px); }
-@media(prefers-reduced-motion:reduce) { .ink-note-signoff a { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .ink-note-signoff a { transition:none; transform:none; } }
 @media(min-width:741px) and (max-height:600px) {
-  .ink-hero-note { padding-top:calc(var(--header-height) + 16px); padding-bottom:16px; gap:10px; }
+  .ink-hero-note { padding-top:calc(var(--header-height) + 16px); gap:10px; }
   .ink-hero-note .hero-thought { font-size:20px; line-height:1.4; }
   .ink-hero-note .hero-description { font-size:.875rem; line-height:1.4; }
 }
 @media(max-width:740px) {
   .ink-hero {
     grid-template-columns:1fr;
-    grid-template-rows:minmax(320px,52svh) auto; height:auto;
+    grid-template-rows:minmax(320px,52svh) auto; min-height:0;
   }
   .ink-hero-field { min-height:0; }
   .ink-hero-note {
@@ -102,13 +93,11 @@ const { image } = Astro.props;
     grid-template-columns:1fr;
     align-items:center;
     gap:22px;
-    padding:28px 24px;
+    padding:28px 24px 88px;
   }
   .ink-hero-note .hero-thought { font-size:clamp(24px,6.3vw,34px); line-height:1.4; }
   .ink-hero-note .hero-description { padding:0; font-size:1rem; line-height:1.85; }
-  .ink-note-signoff { display:none; }
 }
 [data-shared-print] { position:relative; }
 [data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]) { opacity:0; }
-.print-caption { position:absolute; z-index:2; left:4%; bottom:20px; font:400 .875rem/1.6 var(--sans); }
 </style>
