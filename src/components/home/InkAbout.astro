@@ -59,6 +59,7 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 .about-sheet { position:relative; z-index:1; min-width:0; display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); gap:clamp(40px,5vw,80px); }
 .about-copy { min-width:0; padding-top:clamp(72px,7vw,112px); }
 .about-heading-row {
+  position:sticky; top:var(--header-height); z-index:5;
   margin-left:calc(-1 * var(--section-inset));
   padding:clamp(48px,4.5vw,72px) 24px clamp(48px,4.5vw,72px) var(--section-inset);
   background:var(--about-blue); color:var(--paper);
@@ -101,8 +102,9 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
   margin-top:clamp(88px,9vw,144px);
 }
 @media(max-width:1000px) {
-  .about-sheet { grid-template-columns:minmax(0,1fr); gap:0; }
-  .about-copy { padding-top:0; }
+  /* Let the heading's sticky range include the photographs below the biography. */
+  .about-sheet { display:block; }
+  .about-copy { display:contents; }
   .about-heading-row { margin-right:calc(-1 * var(--section-inset)); padding-right:var(--section-inset); }
   .about-heading-row h2 { font-size:clamp(3rem,7vw,5rem); }
   .about-lead { row-gap:64px; }
