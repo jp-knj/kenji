@@ -6,7 +6,7 @@ import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
 import { mountPaperGrain } from './paper-grain.js';
 import { mountAboutSticky } from './about-sticky.js';
-import { mountLogoSlices } from './logo-slices.js';
+import { mountLogoHover } from './logo-hover.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -22,7 +22,7 @@ let fluidSurfaces;
 try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Images are using their static surfaces.', error); }
 mountEditorialMotion(document);
-mountLogoSlices(document);
+mountLogoHover(document);
 mountPaperGrain(document);
 mountAboutSticky(document);
 let journalPreview;
