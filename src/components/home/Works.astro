@@ -105,8 +105,7 @@ const cards = await resolveHomeItems(thingsMade);
   margin-top:clamp(160px,19vw,310px);
 }
 .work-link { display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
-.work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-bottom:24px; font:450 .875rem/1.6 var(--sans); }
-.work-meta time { font-size:.8125rem; }
+.work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-bottom:24px; font:450 var(--text-small)/1.7 var(--sans); }
 .work-title {
   position:relative;
   z-index:2;
@@ -124,7 +123,7 @@ const cards = await resolveHomeItems(thingsMade);
 .work-print { position:relative; width:100%; height:100%; overflow:hidden; }
 .work-print[data-print-ready='true'] :global([data-print-source]) { opacity:0; }
 .work-caption { padding-top:20px; }
-.work-caption p { max-width:32em; font:400 1rem/1.9 var(--sans); }
+.work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
 .work-open {
   position:absolute;
   z-index:3;
@@ -137,7 +136,7 @@ const cards = await resolveHomeItems(thingsMade);
   border-radius:50%;
   color:var(--paper);
   background:var(--work-navy);
-  font:500 .875rem/1.4 var(--sans);
+  font:500 var(--text-small)/1.4 var(--sans);
   text-align:center;
   padding:16px;
   opacity:0;

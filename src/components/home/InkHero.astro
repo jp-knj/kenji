@@ -55,7 +55,7 @@ import HeroGraphic from './HeroGraphic.astro';
 .hero-thought em { color:#fff1cf; }
 .ink-hero-note .hero-description {
   font-family:var(--sans); font-weight:400; letter-spacing:.035em;
-  margin:0; font-size:clamp(14px,1.12vw,16px); line-height:1.95;
+  margin:0; font-size:var(--text-body); line-height:var(--text-leading);
 }
 .hero-description span { white-space:nowrap; }
 .hero-line { display:block; }
@@ -94,7 +94,9 @@ import HeroGraphic from './HeroGraphic.astro';
 @media(min-width:741px) and (max-width:1100px) {
   .ink-hero-note { gap:20px; padding-inline:28px; }
   .ink-hero-note .hero-thought { font-size:4.9vw; }
-  .ink-hero-note .hero-description { font-size:13px; }
+}
+@media(min-width:741px) and (max-width:900px) {
+  .ink-hero-note { grid-template-columns:minmax(0,1fr); align-items:start; gap:28px; }
 }
 @media(max-width:740px) {
   .ink-hero { display:block; min-height:0; padding-bottom:72px; }
@@ -104,7 +106,6 @@ import HeroGraphic from './HeroGraphic.astro';
     width:calc(100% - 32px); margin:-48px 0 0 16px; padding:40px 24px 100px;
   }
   .ink-hero-note .hero-thought { font-size:clamp(34px,12cqw,62px); line-height:1.4; }
-  .ink-hero-note .hero-description { font-size:1rem; line-height:1.85; }
 }
 [data-shared-print] { position:relative; }
 [data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]) { opacity:0; }

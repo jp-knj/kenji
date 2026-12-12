@@ -47,12 +47,13 @@ html:root {
   --content-max-width:1800px; --display-weight:650; --header-height:76px;
   --home-hero-height:min(1000px,105svh);
   --label:var(--sans);
+  --text-body:clamp(1.125rem,1.4vw,1.25rem); --text-small:1rem; --text-leading:1.95;
   --motion-hover:360ms; --motion-follow:800ms; --motion-ease:cubic-bezier(.22,.61,.36,1);
   background:var(--paper);
   scroll-padding-top:var(--header-height);
 }
 html:root:has(.ink-home) { background:var(--blue); }
-body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); }
+body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); font-size:var(--text-body); line-height:var(--text-leading); }
 body.ink-home {
   /* Transparent GPU regions reveal paper while a new scroll frame is pending. */
   background:var(--paper);
