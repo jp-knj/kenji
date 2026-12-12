@@ -5,6 +5,7 @@ import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
 import { mountPaperGrain } from './paper-grain.js';
+import { mountAboutSticky } from './about-sticky.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -21,6 +22,7 @@ try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches })
 catch (error) { console.warn('Images are using their static surfaces.', error); }
 mountEditorialMotion(document);
 mountPaperGrain(document);
+mountAboutSticky(document);
 let journalPreview;
 try { journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), { motion: !reduced.matches }); }
 catch (error) { console.warn('The Journal is using its static thumbnails.', error); }
