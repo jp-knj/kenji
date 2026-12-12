@@ -21,6 +21,15 @@
     root.dataset.vtState = state;
     window.dispatchEvent(new CustomEvent('siteviewtransitionstatechange', {detail: {state}}));
   }
+  function setHeroState(state) {
+    root.dataset.heroEntrance = state;
+    if (state === 'ready') root.dataset.heroEntranceStart = String(performance.now());
+    else delete root.dataset.heroEntranceStart;
+    window.dispatchEvent(new CustomEvent('heroentrancestatechange'));
+  }
+  function finishHero(record, skipped) {
+    if (record.hero && root.dataset.heroEntrance === 'waiting') setHeroState(skipped ? 'skipped' : 'ready');
+  }
   function reset() {
     operation = null;
     delete root.dataset.vtDirection;
@@ -35,6 +44,7 @@
     if (operation !== record || record.skipped) return;
     record.skipped = true;
     try { record.transition.skipTransition(); } catch { /* Navigation still completes. */ }
+    finishHero(record, true);
     setState('skipped');
   }
   function syncPolicy() {
@@ -58,6 +68,15 @@
   function begin(transition, phase, activation) {
     const record = {transition, phase, ready: false, skipped: false};
     operation = record;
+    if (phase === 'entering' && window.location.pathname === '/') {
+      // pagereveal runs before the incoming snapshot. The deferred Home module
+      // can arrive later, so it must not be the first owner of this visual state.
+      record.hero = true;
+      const quiet = !enabled || document.hidden || activation?.navigationType === 'traverse'
+        || (window.location.hash && window.location.hash !== '#top') || window.scrollY > 8
+        || root.dataset.heroEntrance === 'skipped';
+      setHeroState(quiet ? 'skipped' : 'waiting');
+    }
     root.dataset.vtFrom = phase === 'leaving' ? window.location.pathname : pathname(activation?.from?.url);
     root.dataset.vtTo = phase === 'leaving' ? pathname(activation?.entry?.url) : window.location.pathname;
     root.dataset.vtAnimation = 'water-page-reveal';
@@ -73,10 +92,13 @@
     observe(transition.finished, () => {
       if (operation !== record) return;
       operation = null;
-      setState(record.skipped || (phase === 'entering' && !record.ready) ? 'skipped' : 'complete');
+      const skipped = record.skipped || (phase === 'entering' && !record.ready);
+      finishHero(record, skipped);
+      setState(skipped ? 'skipped' : 'complete');
     }, () => {
       if (operation !== record) return;
       operation = null;
+      finishHero(record, true);
       setState('skipped');
     });
     observe(transition.updateCallbackDone, () => {}, () => {});

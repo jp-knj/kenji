@@ -19,6 +19,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   const saved = new Map([['kenji-interactions-v1', choice], ['kenji-view-transition', 'legacy']]);
   const window = Object.assign(new EventTarget(), {
     location: new URL(`https://kenji.example${path}`),
+    scrollY: 0,
     sessionStorage: {
       getItem: key => { if (storageFails) throw new Error('Blocked storage'); return saved.get(key) ?? null; },
       removeItem: key => saved.delete(key),
@@ -29,7 +30,8 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   if (supported) Object.assign(window, {onpageswap: null, onpagereveal: null});
   const add = document.addEventListener.bind(document);
   document.addEventListener = (name, handler, options) => { listeners.push(name); add(name, handler, options); };
-  runInContext(source, createContext({window, document, URL, Promise, CustomEvent}));
+  let now = 0;
+  runInContext(source, createContext({window, document, URL, Promise, CustomEvent, performance: {now: () => now}}));
   function event(type, properties = {}, target = window) {
     const event = new Event(type, {cancelable: true}); Object.assign(event, properties); target.dispatchEvent(event); return event;
   }
@@ -40,7 +42,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
       skipTransition() { this.skips++; }};
     return {api, ready, finished, updated};
   }
-  return {root, document, window, reduced, saved, styles, listeners, event, transition};
+  return {root, document, window, reduced, saved, styles, listeners, event, transition, setTime: value => {now = value;}};
 }
 
 test('native navigation uses the same water reveal for Home, Journal, articles and history', async () => {
@@ -73,6 +75,44 @@ test('reduced-motion and unsupported visits stay still', () => {
     assert.match(f.styles[0].textContent, /navigation: none/);
     f.event('pagereveal', {viewTransition: t.api});
     assert.equal(t.api.skips, 1); assert.equal(f.root.dataset.vtState, 'skipped');
+  }
+});
+
+test('returning Home prepares its first snapshot and releases one clock without waiting for its module', async () => {
+  const f = fixture({path: '/'}), t = f.transition(), states = [];
+  f.window.addEventListener('siteviewtransitionstatechange', () => states.push(f.root.dataset.heroEntrance));
+  f.event('pagereveal', {viewTransition: t.api});
+  assert.equal(states[0], 'waiting', 'The incoming snapshot must never show the finished sheet first');
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+  t.ready.resolve(); await flush();
+  f.setTime(950); t.finished.resolve(); await flush();
+  assert.equal(f.root.dataset.heroEntrance, 'ready');
+  assert.equal(f.root.dataset.heroEntranceStart, '950', 'Late SVG/GPU modules join the same clock');
+});
+
+test('an early Home module cannot run ahead of the incoming snapshot', async () => {
+  const f = fixture({path: '/'}), t = f.transition();
+  Object.assign(f.root.dataset, {heroEntrance:'ready', heroEntranceStart:'10'});
+  f.event('pagereveal', {viewTransition: t.api});
+  assert.equal(f.root.dataset.heroEntrance, 'waiting');
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+  t.ready.resolve(); await flush(); f.setTime(920); t.finished.resolve(); await flush();
+  assert.equal(f.root.dataset.heroEntranceStart, '920');
+});
+
+test('Home history, deep links, reduced motion and interruptions retain completed content', async () => {
+  for (const mode of ['history', 'hash', 'scroll', 'reduced', 'hidden', 'interaction', 'failure']) {
+    const f = fixture({path: mode === 'hash' ? '/#works' : '/', reducedMotion: mode === 'reduced'}), t = f.transition();
+    if (mode === 'history') f.window.navigation.activation = {navigationType:'traverse'};
+    if (mode === 'scroll') f.window.scrollY = 200;
+    f.event('pagereveal', {viewTransition:t.api});
+    if (mode === 'hidden') {f.document.hidden = true; f.event('visibilitychange', {}, f.document);}
+    if (mode === 'interaction') f.root.dataset.heroEntrance = 'skipped';
+    if (mode === 'failure') t.ready.reject(new Error('Snapshot unavailable'));
+    else t.ready.resolve();
+    await flush(); t.finished.resolve(); await flush();
+    assert.equal(f.root.dataset.heroEntrance, 'skipped', mode);
+    assert.equal(f.root.dataset.heroEntranceStart, undefined, mode);
   }
 });
 
