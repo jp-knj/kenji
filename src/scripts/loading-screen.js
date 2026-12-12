@@ -7,6 +7,11 @@
   if (!(revealAt > 0 && wipeDuration > 0)) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
+  let internal = false;
+  try {
+    const from = Reflect.get(window, 'navigation')?.activation?.from?.url || document.referrer;
+    internal = Boolean(from) && new URL(from).origin === location.origin;
+  } catch { /* A missing referrer still uses the remembered first visit. */ }
   const covered = () => ['entering', 'active'].includes(document.documentElement.dataset.vtState);
   let active = false, automatic = false, disposed = false, startScroll = 0;
   let buttons = [];
@@ -76,7 +81,7 @@
   on(document, 'visibilitychange', () => { if (document.hidden) finish(); });
   on(reduced, 'change', () => { if (reduced.matches) finish(); syncButtons(); });
 
-  if (screen.dataset.loadingAuto !== 'true' || reduced.matches || document.hidden || location.hash || window.scrollY > 8
+  if (screen.dataset.loadingAuto !== 'true' || internal || reduced.matches || document.hidden || location.hash || window.scrollY > 8
     || navigation?.type === 'back_forward' || covered()) return;
   try {
     const key = 'yohaku-loading-seen-v1';

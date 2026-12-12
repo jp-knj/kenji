@@ -87,18 +87,13 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   .orange { fill:#f0522b; }
   .ochre { fill:#b58b4b; }
   @media(prefers-reduced-motion:no-preference) {
-    .hero-letter { transform-box:fill-box; transform-origin:50% 100%; animation:letter-arrive var(--letter-duration,920ms) cubic-bezier(.22,.61,.36,1) both; animation-delay:calc(var(--letter-delay,100ms) + var(--letter) * var(--letter-stagger,80ms)); }
-    .hero-letter path:not(:first-child) {
+    :global(html[data-hero-entrance='ready'] .ink-hero-field) .hero-letter { transform-box:fill-box; transform-origin:50% 100%; animation:letter-arrive var(--letter-duration,920ms) cubic-bezier(.22,.61,.36,1) both; animation-delay:calc(var(--letter-delay,100ms) + var(--letter) * var(--letter-stagger,80ms)); }
+    :global(html[data-hero-entrance='ready'] .ink-hero-field) .hero-letter path:not(:first-child) {
       transform-box:fill-box; transform-origin:50% 100%;
       animation:pigment-arrive var(--pigment-duration,855ms) cubic-bezier(.22,.61,.36,1) both;
       animation-delay:calc(var(--pigment-delay,165ms) + var(--letter) * var(--letter-stagger,80ms));
     }
-    :global(html:is([data-vt-state='entering'],[data-vt-state='active'])) .hero-letter,
-    :global(html:is([data-vt-state='entering'],[data-vt-state='active'])) .hero-letter path { animation-play-state:paused; }
-    :global(html[data-hero-entrance='waiting'] .ink-hero-field) .hero-letter,
-    :global(html[data-hero-entrance='waiting'] .ink-hero-field) .hero-letter path { animation-play-state:paused; }
-    :global(html[data-hero-entrance='skipped'] .ink-hero-field) .hero-letter,
-    :global(html[data-hero-entrance='skipped'] .ink-hero-field) .hero-letter path { animation:none; }
+    :global(html[data-hero-entrance='waiting'] .ink-hero-field) .hero-letter { opacity:0; }
     @keyframes letter-arrive {
       from { opacity:0; transform:translateY(var(--letter-rise,90px)) rotate(var(--letter-turn,-7deg)) scaleY(var(--letter-scale,.72)); }
       35% { opacity:1; }

@@ -17,11 +17,11 @@ async function fixture({hero=true,state,transition='initial',hash='',scroll=0,hi
   return {window,document,reduced,dataset,note,offscreen:()=>intersection([{isIntersecting:false}]),disconnected:()=>disconnected,changes:()=>changes,setTime:value=>{now=value;}};
 }
 
-test('ordinary visits animate Hero even when the once-only loader was already seen',async()=>{
+test('ordinary visits and reloads keep Hero complete after the once-only loader was already seen',async()=>{
   for(const hash of ['', '#top']) {
-    const f=await fixture({hash});assert.equal(f.dataset.heroEntrance,'ready');assert.equal(f.dataset.heroEntranceStart,'1000');
+    const f=await fixture({hash});assert.equal(f.dataset.heroEntrance,'skipped');assert.equal(f.dataset.heroEntranceStart,undefined);
     f.setTime(2000);f.window.dispatchEvent(new Event('heroentrancestatechange'));
-    assert.equal(f.dataset.heroEntranceStart,'1000','An event cannot restart the common SVG/GPU clock');
+    assert.equal(f.dataset.heroEntranceStart,undefined,'Ordinary navigation never starts an entrance clock');
   }
   const article=await fixture({hero:false});assert.equal(article.dataset.heroEntrance,undefined);
 });
@@ -33,11 +33,11 @@ test('the existing loading handoff owns its entrance and stamps the common clock
   const skipped=await fixture({state:'skipped'});assert.equal(skipped.dataset.heroEntrance,'skipped');
 });
 
-test('an incoming native page transition completes before the Hero clock starts',async()=>{
-  const f=await fixture({transition:'active'});assert.equal(f.dataset.heroEntrance,'waiting');
+test('an older incoming native transition cannot replay Hero after it finishes',async()=>{
+  const f=await fixture({transition:'active'});assert.equal(f.dataset.heroEntrance,'skipped');
   assert.equal(f.dataset.heroEntranceStart,undefined);f.setTime(1900);f.dataset.vtState='complete';
-  f.window.dispatchEvent(new Event('siteviewtransitionstatechange'));assert.equal(f.dataset.heroEntrance,'ready');
-  assert.equal(f.dataset.heroEntranceStart,'1900');
+  f.window.dispatchEvent(new Event('siteviewtransitionstatechange'));assert.equal(f.dataset.heroEntrance,'skipped');
+  assert.equal(f.dataset.heroEntranceStart,undefined);
 });
 
 test('deep links, restored history, hidden tabs and reduced motion show completed content immediately',async()=>{
@@ -48,7 +48,7 @@ test('deep links, restored history, hidden tabs and reduced motion show complete
 
 test('interaction and live suspension finish the Hero without consuming input or replaying it',async()=>{
   for(const action of ['wheel','touchstart','pointerdown','keydown','focusin','scroll','hidden','reduce','restore']) {
-    const f=await fixture();
+    const f=await fixture({state:'ready'});
     if(action==='scroll'){f.window.scrollY=100;f.window.dispatchEvent(new Event('scroll'));}
     else if(action==='hidden'){f.document.hidden=true;f.document.dispatchEvent(new Event('visibilitychange'));}
     else if(action==='reduce'){f.reduced.matches=true;f.reduced.dispatchEvent(new Event('change'));}
@@ -61,7 +61,7 @@ test('interaction and live suspension finish the Hero without consuming input or
 
 
 test('offscreen sheets settle without ending the visible logo, and dispose their observer',async()=>{
-  const f=await fixture();f.offscreen();
+  const f=await fixture({state:'ready'});f.offscreen();
   assert.equal(f.note.dataset.sheetSettled,'true');assert.equal(f.dataset.heroEntrance,'ready');
   assert.equal(f.disconnected(),1);
   f.window.dispatchEvent(Object.assign(new Event('pagehide'),{persisted:false}));
@@ -74,7 +74,7 @@ test('a late module preserves the start time stamped by the opening loader',asyn
 });
 
 test('pointer capture keeps the arrow target while settling without consuming its click',async()=>{
-  const f=await fixture();let captured;
+  const f=await fixture({state:'ready'});let captured;
   const link={setPointerCapture:id=>{captured=id;}};
   const event=Object.assign(new Event('pointerdown',{cancelable:true}),{pointerId:7});
   Object.defineProperty(event,'target',{value:{closest:()=>link}});

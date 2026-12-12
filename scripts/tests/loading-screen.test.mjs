@@ -4,18 +4,18 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../../src/scripts/loading-screen.js', import.meta.url), 'utf8');
-function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '' } = {}) {
+function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '', referrer = '', from = '' } = {}) {
   const screen = { hidden:true, dataset:{loadingAuto:String(automatic),loadingReveal:'2800',loadingWipe:'480'} };
   const button = Object.assign(new EventTarget(), {hidden:true, closest:() => button});
   const reduced = Object.assign(new EventTarget(), { matches:reduce });
-  const window = Object.assign(new EventTarget(), { scrollY:scroll, matchMedia:() => reduced, localStorage:{
+  const window = Object.assign(new EventTarget(), { scrollY:scroll, navigation:{activation:{from:{url:from}}}, matchMedia:() => reduced, localStorage:{
     getItem(key) { if (storageError === 'read') throw new Error('Storage unavailable'); return storage.get(key) ?? null; },
     setItem(key, value) { if (storageError === 'write') throw new Error('Storage unavailable'); storage.set(key, value); },
   } });
-  const document = Object.assign(new EventTarget(), { hidden, readyState, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen, querySelectorAll:() => [button] });
+  const document = Object.assign(new EventTarget(), { hidden, readyState, referrer, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen, querySelectorAll:() => [button] });
   const timers = new Map(); let clock = 0, id = 0;
   runInNewContext(script, {
-    document, window, Event, location:{hash}, performance:{now:()=>clock,getEntriesByType:() => [{type}]},
+    document, window, Event, URL, location:{hash,origin:'https://kenji.example'}, performance:{now:()=>clock,getEntriesByType:() => [{type}]},
     setTimeout(callback, delay) { timers.set(++id, { callback, at:clock + delay }); return id; },
     clearTimeout(timer) { timers.delete(timer); },
   });
@@ -109,6 +109,15 @@ test('unavailable storage shows content immediately; a deep link does not consum
   const linked = fixture({storage, hash:'#works'});
   assert.equal(linked.screen.hidden, true); assert.equal(storage.size, 0);
   const first = fixture({storage}); assert.equal(first.screen.hidden, false);
+});
+
+test('internal navigation never opens the loader, including a first Home visit from Journal', () => {
+  for (const options of [{referrer:'https://kenji.example/journal/'}, {from:'https://kenji.example/journal/'}]) {
+    const f=fixture(options);
+    assert.equal(f.screen.hidden,true);assert.equal(f.timers.size,0);assert.equal(f.storage.size,0);
+    f.button.dispatchEvent(new Event('click'));assert.equal(f.screen.hidden,false,'Manual replay remains available');
+  }
+  assert.equal(fixture({referrer:'https://external.example/'}).screen.hidden,false,'A first arrival from outside keeps the opening');
 });
 
 test('the footer replays repeatedly without changing storage, scrolling, or restarting Hero', () => {

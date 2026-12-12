@@ -1,14 +1,12 @@
 import { createEventScope } from './event-scope.js';
 
-/** One calm Hero arrival per visit. Section headings use the shared hover surface. */
+/** Only the first-visit loader starts Hero; ordinary navigation shows finished content. */
 export function mountEditorialMotion(root = document) {
   if (!root.querySelector('#top')) return;
   const events = createEventScope();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const state = document.documentElement.dataset;
   const note = root.querySelector('.ink-hero-note');
-  const covered = () => ['entering', 'active'].includes(state.vtState);
-  let waitingForTransition = false;
   function stamp() {
     if (state.heroEntrance === 'ready' && state.heroEntranceStart === undefined)
       state.heroEntranceStart = String(performance.now());
@@ -27,24 +25,16 @@ export function mountEditorialMotion(root = document) {
         try { link.setPointerCapture?.(event.pointerId); } catch { /* Native input still wins. */ }
       }
     }
-    waitingForTransition = false; setState('skipped');
+    setState('skipped');
   }
   const navigation = performance.getEntriesByType('navigation')[0];
   const skip = reduced.matches || document.hidden || navigation?.type === 'back_forward'
     || (location.hash && location.hash !== '#top') || window.scrollY > 8;
   if (skip) settle();
-  else if (state.heroEntrance === undefined) {
-    waitingForTransition = covered();
-    setState(waitingForTransition ? 'waiting' : 'ready');
-  } else stamp();
+  else if (state.heroEntrance === undefined) settle();
+  else stamp();
   // The first-visit loader already owns its waiting/ready/skipped handoff.
   events.on(window, 'heroentrancestatechange', stamp);
-  events.on(window, 'siteviewtransitionstatechange', () => {
-    if (waitingForTransition && !covered()) {
-      waitingForTransition = false;
-      setState('ready');
-    }
-  });
   for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'focusin'])
     events.on(window, name, settle, { passive:true, capture:true });
   if (note && typeof IntersectionObserver === 'function') {
