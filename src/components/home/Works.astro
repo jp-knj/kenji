@@ -32,7 +32,7 @@ const cards = await resolveHomeItems(thingsMade);
                 </HeadingSurface>
               </h3>
               <div class="work-visual" aria-hidden="true">
-                <div class="work-print" data-ink-roll="none" data-shared-print="art" data-print-spacing="1.6"><WorkArtwork variant={variant} /></div>
+                <WorkArtwork variant={variant} />
               </div>
               {card.description && <div class="work-caption">
                 <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>
@@ -119,8 +119,6 @@ const cards = await resolveHomeItems(thingsMade);
 .work-title-dot { color:var(--work-orange); }
 .work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:visible; background:transparent; }
 .work-item--diagnostics .work-visual { aspect-ratio:1.48; }
-.work-print { position:relative; width:100%; height:100%; overflow:hidden; }
-.work-print[data-print-ready='true'] :global([data-print-source]) { opacity:0; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
 .work-link:focus-visible .work-title { color:var(--blue); }

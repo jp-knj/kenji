@@ -1,12 +1,10 @@
 ---
 import { siteIdentity } from '../../data/site';
-import FluidSurface from '../FluidSurface.astro';
-import HeadingSurface from '../HeadingSurface.astro';
 import HeroGraphic from './HeroGraphic.astro';
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
   <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
-  <div class="ink-hero-field" data-logo-field data-opening-field>
+  <div class="ink-hero-field" data-opening-field>
     <span data-field-plate="navy" aria-hidden="true"></span>
     <span data-field-plate="cream" aria-hidden="true"></span>
     <span data-field-material aria-hidden="true"></span>
@@ -19,13 +17,11 @@ import HeroGraphic from './HeroGraphic.astro';
     <span data-sheet-material aria-hidden="true"></span>
     <div class="hero-note-content" data-sheet-content>
       <p class="hero-thought">
-        <span class="hero-line"><HeadingSurface id="hero-thought">余白に、</HeadingSurface></span>
-        <span class="hero-line"><HeadingSurface id="hero-thought-second"><em>遊び心</em>をもつ。</HeadingSurface></span>
+        <span class="hero-line">余白に、</span>
+        <span class="hero-line"><em>遊び心</em>をもつ。</span>
       </p>
       <div class="hero-support">
-        <FluidSurface id="hero-description" text as="div" strength={.65}>
-          <p class="hero-description">気になったことを試したり、つくったものを少しずつ直したり。その途中で考えたことも、ここに残しています。</p>
-        </FluidSurface>
+        <p class="hero-description">気になったことを試したり、つくったものを少しずつ直したり。その途中で考えたことも、ここに残しています。</p>
       </div>
       <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span class="ink-note-arrow" aria-hidden="true">↓</span></a></div>
     </div>
