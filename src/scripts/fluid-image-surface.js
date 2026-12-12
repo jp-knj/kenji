@@ -1,19 +1,11 @@
 import { createProgram, createLinearTexture } from './webgl-resources.js';
 import { createFluidTextTexture, getFluidTextRuns } from './fluid-text-texture.js';
+import { createHTMLCanvasTexture } from './html-canvas-texture.js';
+import { embeddedFont } from './svg-font.js';
+import { inkSweepGLSL } from './ink-reveal.js';
 
 const PAD = 24;
 const MAX_PIXELS = 1_200_000;
-let fontData;
-async function embeddedFont() {
-  fontData ??= fetch('/assets/fonts/syne-variable.woff2').then(response => {
-    if (!response.ok) throw new Error('Font unavailable');
-    return response.blob();
-  }).then(blob => new Promise((resolve, reject) => {
-    const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob);
-  })).catch(() => '');
-  return fontData;
-}
-
 /** Freeze inline SVG presentation into a texture, including inherited theme colors. */
 async function svgTexture(svg) {
   await document.fonts?.ready;
@@ -94,11 +86,15 @@ uniform vec2 u_size;
 uniform float u_energy;
 uniform float u_bend;
 uniform float u_stipple;
+uniform vec2 u_sweep;
 in vec2 v_uv;
 in float v_light;
 out vec4 color;
+${inkSweepGLSL}
 void main() {
-  vec2 uv = v_uv * u_crop + u_cropOrigin;
+  float sweep = inkSweep(v_uv, u_sweep);
+  vec2 material = clamp(v_uv + vec2(3., -7.) * sweep / u_size, 0., 1.);
+  vec2 uv = material * u_crop + u_cropOrigin;
   vec4 sampleColor = texture(u_image, uv);
   // Material coordinates keep the stipple attached to the deforming cloth.
   vec2 cell = v_uv * u_size / 5.0;
@@ -108,7 +104,7 @@ void main() {
   float ink = 1.0 - smoothstep(radius - aa, radius + aa, length(fract(cell) - .5));
   float strength = min(.45, u_energy * .28 + abs(u_bend) * .14) * u_stipple;
   vec3 stippled = sampleColor.rgb * (1.0 - ink * strength * .32);
-  color = vec4(stippled * v_light, sampleColor.a);
+  color = vec4(stippled * v_light * (1. - sweep * .16), sampleColor.a);
 }`;
 
 /** A cached WebGL2 mesh and texture, driven by the shared spring clock. */
@@ -125,13 +121,14 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
   let width = 0, height = 0;
   let uploadedRevision;
   const isSVG = !isText && source.tagName.toLowerCase() === 'svg';
-  let textImage = null, textKey = '', fontsReady = !isText;
+  let textImage = null, textKey = '', fontsReady = !isText, nativeTexture;
   if (isText) Promise.resolve(document.fonts?.ready).then(() => {
     if (!destroyed) { fontsReady = true; onReady(); }
   });
   const reset = () => { delete element.dataset.fluidReady; };
   function dispose() {
     reset();
+    nativeTexture?.destroy(); nativeTexture = null; textKey = '';
     if (gl && !lost) {
       if (vertices) gl.deleteBuffer(vertices); if (indices) gl.deleteBuffer(indices);
       if (texture) gl.deleteTexture(texture); if (program) gl.deleteProgram(program);
@@ -153,7 +150,7 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       texture = createLinearTexture(gl);
       // UVs use DOM's top-left orientation, so do not flip the source on upload.
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      uniforms = Object.fromEntries(['image', 'size', 'pointer', 'time', 'energy', 'bend', 'crop', 'cropOrigin', 'stipple'].map(name => [name, gl.getUniformLocation(program, 'u_' + name)]));
+      uniforms = Object.fromEntries(['image', 'size', 'pointer', 'time', 'energy', 'bend', 'crop', 'cropOrigin', 'stipple', 'sweep'].map(name => [name, gl.getUniformLocation(program, 'u_' + name)]));
       gl.uniform1i(uniforms.image, 0);
       gl.uniform1f(uniforms.stipple, isText || element.dataset.fluidStipple === '0' ? 0 : 1);
       return true;
@@ -162,7 +159,7 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
   if (isSVG) svgTexture(source).then(image => {
     if (!destroyed) { svgImage = image; onReady(); }
   }).catch(() => { failed = true; reset(); });
-  function render({time, bend, energy, x, y}) {
+  function render({time, bend, energy, x, y, sweep = [1, 0]}) {
     if (destroyed || lost || failed) { reset(); return false; }
     if (!fontsReady) { reset(); return false; }
     const print = isPrint && content.dataset.printReady === 'true'
@@ -187,10 +184,13 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
         const key = JSON.stringify([w, h, scale, runs.map(({node, ...paint}) => [node.textContent, paint])]);
         if (key !== textKey) {
           const bounds = element.getBoundingClientRect();
+          nativeTexture?.destroy();
+          nativeTexture = createHTMLCanvasTexture(content, {left:bounds.left, top:bounds.top, width:w, height:h}, scale, onReady);
           textImage = createFluidTextTexture(content, {left: bounds.left, top: bounds.top, width: w, height: h}, scale, runs);
           textKey = key;
         }
-        image = textImage;
+        image = nativeTexture?.image || textImage;
+        element.dataset.textRenderer = nativeTexture?.image ? 'html-in-canvas' : 'canvas2d';
       }
       if (width !== w || height !== h) {
         width = w; height = h;
@@ -227,6 +227,7 @@ export function createFluidImageSurface(element, { onReady = () => {} } = {}) {
       gl.uniform2f(uniforms.cropOrigin, originX, originY);
       gl.uniform2f(uniforms.size, width, height);
       gl.uniform2f(uniforms.pointer, x + .5, y + .5);
+      gl.uniform2f(uniforms.sweep, sweep[0], isText ? 0 : sweep[1]);
       gl.uniform1f(uniforms.time, time); gl.uniform1f(uniforms.bend, bend); gl.uniform1f(uniforms.energy, energy);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);

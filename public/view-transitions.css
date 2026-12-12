@@ -1,41 +1,11 @@
-/* Native cross-document snapshots. The head controller honors OS motion and an explicit quiet preference. */
+/* Page navigation stays immediate. Only the first opening and manual replay animate. */
 @view-transition { navigation: none; }
 
-:root {
-  --page-transition-duration: 650ms;
-  --page-transition-ease: cubic-bezier(.22, .7, .18, 1);
-}
-
-/* Keep the existing title layout, without a separate title/brand morph. */
 [data-vt-key] { width: fit-content; max-width: 100%; }
 
-::view-transition-group(root) { animation: none; }
-::view-transition-image-pair(root) { isolation: isolate; }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  opacity: 1;
-  mix-blend-mode: normal;
-}
-::view-transition-old(root) { z-index: 0; }
-::view-transition-new(root) {
-  z-index: 1;
-  animation: water-page-reveal var(--page-transition-duration) var(--page-transition-ease) both;
-}
-
-@keyframes water-page-reveal {
-  from { clip-path: ellipse(120% 0% at 50% 105%); }
-  to { clip-path: ellipse(120% 155% at 50% 105%); }
-}
-/* Give the fixed header its own stationary snapshot, above the content reveal. */
-::view-transition-group(site-header) { z-index: 2; animation: none; }
-::view-transition-image-pair(site-header) { isolation: isolate; }
-::view-transition-old(site-header) { display: none; }
-::view-transition-new(site-header) { animation: none; opacity: 1; mix-blend-mode: normal; }
-
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) { animation: none !important; }
+/* An older cached page may still request a transition into this document. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none !important;
 }

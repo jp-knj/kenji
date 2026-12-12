@@ -1,16 +1,21 @@
 ---
-import { aboutGallery } from '../../data/about';
+import { aboutPhotos } from '../../data/about';
 import { siteIdentity } from '../../data/site';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
+import AboutPhoto from './AboutPhoto.astro';
+import PaperGrain from '../PaperGrain.astro';
+import HeadingSurface from '../HeadingSurface.astro';
+const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 ---
-<section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45">
+<section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45" data-paper-surface>
+  <PaperGrain />
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">
-    <header class="about-heading-row">
-      <h2 id="about-heading">A little about me.</h2>
-    </header>
-    <div class="about-observations">
-      <div class="about-gallery">
+    <div class="about-copy">
+      <div class="about-copy-sticky">
+        <header class="about-heading-row">
+          <h2 id="about-heading"><HeadingSurface id="about-heading">A little about me.</HeadingSurface></h2>
+        </header>
         <div class="about-intro text-grain-root" data-shared-print="halo">
           <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
           <ul class="about-bio">
@@ -18,304 +23,119 @@ import ExternalLinkIcon from '../ExternalLinkIcon.astro';
             <li><a href="https://astro.build/" target="_blank" rel="noopener noreferrer" aria-label="Astro（新しいタブで開く）">Astro<ExternalLinkIcon /></a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer" aria-label="Astro Japan Community（新しいタブで開く）">Astro Japan Community<ExternalLinkIcon /></a>を主催しています。</li>
           </ul>
         </div>
-        <div class="about-gallery-divider" aria-hidden="true"><span></span></div>
-        {aboutGallery.map(group => (
-          <div class={`about-photo-column about-column-${group.id}`}>
-            {group.photos.length > 0 && <div class:list={['about-photo-composition', { 'about-portrait-group': group.id === 'china' || group.id === 'station' }]}>
-              <div class:list={['about-photo-group', { 'about-china-layout': group.id === 'china' }]}>
-                {group.photos.map(photo => (
-                  <figure class={`about-photo-card about-photo-${photo.id}`}>
-                    <div class:list={['about-photo-surface', { 'about-station-layout': photo.splitPortrait }]}>
-                      <div class={`about-material about-material-${photo.id}`}
-                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0"
-                        data-fluid-crop={photo.id === 'portrait' ? 'element' : undefined}
-                        style={`--frame-ratio:${photo.ratio};--focal-y:${photo.y * 100}%`}>
-                        <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`]} data-fluid-content
-                          data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? '1.8' : undefined}>
-                          <img data-print-source={photo.ink ? true : undefined} data-object-y={photo.y}
-                            src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
-                            loading="lazy" decoding="async" />
-                        </div>
-                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
-                      </div>
-                      {photo.splitPortrait && <div class="about-station-person" aria-hidden="true"
-                        data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0" data-fluid-crop="element">
-                        <div class="about-photo-content" data-fluid-content>
-                          <img src={photo.image.src} alt="" width={photo.image.width} height={photo.image.height} loading="lazy" decoding="async" />
-                        </div>
-                        <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
-                      </div>}
-                    </div>
-                    <figcaption><ul><li>{photo.href ? <a href={photo.href} target="_blank" rel="noopener noreferrer" aria-label={`${photo.caption}（新しいタブで開く）`}>{photo.caption}<ExternalLinkIcon /></a> : photo.caption}{photo.note && <>：{photo.note}</>}</li></ul></figcaption>
-                  </figure>
-                ))}
-              </div>
-            </div>}
-          </div>
-        ))}
+      </div>
+    </div>
+    <div class="about-observations">
+      <div class="about-lead">
+        <div class="about-lead-portrait"><AboutPhoto photo={photos.portrait} ratio="4/5" /></div>
+        <div class="about-detail"><AboutPhoto photo={photos.fosdem} /></div>
+      </div>
+      <div class="about-scenes">
+        <AboutPhoto photo={photos.conference} />
+        <AboutPhoto photo={photos.station} />
+      </div>
+      <div class="about-landscapes">
+        <AboutPhoto photo={photos.lake} ratio="4/3" />
+        <AboutPhoto photo={photos.street} ratio="4/3" />
+        <AboutPhoto photo={photos.koi} ratio="4/3" />
       </div>
     </div>
   </div>
 </section>
+
 <style>
 .ink-about {
   --about-paper:#f6f3ea;
   --about-blue:#2f57d8;
   --about-navy:#091d70;
-  --about-orange:#f0522b;
-  --about-ochre:#b58b4b;
-  --about-rule:color-mix(in srgb,var(--about-navy) 24%,transparent);
-  --section-scroll-margin:-1px;
-  isolation:isolate;
-  padding:0 var(--section-inset) clamp(80px,8vw,128px);
-  background:var(--about-paper);
-  box-shadow:0 0 0 100vmax var(--about-paper);
-  clip-path:inset(0 -100vmax);
-  color:var(--about-navy);
+  --about-rule:color-mix(in srgb,var(--about-navy) 20%,transparent);
+  --about-gap:clamp(24px,3vw,48px);
+  --section-scroll-margin:var(--header-height);
+  position:relative; isolation:isolate; margin:0;
+  padding:0 var(--section-inset) clamp(140px,13vw,208px);
+  background:var(--about-paper); color:var(--about-navy);
+  box-shadow:0 0 0 100vmax var(--about-paper); clip-path:inset(0 -100vmax);
   border-top:1px solid var(--about-rule);
-  margin:0;
-  position:relative;
 }
-.ink-about:before {
-  content:"";
-  pointer-events:none;
-  background-image:radial-gradient(circle at 3px 5px,#63504422 .7px,#0000 1px),radial-gradient(circle at 8px 2px,#b1946930 .9px,#0000 1.2px),radial-gradient(at 25% 45%,#b1946910,#0000 65%);
-  background-size:17px 23px,29px 31px,100% 100%;
-  position:absolute;
-  inset:0 -100vmax;
-}
-:global(.ink-home[data-liquid-ready='true']) .ink-about:before { display:none; }
-:global(.ink-home[data-liquid-ready='true']) .ink-about { background:transparent; box-shadow:none; }
 .about-anchor { position:absolute; top:0; }
-.about-sheet { z-index:1; min-width:0; position:relative; }
+.about-sheet { position:relative; z-index:1; min-width:0; display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); gap:clamp(40px,5vw,80px); }
+.about-copy { min-width:0; padding-top:clamp(72px,7vw,112px); }
+.about-copy-sticky {
+  position:sticky; top:var(--about-sticky-top,var(--header-height)); z-index:5;
+  display:flow-root;
+}
 .about-heading-row {
-  margin-inline:calc(-1 * var(--section-inset));
-  padding:clamp(32px,3.5vw,56px) var(--section-inset);
-  background:var(--about-blue);
-  box-shadow:0 0 0 100vmax var(--about-blue);
-  clip-path:inset(0 -100vmax);
-  color:#fff;
+  margin-left:calc(-1 * var(--section-inset));
+  padding:clamp(48px,4.5vw,72px) 24px clamp(48px,4.5vw,72px) var(--section-inset);
+  background:var(--about-blue); color:var(--paper);
 }
 .about-heading-row h2 {
-  max-width:100%;
-  color:inherit;
-  font:650 clamp(3rem,5.75vw,6rem)/1.05 var(--display);
-  letter-spacing:-.04em;
-  text-wrap:balance;
-  margin:0;
+  max-width:100%; margin:0; color:inherit;
+  font:650 clamp(3rem,5.4vw,6rem)/1.02 var(--display);
+  letter-spacing:-.04em; text-wrap:balance;
 }
-.about-observations { padding-top:clamp(40px,5vw,80px); }
-.about-gallery {
-  --photo-gap:12px;
-  display:grid;
-  grid-template-columns:repeat(12,minmax(0,1fr));
-  align-items:start;
-  column-gap:var(--photo-gap);
-  row-gap:clamp(40px,5vw,80px);
+.about-observations { min-width:0; padding-top:clamp(72px,7vw,112px); }
+.about-lead {
+  display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
+  column-gap:clamp(20px,2.5vw,40px); row-gap:40px; align-items:start;
 }
+.about-lead-portrait { grid-area:1/1/2/8; min-width:0; }
 .about-intro {
-  grid-area:1/6/auto/-1;
-  align-self:center;
-  min-width:0;
-  position:relative;
-  margin:-18px;
-  padding:18px;
-  padding-inline-start:calc(18px + clamp(12px,2vw,32px));
+  min-width:0; position:relative; margin:46px -18px -18px; padding:18px;
 }
-.about-name {
-  margin:0 0 24px;
-  font:500 1.5rem/1.5 var(--sans);
-}
+.about-name { margin:0 0 36px; font:500 clamp(28px,2.4vw,36px)/1.4 var(--sans); letter-spacing:-.035em; }
 .about-name strong { font-weight:inherit; }
 .about-name-chinese { font-family:'Yohaku Chinese Name',var(--sans); font-weight:400; }
 .about-bio {
-  max-width:30em;
-  font:400 clamp(1rem,1.25vw,1.125rem)/1.95 var(--sans);
-  letter-spacing:.015em;
-  line-break:strict;
-  overflow-wrap:anywhere;
-  margin:0;
-  padding-inline-start:1.1em;
+  margin:0; padding:0; max-width:32em; list-style:none;
+  font:400 clamp(1.125rem,1.55vw,1.375rem)/2 var(--sans);
+  letter-spacing:.015em; line-break:strict; overflow-wrap:anywhere;
 }
-.about-bio li + li { margin-top:1em; }
-.about-bio a,
-.about-photo-card figcaption a {
-  text-decoration:underline;
-  text-decoration-thickness:1px;
-  text-underline-offset:.2em;
+.about-bio li + li { margin-top:1.75em; }
+.about-bio a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em; }
+.about-bio a:hover { color:var(--about-blue); }
+.about-detail { grid-area:1/8/2/-1; min-width:0; align-self:end; }
+.about-scenes {
+  display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr);
+  align-items:end; gap:var(--about-gap);
+  margin-top:clamp(64px,7vw,112px);
+  padding-top:clamp(64px,7vw,112px); border-top:1px solid var(--about-rule);
 }
-.about-bio a:hover,
-.about-photo-card figcaption a:hover { color:var(--about-blue); }
-.about-gallery-divider {
-  grid-area:2/1/auto/-1;
-  display:flex;
-  align-items:center;
-  gap:24px;
+.about-scenes :global(figcaption) { min-height:88px; }
+.about-landscapes {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--about-gap);
+  margin-top:clamp(88px,9vw,144px);
 }
-.about-gallery-divider:before {
-  content:"";
-  height:1px;
-  flex:1;
-  background:var(--about-rule);
+@media(max-width:1000px) {
+  /* Let the heading's sticky range include the photographs below the biography. */
+  .about-sheet { display:block; }
+  .about-copy { display:contents; }
+  .about-copy-sticky { display:contents; }
+  .about-heading-row { position:sticky; top:var(--header-height); z-index:5; margin-right:calc(-1 * var(--section-inset)); padding-right:var(--section-inset); }
+  .about-heading-row h2 { font-size:clamp(3rem,7vw,5rem); }
+  .about-lead { row-gap:64px; }
+  .about-intro { max-width:46em; }
+  .about-lead-portrait { grid-area:1/1/2/7; }
+  .about-detail { grid-area:1/8/2/-1; }
+  .about-scenes { gap:40px; }
 }
-.about-gallery-divider span {
-  width:24px;
-  aspect-ratio:1;
-  background:var(--about-orange);
+@media(max-width:740px) {
+  .ink-about { padding-bottom:128px; }
+  .about-heading-row { padding-block:44px; }
+  .about-heading-row h2 { max-width:11ch; font-size:clamp(2.75rem,8vw,4.5rem); line-height:1.05; }
+  .about-observations { padding-top:72px; }
+  .about-scenes { grid-template-columns:1fr; gap:64px; margin-top:88px; padding-top:64px; }
+  .about-scenes :global(figcaption) { min-height:0; }
+  .about-landscapes { grid-template-columns:1fr; gap:64px; margin-top:72px; }
+  .about-lead { grid-template-columns:1fr; gap:64px; }
+  .about-lead-portrait,.about-detail { grid-area:auto; }
+  .about-landscapes > :global(:first-child) { grid-column:1/-1; }
 }
-.about-photo-column { min-width:0; }
-.about-column-china { grid-area:1/1/auto/span 5; }
-.about-column-conference { grid-area:3/1/auto/span 5; }
-.about-column-station { grid-area:3/8/auto/span 5; }
-.about-column-lake { grid-area:4/1/auto/span 6; }
-.about-column-street { grid-area:4/8/auto/span 3; }
-.about-column-koi { grid-area:4/11/auto/span 2; }
-.about-portrait-group { --portrait-width:57%; }
-.about-photo-card {
-  isolation:isolate;
-  min-width:0;
-  margin:0;
-  position:relative}
-.about-photo-surface {
-  position:relative}
-.about-material {
-  isolation:isolate;
-  width:100%;
-  aspect-ratio:var(--frame-ratio);
-  position:relative;
-  overflow:hidden}
-.about-photo-content {
-  position:absolute;
-  inset:0}
-.about-photo-content>img {
-  filter:grayscale(1);
-  object-fit:cover;
-  object-position:50% var(--focal-y);
-  opacity:1;
-  width:100%;
-  height:100%;
-  display:block;
-  position:absolute;
-  inset:0}
-.about-photo-content[data-print-ready='true']>[data-print-source] {
-  opacity:0}
-.about-fluid-canvas {
-  position:absolute;
-  inset:-24px;
-  width:calc(100% + 48px);
-  height:calc(100% + 48px);
-  max-width:none;
-  pointer-events:none;
-  visibility:hidden}
-[data-fluid-ready='true']>.about-photo-content {
-  opacity:0}
-[data-fluid-ready='true']>.about-fluid-canvas {
-  visibility:visible}
-@media (prefers-reduced-motion:reduce) {
-  [data-fluid-ready='true']>.about-photo-content { opacity:1; }
-  [data-fluid-ready='true']>.about-fluid-canvas { visibility:hidden; }
-}
-.about-china-layout {
-  grid-template-columns:minmax(0,1fr);
-  align-items:start;
-  display:grid}
-.about-china-layout>.about-photo-card {
-  display:contents}
-.about-china-layout .about-material {
-  grid-area:1/1}
-.about-material-mural {
-  aspect-ratio:4/3;
-  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
-  mask-size:calc(32% - var(--photo-gap) / 2) 100%,calc(68% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
-  mask-position:0 0,100% 0;
-  mask-repeat:no-repeat}
-.about-material-portrait {
-  width:calc(68% - var(--photo-gap) / 2);
-  height:calc(50% - var(--photo-gap) / 2);
-  aspect-ratio:auto;
-  place-self:end}
-.about-material-portrait .about-photo-content>img {
-  width:calc((100% + var(--photo-gap) / 2) / .68);
-  object-fit:fill;
-  max-width:none;
-  height:auto;
-  inset:auto 0 0 auto}
-.about-china-layout figcaption {
-  grid-column:1/-1}
-.about-china-layout .about-photo-mural figcaption {
-  grid-row:2}
-.about-china-layout .about-photo-portrait figcaption {
-  grid-row:3;
-  padding-top:4px}
-.about-station-layout {
-  width:var(--portrait-width)}
-.about-station-layout>.about-material {
-  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
-  mask-size:calc(52% - var(--photo-gap) / 2) 100%,calc(48% - var(--photo-gap) / 2) calc(50% - var(--photo-gap) / 2);
-  mask-position:0 0,100% 0;
-  mask-repeat:no-repeat}
-.about-station-person {
-  width:calc(48% - var(--photo-gap) / 2);
-  height:calc(50% - var(--photo-gap) / 2);
-  position:absolute;
-  bottom:0;
-  right:0;
-  overflow:hidden}
-.about-station-person .about-photo-content>img {
-  width:calc((100% + var(--photo-gap) / 2) / .48);
-  max-width:none;
-  height:auto;
-  inset:auto 0 0 auto}
-.about-material-portrait .about-photo-content>img,
-.about-station-person .about-photo-content>img {
-  filter:grayscale(1) blur(.8px)}
-.about-photo-card figcaption {
-  color:var(--about-navy);
-  font:400 .875rem/1.65 var(--sans);
-  line-break:strict;
-  overflow-wrap:anywhere;
-  margin:0;
-  padding:10px 0 0}
-.about-photo-card figcaption ul { margin:0; padding-inline-start:1.1em; }
-
-.about-china-layout .about-photo-surface { display:contents; }
-/* Transparent cuts expose the same paper texture as the surrounding section. */
-.about-material-conference {
-  mask-image:linear-gradient(to right,
-    #000 calc(100% / 3 - var(--photo-gap) / 2),
-    transparent calc(100% / 3 - var(--photo-gap) / 2) calc(100% / 3 + var(--photo-gap) / 2),
-    #000 calc(100% / 3 + var(--photo-gap) / 2) calc(200% / 3 - var(--photo-gap) / 2),
-    transparent calc(200% / 3 - var(--photo-gap) / 2) calc(200% / 3 + var(--photo-gap) / 2),
-    #000 calc(200% / 3 + var(--photo-gap) / 2));
-}
-@media (width<=1100px) {
-  .about-bio { font-size:1rem; }
-}
-@media (width<=860px) {
-  .ink-about { padding-bottom:72px; }
-  .about-heading-row { padding-block:28px; }
-  .about-heading-row h2 {
-    max-width:11ch;
-    font-size:clamp(2.75rem,8vw,4.5rem);
-    line-height:1.05;
-  }
-  .about-observations { padding-top:36px; }
-  .about-photo-card figcaption { padding-top:8px; }
-}
-@media (width<=640px) {
-  .about-gallery {
-    --photo-gap:10px;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    row-gap:36px;
-  }
-  .about-intro { grid-area:1/1/auto/-1; padding-inline-start:18px; }
-  .about-bio { max-width:36em; font-size:1rem; }
-  .about-column-china { grid-area:2/1/auto/-1; }
-  .about-gallery-divider { grid-area:3/1/auto/-1; }
-  .about-column-conference { grid-area:4/1/auto/-1; }
-  .about-column-station { grid-area:5/1/auto/-1; }
-  .about-column-lake { grid-area:6/1/auto/-1; }
-  .about-column-street { grid-area:7/1/auto/span 2; }
-  .about-column-koi { grid-area:7/3/auto/span 2; }
+@media(max-width:540px) {
+  .about-lead { grid-template-columns:1fr; gap:64px; }
+  .about-intro { grid-area:auto; }
+  .about-name { font-size:28px; margin-bottom:32px; }
+  .about-lead-portrait,.about-detail { grid-area:auto; }
+  .about-landscapes { grid-template-columns:1fr; }
 }
 </style>

@@ -37,6 +37,9 @@
   unicode-range:U+5065,U+5434,U+6CBB;
 }
 :root {
+  --motion-ease:cubic-bezier(.16,1,.3,1);
+  --motion-short:220ms;
+  --motion-reveal:650ms;
   --font-latin:'Syne';
   --font-japanese:'Zen Kaku Gothic New';
   --font-family:var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;

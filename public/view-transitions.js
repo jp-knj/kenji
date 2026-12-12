@@ -1,4 +1,4 @@
-/* Native cross-document View Transitions, with one water reveal across the site.
+/* Keep navigation immediate, including visits from an older cached document.
  * Links, history, focus and scroll restoration remain browser-owned.
  * Load as a classic head script after the shared transition stylesheet.
  */
@@ -28,7 +28,7 @@
     root.dataset.vtBrandShared = 'false';
     root.dataset.vtFrom = '';
     root.dataset.vtTo = '';
-    root.dataset.vtAnimation = 'water-page-reveal';
+    root.dataset.vtAnimation = 'none';
     setState(supported ? 'initial' : 'unsupported');
   }
   function skip(record) {
@@ -38,10 +38,9 @@
     setState('skipped');
   }
   function syncPolicy() {
-    enabled = supported && !reduced.matches;
-    policy.textContent = enabled
-      ? '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }'
-      : '@view-transition { navigation: none; }';
+    // The opening is opt-in after its first visit, never a page-navigation cost.
+    enabled = false;
+    policy.textContent = '@view-transition { navigation: none; }';
     root.dataset.vtMotion = enabled ? 'on' : 'off';
     if (!enabled && operation) skip(operation);
   }
@@ -58,9 +57,14 @@
   function begin(transition, phase, activation) {
     const record = {transition, phase, ready: false, skipped: false};
     operation = record;
+    if (phase === 'entering' && window.location.pathname === '/') {
+      root.dataset.heroEntrance = 'skipped';
+      delete root.dataset.heroEntranceStart;
+      window.dispatchEvent(new CustomEvent('heroentrancestatechange'));
+    }
     root.dataset.vtFrom = phase === 'leaving' ? window.location.pathname : pathname(activation?.from?.url);
     root.dataset.vtTo = phase === 'leaving' ? pathname(activation?.entry?.url) : window.location.pathname;
-    root.dataset.vtAnimation = 'water-page-reveal';
+    root.dataset.vtAnimation = 'none';
     setState(phase);
     observe(transition.ready, () => {
       if (operation !== record) return;
@@ -73,7 +77,8 @@
     observe(transition.finished, () => {
       if (operation !== record) return;
       operation = null;
-      setState(record.skipped || (phase === 'entering' && !record.ready) ? 'skipped' : 'complete');
+      const skipped = record.skipped || (phase === 'entering' && !record.ready);
+      setState(skipped ? 'skipped' : 'complete');
     }, () => {
       if (operation !== record) return;
       operation = null;

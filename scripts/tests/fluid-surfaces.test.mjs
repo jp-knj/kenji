@@ -13,10 +13,13 @@ class Element extends EventTarget {
   setAttribute(key, value) { this.attributes.set(key, value); }
   getBoundingClientRect() { return {left: 40, top: 100, right: 640, bottom: 500, width: 600, height: 400}; }
 }
-function fixture(t, { reduced = false, coarse = false, observer = true, strength = 1, printed = false } = {}) {
+function fixture(t, { reduced = false, coarse = false, observer = true, strength = 1, printed = false, inkRoll = false, heading = false, height = 400 } = {}) {
   let now = 0, next = 0, observe;
   const frames = new Map(), surfaces = [new Element(), new Element()], triggers = [new Element(), new Element()];
+  for(const element of [...surfaces,...triggers]) element.getBoundingClientRect=()=>({left:40,top:100,right:640,bottom:100+height,width:600,height});
+  if(heading)surfaces.forEach(surface=>{surface.dataset.fluidHeading='';surface.dataset.fluidText='';});
   surfaces[0].dataset.fluidStrength = String(strength);
+  if(inkRoll)surfaces.forEach(surface=>{surface.dataset.inkRoll=inkRoll===true?'':inkRoll;});
   const poses = [null, null], allocations = [0, 0], disposals = [0, 0];
   surfaces.forEach((surface, i) => {
     surface.querySelectorAll = () => [];
@@ -48,7 +51,8 @@ function fixture(t, { reduced = false, coarse = false, observer = true, strength
       ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
   });
   const event = (target, type, data = {}) => {
-    const event = Object.assign(new Event(type, {cancelable: true}), data);
+    const event = new Event(type, {cancelable: true});
+    Object.entries(data).forEach(([key,value])=>Object.defineProperty(event,key,{value}));
     target.dispatchEvent(event); return event;
   };
   const step = (ms = 1000 / 60) => {
@@ -57,13 +61,33 @@ function fixture(t, { reduced = false, coarse = false, observer = true, strength
   };
   return {instance, root, surfaces, triggers, win, doc, os, touch, frames, event, step, allocations, disposals,
     run(seconds) { for (let i = 0; i < seconds * 60; i++) step(); },
-    scroll(y) { win.scrollY = y; return event(win, 'scroll'); },
+    scroll(y) { win.scrollY = y; return event(win, 'scroll', {timeStamp:now}); },
     scale(i = 0) { return poses[i] ? Math.min(22, poses[i].energy * 14 + Math.abs(poses[i].bend) * 9) : 0; },
     y(i = 0) { return (poses[i]?.bend || 0) * 4; },
     pose(i = 0) { return poses[i]; },
     visible(value) { observe(surfaces.map(target => ({target, isIntersecting: value, boundingClientRect: target.getBoundingClientRect()}))); },
   };
 }
+
+test('native images play one entry pass and ignore later scroll input',t=>{
+  const f=fixture(t,{inkRoll:true});f.visible(true);f.step();
+  assert.equal(f.pose().sweep[0],0);assert.equal(f.pose().sweep[1],1);
+  f.run(.3);assert.ok(f.pose().sweep[0]>0&&f.pose().sweep[0]<1);
+  assert.equal(f.pose().bend,0);assert.equal(f.pose().energy,0);
+  f.run(.4);assert.equal(f.pose(),null);assert.equal(f.frames.size,0);
+  f.scroll(40);f.run(.1);f.scroll(0);f.run(.1);
+  assert.equal(f.pose(),null);assert.equal(f.frames.size,0);
+  f.visible(false);f.visible(true);f.run(.1);assert.equal(f.pose(),null);assert.equal(f.frames.size,0);
+  f.event(f.triggers[0],'pointerdown');f.run(.1);assert.ok(f.pose().energy>0,'Pointer response remains available');
+});
+
+test('touch entry passes are softer and reduced motion cancels them without a replay',t=>{
+  const f=fixture(t,{inkRoll:true,coarse:true});f.visible(true);f.step();
+  assert.equal(f.pose().sweep[1],.6);f.run(.2);
+  f.instance.setMotion(false);assert.equal(f.pose(),null);assert.equal(f.frames.size,0);
+  f.instance.setMotion(true);f.visible(true);f.run(.1);assert.equal(f.pose(),null);
+  f.scroll(100);f.run(.1);assert.equal(f.pose(),null);assert.equal(f.frames.size,0);
+});
 
 test('scroll direction drives bounded folds and inertia, then settles without an idle loop', t => {
   const f = fixture(t);
@@ -174,4 +198,33 @@ test('missing visibility observation preserves static native content', t => {
   f.scroll(100); f.event(f.win, 'resize');
   f.event(f.triggers[0], 'pointerdown');
   assert.equal(f.frames.size, 0); assert.equal(f.scale(), 0);
+});
+
+
+test('About portrait opt-out suppresses the entry band without reintroducing scroll folding',t=>{
+  const f=fixture(t,{inkRoll:'none'});f.visible(true);f.step();
+  assert.deepEqual(f.allocations,[0,0]);assert.equal(f.frames.size,0);
+  f.scroll(160);f.run(.2);assert.deepEqual(f.allocations,[0,0]);assert.equal(f.frames.size,0);
+  f.event(f.triggers[0],'pointermove',{clientX:240,clientY:220});f.run(.2);
+  assert.ok(f.pose().energy>0);assert.deepEqual(f.pose().sweep,[1,0]);
+});
+
+
+test('headings share hover strength across line heights and never start moving on scroll',t=>{
+  const poses=[];
+  for(const height of [90,240]) {
+    const f=fixture(t,{heading:true,height,strength:.65});f.visible(true);f.scroll(120);f.run(.2);
+    assert.deepEqual(f.allocations,[0,0]);assert.equal(f.frames.size,0);
+    f.event(f.triggers[0],'pointermove',{clientX:340,clientY:100+height/2});f.run(.25);
+    poses.push(f.pose());assert.ok(f.pose().energy>0);
+    f.instance.destroy();
+  }
+  assert.equal(poses[0].energy,poses[1].energy);assert.equal(poses[0].bend,poses[1].bend);
+});
+
+test('the water clock runs at a calm pace while input still responds on the next frame',t=>{
+  const f=fixture(t,{heading:true});f.visible(true);
+  f.event(f.triggers[0],'pointerdown');f.step();assert.ok(f.pose().energy>0);
+  f.run(1);assert.ok(f.pose().time>.6&&f.pose().time<.7);
+  f.run(5);assert.equal(f.frames.size,0);
 });

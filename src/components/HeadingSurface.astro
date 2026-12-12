@@ -1,0 +1,6 @@
+---
+import FluidSurface from './FluidSurface.astro';
+interface Props { id: string; as?: 'span' | 'div'; enabled?: boolean; }
+const { id, as, enabled = true } = Astro.props;
+---
+<FluidSurface id={id} text heading strength={.65} as={as} enabled={enabled}><slot /></FluidSurface>

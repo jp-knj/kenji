@@ -1,36 +1,38 @@
 ---
 import WorkArtwork from './WorkArtwork.astro';
 import FluidSurface from '../FluidSurface.astro';
+import HeadingSurface from '../HeadingSurface.astro';
+import PaperGrain from '../PaperGrain.astro';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
 const cards = await resolveHomeItems(thingsMade);
 ---
-<section class="works-gallery page-width" id="works-section" aria-labelledby="works">
+<section class="works-gallery page-width" id="works-section" aria-labelledby="works" data-paper-surface>
+  <PaperGrain />
   <header class="works-heading">
-    <h2 id="works">Things made<span class="works-title-period">.</span></h2>
+    <h2 id="works"><HeadingSurface id="works-heading">Things made<span class="works-title-period">.</span></HeadingSurface></h2>
   </header>
-  <div class="works-composition" data-floating-collection data-collection-kind="works">
-    <canvas class="works-water" data-collection-water aria-hidden="true"></canvas>
+  <div class="works-composition">
     <ul class="works-grid" aria-labelledby="works">
       {cards.map(card => {
         const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'water';
         return (
-          <li class:list={['work-item', `work-item--${variant}`]} data-floating-card data-card-id={card.id}>
+          <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
             <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
               <FluidSurface id={`work-meta-${card.id}`} text strength={.65}><span class="work-meta">
                 <span>{card.source}{card.external && <ExternalLinkIcon />}</span>
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
               </span></FluidSurface>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
-                <FluidSurface id={`work-title-${card.id}`} text strength={.65}>
-                  {card.id === 'journal-water-field' ? <>Water<br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
+                <HeadingSurface id={`work-title-${card.id}`}>
+                  {card.id === 'journal-water-field' ? <>Water <br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
                     : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
-                </FluidSurface>
+                </HeadingSurface>
               </h3>
               <div class="work-visual" aria-hidden="true">
-                <FluidSurface id={`work-${card.id}`} fill strength={.65}><WorkArtwork variant={variant} /></FluidSurface>
+                <div class="work-print" data-ink-roll="none" data-shared-print="art" data-print-spacing="1.6"><WorkArtwork variant={variant} /></div>
                 <span class="work-open">{card.external ? 'GitHubを見る' : '詳しく見る'}</span>
               </div>
               {card.description && <div class="work-caption">
@@ -51,13 +53,13 @@ const cards = await resolveHomeItems(thingsMade);
   --work-orange:#f0522b;
   --work-ochre:#b58b4b;
   --works-heading-size:clamp(3.5rem,7vw,7.5rem);
-  --works-heading-gap:clamp(90px,9vw,155px);
-  --works-bottom-padding:clamp(140px,13vw,230px);
+  --works-heading-gap:clamp(120px,12vw,200px);
+  --works-bottom-padding:clamp(180px,17vw,300px);
   position:relative;
   isolation:isolate;
   background:var(--paper);
   color:var(--work-navy);
-  padding:clamp(100px,10vw,180px) var(--section-inset) var(--works-bottom-padding);
+  padding:clamp(140px,14vw,240px) var(--section-inset) var(--works-bottom-padding);
 }
 .works-heading { margin:0 0 var(--works-heading-gap); }
 .works-heading h2 {
@@ -80,7 +82,7 @@ const cards = await resolveHomeItems(thingsMade);
   display:grid;
   grid-template-columns:repeat(12,minmax(0,1fr));
   column-gap:var(--works-column-gap);
-  row-gap:100px;
+  row-gap:132px;
   margin:0;
   padding:0;
   list-style:none;
@@ -103,8 +105,7 @@ const cards = await resolveHomeItems(thingsMade);
   margin-top:clamp(160px,19vw,310px);
 }
 .work-link { display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
-.work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-bottom:24px; font:450 .875rem/1.6 var(--sans); }
-.work-meta time { font-size:.8125rem; }
+.work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-bottom:24px; font:450 var(--text-small)/1.7 var(--sans); }
 .work-title {
   position:relative;
   z-index:2;
@@ -113,14 +114,16 @@ const cards = await resolveHomeItems(thingsMade);
   margin:0 0 -.12em -.045em;
   font:550 calc(var(--works-heading-size) * .85)/1.12 var(--display);
   letter-spacing:-.065em;
-  transition:color 220ms;
+  transition:color var(--motion-hover);
 }
 .work-item--water .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
 .work-title-dot { color:var(--work-orange); }
 .work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:visible; background:transparent; }
 .work-item--diagnostics .work-visual { aspect-ratio:1.48; }
+.work-print { position:relative; width:100%; height:100%; overflow:hidden; }
+.work-print[data-print-ready='true'] :global([data-print-source]) { opacity:0; }
 .work-caption { padding-top:20px; }
-.work-caption p { max-width:32em; font:400 1rem/1.9 var(--sans); }
+.work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
 .work-open {
   position:absolute;
   z-index:3;
@@ -133,21 +136,17 @@ const cards = await resolveHomeItems(thingsMade);
   border-radius:50%;
   color:var(--paper);
   background:var(--work-navy);
-  font:500 .875rem/1.4 var(--sans);
+  font:500 var(--text-small)/1.4 var(--sans);
   text-align:center;
   padding:16px;
   opacity:0;
   pointer-events:none;
-  transition:opacity 220ms;
+  transition:opacity var(--motion-hover);
 }
 .work-link:is(:hover,:focus-visible) .work-open { opacity:1; }
 .work-link:is(:hover,:focus-visible) .work-title { color:var(--blue); }
 .work-link:focus-visible { outline:3px solid var(--blue); outline-offset:12px; }
 .work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
-.works-water { display:none; position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); max-width:none; opacity:.5; filter:brightness(.4) sepia(1) saturate(6) hue-rotate(180deg); pointer-events:none; }
-[data-works-ripples='true'] .works-water { display:block; }
-[data-works-water='true'] .work-item { transform:translate3d(var(--work-x,0px),var(--work-y,0px),0); }
-[data-works-motion='on'] .work-item { will-change:transform; }
 @media(max-width:1100px) {
   .work-item--water { grid-column:1 / span 5; }
   .work-item--diagnostics { margin-top:180px; }
@@ -155,11 +154,11 @@ const cards = await resolveHomeItems(thingsMade);
 @media(max-width:740px) {
   .works-gallery {
     --works-heading-size:clamp(2.5rem,10vw,3.5rem);
-    --works-heading-gap:72px;
-    --works-bottom-padding:110px;
-    padding-top:88px;
+    --works-heading-gap:96px;
+    --works-bottom-padding:144px;
+    padding-top:120px;
   }
-  .works-grid { grid-template-columns:minmax(0,1fr); row-gap:96px; }
+  .works-grid { grid-template-columns:minmax(0,1fr); row-gap:128px; }
   .works-composition::before { display:none; }
   .work-item--water,.work-item--diagnostics { grid-column:1; margin-top:0; }
   .work-item--water { margin-right:12%; }
@@ -175,4 +174,5 @@ const cards = await resolveHomeItems(thingsMade);
   .work-title,.work-open { transition:none; }
   .work-item { transform:none!important; }
 }
+
 </style>

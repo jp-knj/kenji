@@ -19,6 +19,7 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   const saved = new Map([['kenji-interactions-v1', choice], ['kenji-view-transition', 'legacy']]);
   const window = Object.assign(new EventTarget(), {
     location: new URL(`https://kenji.example${path}`),
+    scrollY: 0,
     sessionStorage: {
       getItem: key => { if (storageFails) throw new Error('Blocked storage'); return saved.get(key) ?? null; },
       removeItem: key => saved.delete(key),
@@ -29,7 +30,8 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
   if (supported) Object.assign(window, {onpageswap: null, onpagereveal: null});
   const add = document.addEventListener.bind(document);
   document.addEventListener = (name, handler, options) => { listeners.push(name); add(name, handler, options); };
-  runInContext(source, createContext({window, document, URL, Promise, CustomEvent}));
+  let now = 0;
+  runInContext(source, createContext({window, document, URL, Promise, CustomEvent, performance: {now: () => now}}));
   function event(type, properties = {}, target = window) {
     const event = new Event(type, {cancelable: true}); Object.assign(event, properties); target.dispatchEvent(event); return event;
   }
@@ -40,10 +42,10 @@ function fixture({choice = 'on', reducedMotion = false, supported = true, storag
       skipTransition() { this.skips++; }};
     return {api, ready, finished, updated};
   }
-  return {root, document, window, reduced, saved, styles, listeners, event, transition};
+  return {root, document, window, reduced, saved, styles, listeners, event, transition, setTime: value => {now = value;}};
 }
 
-test('native navigation uses the same water reveal for Home, Journal, articles and history', async () => {
+test('Home, Journal, articles and history use immediate native navigation', async () => {
   const routes = [
     ['/', '/journal/', 'push'], ['/journal/', '/', 'push'],
     ['/journal/', '/journal/clouds-and-dots/', 'push'],
@@ -56,13 +58,13 @@ test('native navigation uses the same water reveal for Home, Journal, articles a
     const f = fixture({path: to}), t = f.transition();
     f.window.navigation.activation = {from: {url: `https://kenji.example${from}`, index: 3}, entry: {url: `https://kenji.example${to}`, index: 2}, navigationType};
     f.event('pagereveal', {viewTransition: t.api});
-    assert.equal(f.root.dataset.vtState, 'entering');
-    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
+    assert.equal(f.root.dataset.vtState, 'skipped');
+    assert.equal(f.root.dataset.vtAnimation, 'none');
     assert.equal(f.root.dataset.vtDirection, undefined); assert.equal(f.root.dataset.vtShared, '');
     assert.equal(f.root.dataset.vtFrom, from); assert.equal(f.root.dataset.vtTo, to);
-    t.ready.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
-    t.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'complete');
-    assert.match(f.styles[0].textContent, /navigation: auto/);
+    t.ready.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
+    t.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
+    assert.match(f.styles[0].textContent, /navigation: none/);
     assert.equal(f.listeners.includes('click'), false);
   }
 });
@@ -76,24 +78,62 @@ test('reduced-motion and unsupported visits stay still', () => {
   }
 });
 
-test('OS settings update policy immediately and skip an active transition', async () => {
+test('returning Home stays complete even when an older document supplies a transition', async () => {
+  const f = fixture({path: '/'}), t = f.transition(), states = [];
+  f.window.addEventListener('siteviewtransitionstatechange', () => states.push(f.root.dataset.heroEntrance));
+  f.event('pagereveal', {viewTransition: t.api});
+  assert.equal(states[0], 'skipped', 'The complete Hero is available before the deferred module');
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+  t.ready.resolve(); await flush();
+  f.setTime(950); t.finished.resolve(); await flush();
+  assert.equal(f.root.dataset.heroEntrance, 'skipped');
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+});
+
+test('navigation cancels an entrance that was already started by an older module', async () => {
+  const f = fixture({path: '/'}), t = f.transition();
+  Object.assign(f.root.dataset, {heroEntrance:'ready', heroEntranceStart:'10'});
+  f.event('pagereveal', {viewTransition: t.api});
+  assert.equal(f.root.dataset.heroEntrance, 'skipped');
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+  t.ready.resolve(); await flush(); f.setTime(920); t.finished.resolve(); await flush();
+  assert.equal(f.root.dataset.heroEntranceStart, undefined);
+});
+
+test('Home history, deep links, reduced motion and interruptions retain completed content', async () => {
+  for (const mode of ['history', 'hash', 'scroll', 'reduced', 'hidden', 'interaction', 'failure']) {
+    const f = fixture({path: mode === 'hash' ? '/#works' : '/', reducedMotion: mode === 'reduced'}), t = f.transition();
+    if (mode === 'history') f.window.navigation.activation = {navigationType:'traverse'};
+    if (mode === 'scroll') f.window.scrollY = 200;
+    f.event('pagereveal', {viewTransition:t.api});
+    if (mode === 'hidden') {f.document.hidden = true; f.event('visibilitychange', {}, f.document);}
+    if (mode === 'interaction') f.root.dataset.heroEntrance = 'skipped';
+    if (mode === 'failure') t.ready.reject(new Error('Snapshot unavailable'));
+    else t.ready.resolve();
+    await flush(); t.finished.resolve(); await flush();
+    assert.equal(f.root.dataset.heroEntrance, 'skipped', mode);
+    assert.equal(f.root.dataset.heroEntranceStart, undefined, mode);
+  }
+});
+
+test('changing OS motion settings never re-enables automatic navigation effects', async () => {
   const f = fixture({choice: 'off'});
-  assert.match(f.styles[0].textContent, /navigation: auto/, 'Retired preferences cannot disable navigation motion');
+  assert.match(f.styles[0].textContent, /navigation: none/);
   const t = f.transition(); f.event('pagereveal', {viewTransition: t.api}); t.ready.resolve(); await flush();
   f.reduced.matches = true; f.event('change', {}, f.reduced);
   assert.match(f.styles[0].textContent, /navigation: none/); assert.equal(t.api.skips, 1);
   t.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
-  f.reduced.matches = false; f.event('change', {}, f.reduced); assert.match(f.styles[0].textContent, /navigation: auto/);
+  f.reduced.matches = false; f.event('change', {}, f.reduced); assert.match(f.styles[0].textContent, /navigation: none/);
 });
 
 test('BFCache restores current preference and stale promises cannot finish the new transition', async () => {
   const f = fixture(), old = f.transition();
   f.event('pageswap', {viewTransition: old.api}); old.ready.reject(new Error('Old document hidden')); await flush();
-  assert.equal(f.root.dataset.vtState, 'leaving'); assert.equal(old.api.skips, 0);
+  assert.equal(f.root.dataset.vtState, 'skipped'); assert.equal(old.api.skips, 1);
   const fresh = f.transition(); f.event('pagereveal', {viewTransition: fresh.api}); fresh.ready.resolve(); await flush();
-  old.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'active');
-  f.event('pageshow', {persisted: true}); assert.equal(f.root.dataset.vtState, 'active');
-  fresh.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'complete');
+  old.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
+  f.event('pageshow', {persisted: true}); assert.equal(f.root.dataset.vtState, 'skipped');
+  fresh.finished.resolve(); await flush(); assert.equal(f.root.dataset.vtState, 'skipped');
   f.reduced.matches = true;
   const quiet = f.transition(); f.event('pagereveal', {viewTransition: quiet.api});
   assert.match(f.styles[0].textContent, /navigation: none/); assert.equal(quiet.api.skips, 1);
@@ -111,13 +151,13 @@ test('rejected promises, hidden tabs and ordinary navigation all leave a usable 
 });
 
 
-test('first visits, retired preferences and blocked storage enable native transitions without a consent dialog', () => {
+test('first visits, retired preferences and blocked storage keep navigation effects disabled', () => {
   for (const options of [{choice: null}, {choice: 'off'}, {choice: 'invalid'}, {storageFails: true}]) {
     const f = fixture({...options, path: '/'}), t = f.transition();
-    assert.match(f.styles[0].textContent, /navigation: auto/);
+    assert.match(f.styles[0].textContent, /navigation: none/);
     f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://kenji.example/journal/clouds-and-dots/'}}});
-    assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
-    assert.equal(t.api.skips, 0);
+    assert.equal(f.root.dataset.vtAnimation, 'none');
+    assert.equal(t.api.skips, 1);
     assert.equal(f.listeners.includes('click'), false);
   }
 });
@@ -126,7 +166,7 @@ test('external destinations and same-page fragments are never turned into client
   const f = fixture({path: '/'}), t = f.transition();
   f.event('pageswap', {viewTransition: t.api, activation: {entry: {url: 'https://zenn.dev/article'}}});
   assert.equal(f.root.dataset.vtTo, '');
-  assert.equal(f.root.dataset.vtAnimation, 'water-page-reveal');
+  assert.equal(f.root.dataset.vtAnimation, 'none');
   f.event('pagereveal', {viewTransition: null});
   assert.equal(f.root.dataset.vtState, 'initial');
   assert.equal(f.listeners.includes('click'), false);

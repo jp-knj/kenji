@@ -1,5 +1,7 @@
 ---
 import { siteIdentity } from '../data/site';
+import LoadingScreen from '../components/home/LoadingScreen.astro';
+import SheetMotion from '../components/SheetMotion.astro';
 interface Props {
   title: string;
   description: string;
@@ -19,15 +21,17 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
   <meta name="generator" content={Astro.generator} />
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="icon" href={`/favicon.svg?site=${encodeURIComponent(siteIdentity.name.toLowerCase())}`} type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg?v=yohaku-geometric-y" type="image/svg+xml" sizes="any" />
   <link rel="alternate" type="application/rss+xml" title={`${siteIdentity.name} — Journal`} href="/feed.xml" />
   <link rel="preload" href="/assets/fonts/syne-variable.woff2" as="font" type="font/woff2" crossorigin />
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
+  <SheetMotion />
   <!-- Native navigation policy is set before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
 </head>
 <body class={bodyClass}>
+  <LoadingScreen automatic={bodyClass.split(' ').includes('ink-home')} />
   <slot />
 </body>
 </html>
@@ -36,28 +40,26 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
 /* Outrank the legacy :root defaults in the foundation stylesheets. */
 html:root {
   --blue:#2f57d8; --paper:#f6f3ea; --ink:#3e3d3f; --muted:#636064;
-  --cool-paper:#e3e6e9; --footer-paper:#f0522b; --footer-ink:#14295c;
+  --cool-paper:#e3e6e9; --footer-paper:#f0522b; --footer-ink:#101f48;
   --tan:#b09469; --grey:#919090; --mist:#eee8da; --line:#3e3d3f33;
   --grid-line:#3e3d3f38; --frame-width:calc(100% - 48px); --frame-max:1800px;
   --section-inset:clamp(24px,3.2vw,56px); --gutter:var(--section-inset);
-  --section-space:clamp(180px,16vw,280px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
+  --section-space:clamp(220px,20vw,360px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
   --section-heading-size:clamp(32px,5vw,80px); --closing-heading-size:clamp(40px,5.5vw,88px);
   --content-max-width:1800px; --display-weight:650; --header-height:76px;
-  --home-hero-height:70vh;
+  --home-hero-height:min(1000px,105svh);
   --label:var(--sans);
+  --text-body:clamp(1.125rem,1.4vw,1.25rem); --text-small:1rem; --text-leading:1.95;
+  --motion-hover:360ms; --motion-follow:800ms; --motion-ease:cubic-bezier(.22,.61,.36,1);
   background:var(--paper);
   scroll-padding-top:var(--header-height);
 }
 html:root:has(.ink-home) { background:var(--blue); }
-body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); }
+body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); font-size:var(--text-body); line-height:var(--text-leading); }
 body.ink-home {
   /* Transparent GPU regions reveal paper while a new scroll frame is pending. */
   background:var(--paper);
   color:var(--paper);
-}
-body::before {
-  content:''; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.055;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
 /* Keep the frame and white gutters above decorative full-viewport effects. */
 body::after {
@@ -67,6 +69,6 @@ body::after {
 }
 body ::selection { background:var(--tan); color:var(--ink); }
 @media(max-width:740px) {
-  html:root { --frame-width:calc(100% - 28px); --section-inset:24px; --section-space:128px; --header-height:65px; }
+  html:root { --frame-width:calc(100% - 28px); --section-inset:24px; --section-space:160px; --header-height:65px; }
 }
 </style>

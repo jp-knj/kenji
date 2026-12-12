@@ -1,5 +1,7 @@
 import { createEventScope } from './event-scope.js';
+import { PREVIEW_MOVE_MS } from '../data/motion.js';
 import { createJournalInkTransition } from './journal-ink-transition.js';
+import { mountJournalPointerTilt } from './journal-pointer-tilt.js';
 
 /** Native article links select the photograph in the adjacent, sticky panel. */
 export function mountJournalPreview(root, { motion = true } = {}) {
@@ -7,6 +9,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const reveal = root?.querySelector('[data-ink-reveal]');
   const image = root?.querySelector('[data-journal-preview-image]');
   const previewLink = root?.querySelector('[data-journal-preview-link]');
+  const caption = root?.querySelector('[data-journal-preview-caption]');
   const canvas = root?.querySelector('[data-journal-ink-transition]');
   if (!controls.length || !reveal || !image) return null;
 
@@ -17,6 +20,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const stage = showcase ? root.querySelector('[data-journal-paper-trigger]') : null;
   const section = showcase ? root.closest('[data-journal-section]') : null;
   const heading = section?.querySelector('[data-journal-sticky-heading]');
+  const tilt = mountJournalPointerTilt(root, section, stage, { motion });
   const images = new Map();
   const events = createEventScope();
   const listen = events.on;
@@ -27,6 +31,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const motionAllowed = () => enabled && !reduced.matches;
 
   function markSelected() {
+    if (caption) caption.textContent = selected.dataset.inkTitle;
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
       else delete control.dataset.active;
@@ -44,6 +49,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     }
   }
   function syncMode() {
+    tilt?.reset();
     request++; transition?.finish(); resetSwap(); resetHover();
     root.dataset.previewReady = String(desktop.matches && root.dataset.previewFailed !== 'true');
     measureHeading(); syncPaperMotion();
@@ -60,6 +66,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     if (root.dataset.paperMotion !== 'true') resetHover();
   }
   function movePaper(target, event) {
+    if (tilt) return;
     if (!stage || root.dataset.paperMotion !== 'true' || root.dataset.previewReady !== 'true' || event.pointerType === 'touch') return;
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     // Measure the stationary stage or link, never the tilted image itself.
@@ -84,14 +91,14 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     swapAnimation?.cancel();
     swapAnimation = undefined;
   }
-  function popImage() {
+  function moveImage(direction) {
     resetSwap();
     if (!showcase || !motionAllowed() || !desktop.matches || document.hidden || !reveal.animate) return;
-    // Individual scale composes with the paper tilt without changing layout or link targets.
+    // Follow the selected row's direction while keeping the sticky stage and tilt intact.
     const animation = reveal.animate([
-      { scale: '.96' },
-      { scale: '1' },
-    ], { duration: 200, easing: 'cubic-bezier(.16,1,.3,1)' });
+      { translate: `0 ${direction > 0 ? -14 : 14}px` },
+      { translate: '0 0' },
+    ], { duration: PREVIEW_MOVE_MS, easing: 'cubic-bezier(.22,.61,.36,1)' });
     swapAnimation = animation;
     animation.onfinish = () => { if (swapAnimation === animation) swapAnimation = undefined; };
   }
@@ -136,17 +143,19 @@ export function mountJournalPreview(root, { motion = true } = {}) {
       const commit = () => {
         swapTimer = 0;
         if (destroyed || !desktop.matches || version !== request) return;
+        const direction = controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1;
         if (!showcase && motionAllowed() && !document.hidden) {
           if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
-          transition?.start(image, nextImage, controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1);
+          transition?.start(image, nextImage, direction);
         } else transition?.finish();
+        if (showcase) image.dataset.printRevealDirection = String(direction);
         image.src = url;
         selected = control;
         delete root.dataset.previewFailed;
         root.dataset.previewReady = 'true';
         markSelected();
         lastSwap = performance.now();
-        popImage();
+        moveImage(direction);
       };
       // Coalesce rapid hovering, including reduced-motion mode, to avoid a flashing
       // sequence of photographs. Keep only the latest requested image.
@@ -180,6 +189,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   listen(window, 'pageshow', () => { resetHover(); measureHeading(); syncPaperMotion(); });
   listen(document, 'visibilitychange', () => { if (document.hidden) { resetHover(); resetSwap(); transition?.finish(); } syncPaperMotion(); });
   listen(image, 'error', () => {
+    tilt?.reset();
     request++; transition?.finish(); resetSwap(); resetHover();
     root.dataset.previewFailed = 'true';
     root.dataset.previewReady = 'false';
@@ -189,12 +199,14 @@ export function mountJournalPreview(root, { motion = true } = {}) {
 
   function setMotion(value) {
     enabled = Boolean(value);
+    tilt?.setMotion(value);
     if (!enabled) { resetHover(); resetSwap(); transition?.finish(); }
     syncPaperMotion();
   }
   function destroy() {
     if (destroyed) return;
     destroyed = true; request++; resetHover(); resetSwap(); transition?.destroy();
+    tilt?.destroy();
     events.dispose(); images.clear();
     for (const control of controls) delete control.dataset.active;
     delete root.dataset.previewReady;

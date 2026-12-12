@@ -127,7 +127,7 @@ test('late and failed images cannot change the preview destination, including wi
   assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
 });
 
-test('showcase swaps loaded images with a short scale cue, without overshoot or a lingering ink blend', async t => {
+test('showcase follows selection with a short vertical movement without changing scale or opacity', async t => {
   const f=fixture(t,{variant:'showcase'});
   assert.equal(f.animations.length,0,'Initial content does not animate');
   f.hover(1);
@@ -136,39 +136,57 @@ test('showcase swaps loaded images with a short scale cue, without overshoot or 
   assert.equal(f.image.src,'/forest.webp');
   assert.equal(f.animations.length,1);
   const animation=f.animations[0];
-  assert.deepEqual(animation.keyframes.map(frame=>Number(frame.scale)),[.96,1]);
-  assert.equal(animation.options.duration,200);
+  assert.deepEqual(animation.keyframes.map(frame=>frame.translate),['0 -14px','0 0']);
+  assert.equal(f.image.dataset.printRevealDirection,'1');
+  assert.equal(animation.options.duration,680);
+  assert.ok(animation.keyframes.every(frame=>!('scale' in frame)),'The card retains its size');
   assert.ok(animation.keyframes.every(frame=>!('transform' in frame)),'Paper tilt remains independent');
   assert.ok(animation.keyframes.every(frame=>!('opacity' in frame)),'No added blink or flash');
   assert.equal(f.canvas.dataset.running,undefined);
   assert.equal(f.frames.size,0,'No secondary frame loop or slow image dissolve');
   f.hover(1); await Promise.resolve();
-  assert.equal(f.animations.length,1,'Selecting the same image does not restart the pop');
+  assert.equal(f.animations.length,1,'Selecting the same image does not restart the movement');
   animation.finish();
   f.window.dispatchEvent(event('resize'));
   assert.equal(animation.canceled,false,'Finished animations do not leave a persistent effect');
 });
 
-test('rapid selections cancel the preceding pop and ignore late or failed loads', async t => {
+test('rapid selections cancel the preceding movement and ignore late or failed directions', async t => {
   const f=fixture(t,{variant:'showcase'});
   f.hover(1); await f.loaded(0);
   f.hover(2);
   f.pending[1].onerror(); await Promise.resolve();
   assert.equal(f.animations.length,1);
   assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.image.dataset.printRevealDirection,'1');
   f.hover(2); f.hover(0);
   await f.loaded(2);
-  assert.equal(f.animations.length,1,'A stale image cannot start a pop');
+  assert.equal(f.animations.length,1,'A stale image cannot start a movement');
   await f.loaded(3);
   f.elapse(400);
   assert.equal(f.image.src,'/water.webp');
   assert.equal(f.animations.length,2);
+  assert.equal(f.image.dataset.printRevealDirection,'-1');
+  assert.equal(f.animations[1].keyframes[0].translate,'0 14px');
   assert.equal(f.animations[0].canceled,true);
   f.instance.destroy();
   assert.equal(f.animations[1].canceled,true);
 });
 
-test('keyboard selection pops the image; reduced motion, resize, hide and history cancel it', async t => {
+test('pointer and keyboard selections send the committed row direction to both the card and print', async t => {
+  const f=fixture(t,{variant:'showcase'});
+  f.hover(1);await f.loaded(0);
+  assert.equal(f.image.dataset.printRevealDirection,'1');
+  f.controls[2].dispatchEvent(event('focus'));await f.loaded(1);f.elapse(400);
+  assert.equal(f.image.dataset.printRevealDirection,'1');
+  assert.equal(f.animations.at(-1).keyframes[0].translate,'0 -14px');
+  f.controls[0].dispatchEvent(event('focus'));await f.loaded(2);f.elapse(400);
+  assert.equal(f.image.dataset.printRevealDirection,'-1');
+  assert.equal(f.animations.at(-1).keyframes[0].translate,'0 14px');
+  assert.equal(f.reveal.getAttribute('href'),'/journal/water/');
+});
+
+test('keyboard selection moves the image; reduced motion, resize, hide and history cancel it', async t => {
   const f=fixture(t,{variant:'showcase'});
   f.controls[1].dispatchEvent(event('focus')); await f.loaded(0);
   assert.equal(f.animations.length,1);
@@ -195,7 +213,7 @@ test('keyboard selection pops the image; reduced motion, resize, hide and histor
   }
 });
 
-test('OS reduced motion prevents scaling and tilt even when motion is explicitly enabled', async t => {
+test('OS reduced motion prevents movement and tilt even when motion is explicitly enabled', async t => {
   const f=fixture(t,{variant:'showcase',reducedMotion:true});
   assert.equal(f.root.dataset.paperMotion,'false');
   f.instance.setMotion(true);

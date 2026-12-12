@@ -1,0 +1,80 @@
+---
+import type { AboutPhoto } from '../../data/about';
+import ExternalLinkIcon from '../ExternalLinkIcon.astro';
+interface Props { photo: AboutPhoto; ratio?: string; }
+const { photo, ratio = photo.ratio } = Astro.props;
+---
+<figure class={`about-photo-card about-photo-${photo.id}`}>
+  <div class="about-material" data-ink-roll="none" data-fluid-surface data-fluid-strength=".22" data-fluid-stipple="0"
+    data-fluid-crop={photo.id === 'portrait' ? 'element' : undefined}
+    style={`--frame-ratio:${ratio};--focal-y:${photo.y * 100}%`}>
+    <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`]} data-fluid-content
+      data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? '1.8' : undefined}>
+      <img data-print-source={photo.ink ? true : undefined} data-object-y={photo.y}
+        src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
+        loading="lazy" decoding="async" />
+    </div>
+    <canvas class="about-fluid-canvas" data-fluid-canvas aria-hidden="true"></canvas>
+  </div>
+  <figcaption>
+    <span class="about-photo-place">{photo.href ? <a href={photo.href} target="_blank" rel="noopener noreferrer" aria-label={`${photo.caption}（新しいタブで開く）`}>{photo.caption}<ExternalLinkIcon /></a> : photo.caption}</span>
+    {photo.note && <span class="about-photo-note">{photo.note}</span>}
+  </figcaption>
+</figure>
+
+<style>
+.about-photo-card { margin:0; min-width:0; isolation:isolate; }
+.about-material { position:relative; isolation:isolate; width:100%; aspect-ratio:var(--frame-ratio); overflow:hidden; background:var(--paper); }
+.about-photo-content { position:absolute; inset:0; }
+.about-photo-content > img {
+  display:block; width:100%; height:100%; object-fit:cover; object-position:50% var(--focal-y);
+  filter:grayscale(1); position:absolute; inset:0;
+}
+.about-photo-portrait img {
+  width:auto; max-width:none; height:140%; object-fit:fill;
+  inset:auto auto 0 50%; transform:translateX(-50%);
+}
+.about-photo-content[data-print-ready='true'] > [data-print-source] { opacity:0; }
+/* Reuse the same photograph under its print: monochrome windows never repeat a crop. */
+.about-photo-fosdem .about-photo-content[data-print-ready='true'] > img {
+  opacity:1; clip-path:inset(0 66.6667% 0 0);
+}
+.about-photo-fosdem :global(.shared-print-layer) { clip-path:inset(0 0 0 33.3333%); }
+.about-photo-station .about-photo-content[data-print-ready='true'] > img {
+  opacity:1; clip-path:inset(52% 0 0 52%);
+}
+.about-photo-station :global(.shared-print-layer) {
+  clip-path:polygon(0 0,100% 0,100% 52%,52% 52%,52% 100%,0 100%);
+}
+.about-photo-fosdem .about-material::after,
+.about-photo-conference .about-material::after,
+.about-photo-station .about-material::after {
+  content:''; position:absolute; inset:0; z-index:2; pointer-events:none;
+}
+.about-photo-fosdem .about-material::after {
+  background:linear-gradient(var(--paper),var(--paper)) 33.3333% 0 / 2px 100% no-repeat;
+}
+.about-photo-conference .about-material::after {
+  background:linear-gradient(var(--paper),var(--paper)) 33.3333% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--paper),var(--paper)) 66.6667% 0 / 2px 100% no-repeat;
+}
+.about-photo-station .about-material::after {
+  background:linear-gradient(var(--paper),var(--paper)) 52% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--paper),var(--paper)) 100% 52% / 48% 2px no-repeat;
+}
+.about-fluid-canvas {
+  position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px);
+  max-width:none; pointer-events:none; visibility:hidden;
+}
+[data-fluid-ready='true'] > .about-photo-content { opacity:0; }
+[data-fluid-ready='true'] > .about-fluid-canvas { visibility:visible; }
+figcaption { display:grid; align-content:start; gap:8px; padding-top:20px; font:400 var(--text-small)/1.8 var(--sans); line-break:strict; overflow-wrap:anywhere; }
+.about-photo-place { font-weight:500; }
+.about-photo-note { color:color-mix(in srgb,var(--about-navy) 72%,var(--paper)); max-width:36em; }
+a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.22em; }
+a:hover { color:var(--blue); }
+@media(prefers-reduced-motion:reduce) {
+  [data-fluid-ready='true'] > .about-photo-content { opacity:1; }
+  [data-fluid-ready='true'] > .about-fluid-canvas { visibility:hidden; }
+}
+</style>

@@ -2,26 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo'}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
-  const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[];let decodes=0;
+  const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0;
   const measurements=Array(count).fill(0);
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
     texSubImage2D(...args){fields.push(Float32Array.from(args.at(-1)));},
     texImage2D(...args){if(args.length===6)sources.push(args.at(-1));},
-    uniform1f(name,value){if(name==='u_mode')modes.push(value);},
+    uniform1f(name,value){if(name==='u_mode')modes.push(value);if(name==='u_intro')intros.push(value);if(name==='u_mix')mixes.push(value);if(name==='u_swapDirection')directions.push(value);},
+    uniform2f(name,x,y){if(name==='u_sweep')sweeps.push([x,y]);},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
-    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},decode:async()=>{decodes++;}});
+    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},getBoundingClientRect:()=>({left:20,top:50,width:280,height:48}),decode:async()=>{decodes++;}});
     const owner=Object.assign(new EventTarget(),{dataset:remote?{fluidTriggers:'[data-test-print-trigger]'}:{},
       getBoundingClientRect:()=>({left:20,top:20+i*100,width:280,height:80})});
+    if(inkRoll)owner.dataset.inkRoll=inkRoll===true?'':inkRoll;
     owners.push(owner);
     triggers.push(Object.assign(new EventTarget(),{getBoundingClientRect:()=>({left:0,top:0,width:200,height:100})}));
     return Object.assign(new EventTarget(),{dataset:{sharedPrint:mode,printSpacing:'1.8',...(mode==='paper'?{printTriggers:'[data-test-print-trigger]'}:{})},
       classList:{contains:name=>mode==='paper'&&name==='ink-paper'},
-      closest:()=>mode!=='paper'&&(wrapped||remote)?owner:null,
+      closest:selector=>selector==='[data-ink-roll]'?(inkRoll?owner:null):mode!=='paper'&&(wrapped||remote)?owner:null,
       append(c){c.parentElement=this;attached.push(c);},
       querySelector:()=>source,getBoundingClientRect:()=>{measurements[i]++;return {left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80};}});
   });
@@ -44,10 +46,39 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,owners,triggers,fields,sources,modes,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
-    visibility(target,isIntersecting){observer([{target,isIntersecting}]);},
+  return {instance,elements,owners,triggers,fields,sources,modes,intros,mixes,sweeps,directions,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
+    visibility(target,isIntersecting,intersectionRatio=1){observer([{target,isIntersecting,intersectionRatio}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
 }
+
+test('a visible print runs its ink pass once and further scrolling never repaints it',async()=>{
+  const f=await fixture({count:1,inkRoll:true});
+  f.visibility(f.elements[0],true,.1);f.advance(0);await new Promise(setImmediate);f.advance(16);
+  assert.deepEqual(f.sweeps.at(-1),[1,0]);assert.equal(f.frames.size,0);
+  f.window.scrollY=40;f.window.dispatchEvent(new Event('scroll'));assert.equal(f.frames.size,0);
+  f.visibility(f.elements[0],true,.2);f.advance(100);assert.deepEqual(f.sweeps.at(-1),[0,1]);
+  f.advance(410);assert.deepEqual(f.sweeps.at(-1),[.5,1]);
+  f.advance(720);assert.deepEqual(f.sweeps.at(-1),[1,0]);assert.equal(f.frames.size,0);
+  const draws=f.draws.length;
+  f.window.scrollY=120;f.window.dispatchEvent(new Event('scroll'));f.advance(900);
+  f.visibility(f.elements[0],false);f.visibility(f.elements[0],true);f.advance(1000);
+  assert.equal(f.draws.length,draws);assert.equal(f.sources.length,1);f.instance.destroy();
+});
+
+test('hidden, offscreen and reduced-motion entry passes return to a complete resting print',async()=>{
+  for(const reason of ['hidden','offscreen','reduced']){
+    const f=await fixture({count:1,inkRoll:true});await f.ready();
+    f.advance(200);assert.ok(f.sweeps.at(-1)[0]>0&&f.sweeps.at(-1)[0]<1);
+    if(reason==='hidden'){
+      f.document.hidden=true;f.document.dispatchEvent(new Event('visibilitychange'));assert.equal(f.frames.size,0);
+      f.document.hidden=false;f.document.dispatchEvent(new Event('visibilitychange'));
+    }else if(reason==='offscreen'){
+      f.visibility(f.elements[0],false);f.advance(250);assert.equal(f.frames.size,0);f.visibility(f.elements[0],true);
+    }else f.instance.setMotion(false);
+    f.advance(300);assert.deepEqual(f.sweeps.at(-1),[1,0]);assert.equal(f.frames.size,0);
+    assert.equal(f.sources.length,1);assert.equal(f.contexts(),1);f.instance.destroy();
+  }
+});
 
 test('seven images share one GPU context, suspend, restore and release on navigation',async()=>{
   const f=await fixture();await f.ready();
@@ -346,4 +377,118 @@ test('context loss restores native content and destroys every texture',async()=>
   f.canvases[0].dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
   assert.equal(f.attached.length,0);assert.equal(f.textures.size,0);assert.equal(f.frames.size,0);
   assert.ok(f.elements.every(e=>!e.dataset.printReady));
+});
+
+test('Hero assembles once in 2400ms, stops, and reduced motion finishes immediately', async()=>{
+  const f=await fixture({count:1,mode:'hero'}); await f.ready();
+  assert.equal(f.intros.at(-1),0);
+  f.advance(650); assert.ok(f.intros.at(-1)>0 && f.intros.at(-1)<1);
+  f.advance(1450); assert.ok(f.intros.at(-1)<1);
+  f.advance(2416); assert.equal(f.intros.at(-1),1); assert.equal(f.frames.size,0);
+  f.resize(f.elements[0]); f.advance(2450); await new Promise(setImmediate); f.advance(2466);
+  assert.equal(f.intros.at(-1),1); assert.equal(f.frames.size,0,'Resize does not replay the entrance');
+  f.instance.destroy();
+  const quiet=await fixture({count:1,mode:'hero'}); await quiet.ready();
+  quiet.instance.setMotion(false);quiet.advance(30);
+  assert.equal(quiet.intros.at(-1),1);assert.equal(quiet.frames.size,0);
+  quiet.instance.setMotion(true);quiet.advance(60);assert.equal(quiet.frames.size,0);
+  quiet.instance.destroy();
+});
+
+test('photo ink reveal retains the old texture until completion, then releases it and stops',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const baseline=f.textures.size;
+  const source=f.elements[0].querySelector('[data-print-source]');
+  source.src='/replacement.webp';source.dispatchEvent(new Event('load'));
+  f.advance(30);await new Promise(setImmediate);f.advance(46);
+  assert.equal(f.mixes.at(-1),0);assert.equal(f.textures.size,baseline+1);
+  f.advance(300);assert.ok(f.mixes.at(-1)>0 && f.mixes.at(-1)<1);
+  f.advance(700);assert.ok(f.mixes.at(-1)<1);
+  f.advance(946);assert.equal(f.mixes.at(-1),1);assert.equal(f.textures.size,baseline);
+  assert.equal(f.frames.size,0);f.instance.destroy();assert.equal(f.textures.size,0);
+});
+
+test('each photo swap retains its direction until the next usable image replaces it',async()=>{
+  const f=await fixture({count:1});await f.ready();
+  const baseline=f.textures.size,source=f.elements[0].querySelector('[data-print-source]');
+  assert.equal(f.directions.at(-1),0);
+  source.dataset.printRevealDirection='1';source.src='/down.webp';source.dispatchEvent(new Event('load'));
+  f.advance(30);await new Promise(setImmediate);f.advance(46);
+  assert.equal(f.directions.at(-1),1);assert.equal(f.mixes.at(-1),0);
+  source.dataset.printRevealDirection='-1';f.advance(200);
+  assert.equal(f.directions.at(-1),1,'A pending selection cannot reverse the active image');
+  source.src='/up.webp';source.dispatchEvent(new Event('load'));
+  f.advance(220);await new Promise(setImmediate);f.advance(236);
+  assert.equal(f.directions.at(-1),-1);assert.equal(f.mixes.at(-1),0);
+  f.advance(1136);assert.equal(f.mixes.at(-1),1);assert.equal(f.textures.size,baseline);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('Hero waits without a frame loop behind a page transition, then plays its full entrance',async()=>{
+  const f=await fixture({count:1,mode:'hero'});
+  f.document.documentElement={dataset:{vtState:'active'}};
+  await f.ready();assert.equal(f.intros.at(-1),0);assert.equal(f.frames.size,0);
+  f.document.documentElement.dataset.vtState='complete';
+  f.window.dispatchEvent(new Event('siteviewtransitionstatechange'));
+  f.advance(5000);assert.equal(f.intros.at(-1),0);
+  f.advance(5600);assert.ok(f.intros.at(-1)>0 && f.intros.at(-1)<1);
+  f.advance(7400);assert.equal(f.intros.at(-1),1);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('loading screen hands the completed wipe to the Hero without spending its animation behind the screen',async()=>{
+  const f=await fixture({count:1,mode:'hero'});
+  f.document.documentElement={dataset:{heroEntrance:'waiting'}};
+  await f.ready();assert.equal(f.intros.at(-1),0);assert.equal(f.frames.size,0);
+  f.advance(1500);assert.equal(f.intros.at(-1),0);
+  f.document.documentElement.dataset.heroEntrance='ready';
+  f.window.dispatchEvent(new Event('heroentrancestatechange'));
+  f.advance(1516);assert.equal(f.intros.at(-1),0);
+  f.advance(2100);assert.ok(f.intros.at(-1)>0 && f.intros.at(-1)<1);
+  f.advance(3916);assert.equal(f.intros.at(-1),1);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+test('dismissing the loading screen reveals the complete Hero immediately without a second entrance',async()=>{
+  const f=await fixture({count:1,mode:'hero'});
+  f.document.documentElement={dataset:{heroEntrance:'waiting'}};
+  await f.ready();
+  f.document.documentElement.dataset.heroEntrance='skipped';
+  f.window.dispatchEvent(new Event('heroentrancestatechange'));f.advance(100);
+  assert.equal(f.intros.at(-1),1);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+
+test('Works and About skip automatic bands while keeping their original hover water response',async()=>{
+  for(const mode of ['art','photo']) {
+    const f=await fixture({count:1,mode,inkRoll:'none'});await f.ready();
+    assert.deepEqual(f.sweeps.at(-1),[1,0]);assert.equal(f.frames.size,0);
+    const draws=f.draws.length;
+    f.visibility(f.elements[0],false);f.visibility(f.elements[0],true);f.advance(200);
+    assert.equal(f.draws.length,draws);
+    f.elements[0].dispatchEvent(Object.assign(new Event('pointermove'),{clientX:150,clientY:60}));
+    f.advance(230);f.advance(280);
+    assert.ok(f.fields.at(-1).some(value=>value!==0));assert.deepEqual(f.sweeps.at(-1),[1,0]);
+    f.instance.destroy();
+  }
+});
+
+test('Hero responds to hover without a click and naturally settles back to rest',async()=>{
+  const f=await fixture({count:1,mode:'hero'});await f.ready();f.advance(2416);
+  assert.equal(f.frames.size,0);
+  f.elements[0].dispatchEvent(Object.assign(new Event('pointermove'),{clientX:150,clientY:60}));
+  f.advance(2450);f.advance(2500);assert.ok(f.fields.at(-1).some(value=>value!==0));
+  for(let frame=1;frame<=140;frame++)f.advance(2500+frame*50);
+  assert.ok(f.fields.at(-1).every(value=>value===0));assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
+
+test('a delayed Hero raster joins the native SVG entrance clock instead of starting over',async()=>{
+  const f=await fixture({count:1,mode:'hero'});
+  f.document.documentElement={dataset:{heroEntrance:'ready',heroEntranceStart:'0'}};
+  f.visibility(f.elements[0],true);f.advance(0);await new Promise(setImmediate);f.advance(1200);
+  assert.equal(f.intros.at(-1),.5);f.advance(2400);assert.equal(f.intros.at(-1),1);
+  assert.equal(f.frames.size,0);f.instance.destroy();
 });
