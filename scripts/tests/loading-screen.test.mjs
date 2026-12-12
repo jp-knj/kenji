@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../../src/scripts/loading-screen.js', import.meta.url), 'utf8');
 function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '' } = {}) {
-  const screen = { hidden:true, dataset:{loadingAuto:String(automatic)} };
+  const screen = { hidden:true, dataset:{loadingAuto:String(automatic),loadingReveal:'2800',loadingWipe:'480'} };
   const button = Object.assign(new EventTarget(), {hidden:true, closest:() => button});
   const reduced = Object.assign(new EventTarget(), { matches:reduce });
   const window = Object.assign(new EventTarget(), { scrollY:scroll, matchMedia:() => reduced, localStorage:{
@@ -15,7 +15,7 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
   const document = Object.assign(new EventTarget(), { hidden, readyState, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen, querySelectorAll:() => [button] });
   const timers = new Map(); let clock = 0, id = 0;
   runInNewContext(script, {
-    document, window, Event, location:{hash}, performance:{getEntriesByType:() => [{type}]},
+    document, window, Event, location:{hash}, performance:{now:()=>clock,getEntriesByType:() => [{type}]},
     setTimeout(callback, delay) { timers.set(++id, { callback, at:clock + delay }); return id; },
     clearTimeout(timer) { timers.delete(timer); },
   });
@@ -38,8 +38,10 @@ test('loading screen assembles and holds for 2800ms, then reveals for 480ms with
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'waiting');
   f.advance(2799); assert.equal(f.screen.dataset.loadingState, 'assembling');
   f.advance(2800); assert.equal(f.screen.dataset.loadingState, 'revealing');
+  assert.equal(f.document.documentElement.dataset.heroEntrance, 'ready');
   f.advance(3279); assert.equal(f.screen.hidden, false);
-  assert.equal(handoffs, 0, 'Hero does not animate behind the wipe');
+  assert.equal(handoffs, 1, 'Hero starts while the loading mask opens');
+  assert.equal(f.document.documentElement.dataset.heroEntranceStart, '2800');
   f.advance(3280); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'ready');
   assert.equal(handoffs, 1);

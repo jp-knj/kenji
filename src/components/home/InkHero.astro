@@ -8,13 +8,15 @@ import HeroGraphic from './HeroGraphic.astro';
   <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   <div class="ink-hero-field" data-shared-print="hero" data-print-spacing="1.8">
     <HeroGraphic responsive />
+    <span data-sheet-scan aria-hidden="true"></span>
   </div>
-  <div class="ink-hero-note">
+  <div class="ink-hero-note" data-sheet>
+    <span data-ink-edge aria-hidden="true"></span>
     <p class="hero-thought">
-      <span class="hero-line" style="--reveal-delay:0ms"><HeadingSurface id="hero-thought">余白に、</HeadingSurface></span>
-      <span class="hero-line" style="--reveal-delay:180ms"><HeadingSurface id="hero-thought-second"><em>遊び心</em>をもつ。</HeadingSurface></span>
+      <span class="hero-line"><HeadingSurface id="hero-thought">余白に、</HeadingSurface></span>
+      <span class="hero-line"><HeadingSurface id="hero-thought-second"><em>遊び心</em>をもつ。</HeadingSurface></span>
     </p>
-    <div class="hero-support" style="--reveal-delay:360ms">
+    <div class="hero-support">
       <FluidSurface id="hero-description" text as="div" strength={.65}>
         <p class="hero-description">気になったことを試したり、つくったものを少しずつ直したり。その途中で考えたことも、ここに残しています。</p>
       </FluidSurface>
@@ -59,23 +61,7 @@ import HeroGraphic from './HeroGraphic.astro';
   margin:0; font-size:var(--text-body); line-height:var(--text-leading);
 }
 .hero-line { display:block; }
-@media(prefers-reduced-motion:no-preference) {
-  /* The loading controller hands off only after its left-to-right wipe finishes. */
-  :global(html[data-hero-entrance='waiting']) :is(.hero-line,.hero-support) { opacity:0; }
-  :global(html[data-hero-entrance='ready']) .hero-line {
-    animation:hero-line-arrive 1600ms cubic-bezier(.22,.61,.36,1) backwards;
-    animation-delay:var(--reveal-delay);
-  }
-  :global(html[data-hero-entrance='ready']) .hero-support {
-    animation:hero-copy-arrive 1400ms cubic-bezier(.22,.61,.36,1) backwards;
-    animation-delay:var(--reveal-delay);
-  }
-  @keyframes hero-line-arrive {
-    from { opacity:0; transform:translateY(10px); }
-    to { opacity:1; transform:translateY(0); }
-  }
-  @keyframes hero-copy-arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-}
+.hero-thought, .hero-support, .ink-note-signoff { position:relative; z-index:2; }
 .ink-note-signoff {
   min-width:0; padding-left:24px;
   border-left:1px solid currentColor;

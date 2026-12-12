@@ -1,6 +1,7 @@
 ---
 import { siteIdentity } from '../data/site';
 import LoadingScreen from '../components/home/LoadingScreen.astro';
+import SheetMotion from '../components/SheetMotion.astro';
 interface Props {
   title: string;
   description: string;
@@ -25,6 +26,7 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
   <link rel="preload" href="/assets/fonts/syne-variable.woff2" as="font" type="font/woff2" crossorigin />
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
+  <SheetMotion />
   <!-- Native navigation policy is set before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
 </head>

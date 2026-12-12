@@ -2,6 +2,9 @@
 (() => {
   const screen = document.querySelector('[data-loading-screen]');
   if (!screen) return;
+  const revealAt = Number(screen.dataset.loadingReveal);
+  const wipeDuration = Number(screen.dataset.loadingWipe);
+  if (!(revealAt > 0 && wipeDuration > 0)) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
   const covered = () => ['entering', 'active'].includes(document.documentElement.dataset.vtState);
@@ -18,8 +21,8 @@
     screen.hidden = true;
     screen.dataset.loadingState = 'complete';
     timers.splice(0).forEach(clearTimeout);
-    if (automatic) {
-      document.documentElement.dataset.heroEntrance = animateHero === true ? 'ready' : 'skipped';
+    if (automatic && animateHero !== true) {
+      document.documentElement.dataset.heroEntrance = 'skipped';
       window.dispatchEvent(new Event('heroentrancestatechange'));
     }
   }
@@ -34,8 +37,15 @@
     screen.hidden = false;
     timers.push(setTimeout(() => {
       screen.dataset.loadingState = 'revealing';
-      timers.push(setTimeout(() => finish(true), 480));
-    }, 2800));
+      if (automatic) {
+        // The live Hero starts under the opening mask, using one clock even if
+        // its module or GPU texture becomes ready after this inline controller.
+        document.documentElement.dataset.heroEntranceStart = String(performance.now());
+        document.documentElement.dataset.heroEntrance = 'ready';
+        window.dispatchEvent(new Event('heroentrancestatechange'));
+      }
+      timers.push(setTimeout(() => finish(true), wipeDuration));
+    }, revealAt));
   }
   function syncButtons() { buttons.forEach(button => { button.hidden = reduced.matches || disposed; }); }
   function mountButtons() {

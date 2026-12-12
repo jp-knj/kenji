@@ -1,0 +1,57 @@
+---
+import { SHEET_ENTRANCE as timing } from '../data/motion.js';
+const duration = timing.end - timing.delay;
+const percent = (time: number) => (time - timing.delay) / duration * 100;
+const steps = [0, 8, 16, 8, 24, 16];
+const edge = (base: string) => {
+  const side = (width: number) => steps.flatMap((offset, index) => [
+    `calc(${base} + ${offset + width}px) ${index / 6 * 100}%`,
+    `calc(${base} + ${offset + width}px) ${(index + 1) / 6 * 100}%`,
+  ]);
+  return `polygon(${[...side(32), ...side(0).reverse()].join(',')})`;
+};
+const keyframes = `
+:root { --sheet-delay:${timing.delay}ms; --sheet-duration:${duration}ms; --edge-delay:${timing.edgeStart}ms; --edge-duration:${timing.end - timing.edgeStart}ms; }
+@keyframes sheet-arrive {
+  0% { opacity:0; transform:translate(var(--sheet-x),var(--sheet-y)); }
+  ${percent(timing.opaque)}% { opacity:1; }
+  ${percent(timing.overshoot)}% { opacity:1; transform:translate(3px,-2px); }
+  100% { opacity:1; transform:translate(0,0); }
+}
+@keyframes sheet-ink-edge {
+  0% { clip-path:${edge('-56px')}; opacity:0; }
+  11% { opacity:.6; }
+  ${(timing.edgeFade - timing.edgeStart) / (timing.end - timing.edgeStart) * 100}% { opacity:.6; }
+  100% { clip-path:${edge('100%')}; opacity:0; }
+}`;
+---
+<style is:inline set:html={keyframes}></style>
+<style is:global>
+[data-sheet] { --sheet-x:-28px; --sheet-y:16px; }
+[data-ink-edge] {
+  position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none;
+  opacity:0; background:radial-gradient(circle at 4px 4px,#091d70 1.5px,transparent 1.6px) 0 0 / 8px 8px;
+}
+[data-sheet-scan] {
+  position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0;
+  background:var(--paper); clip-path:inset(0 100% 0 0);
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-hero-entrance='waiting'] .ink-hero-note:not([data-sheet-settled]) { opacity:0; transform:translate(var(--sheet-x),var(--sheet-y)); }
+  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]),
+  [data-loading-state='assembling'] [data-sheet] {
+    animation:sheet-arrive var(--sheet-duration) cubic-bezier(.22,.61,.36,1) var(--sheet-delay) backwards;
+  }
+  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) > [data-ink-edge],
+  [data-loading-state='assembling'] [data-ink-edge] {
+    animation:sheet-ink-edge var(--edge-duration) linear var(--edge-delay);
+  }
+  html[data-hero-entrance='ready'] .ink-hero-field > [data-sheet-scan],
+  [data-loading-state='assembling'] [data-sheet-scan] { animation:sheet-scan var(--sheet-delay) linear; }
+}
+@keyframes sheet-scan {
+  0% { clip-path:polygon(-5px 0,0 0,0 100%,-5px 100%); opacity:.2; }
+  100% { clip-path:polygon(100% 0,calc(100% + 5px) 0,calc(100% + 5px) 100%,100% 100%); opacity:0; }
+}
+@media(max-width:740px) { [data-sheet] { --sheet-x:-10px; --sheet-y:8px; } }
+</style>
