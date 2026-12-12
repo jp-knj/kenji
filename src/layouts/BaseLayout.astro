@@ -1,5 +1,6 @@
 ---
 import { siteIdentity } from '../data/site';
+import LoadingScreen from '../components/home/LoadingScreen.astro';
 interface Props {
   title: string;
   description: string;
@@ -28,6 +29,7 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
   <script is:inline src="/view-transitions.js"></script>
 </head>
 <body class={bodyClass}>
+  <LoadingScreen automatic={bodyClass.split(' ').includes('ink-home')} />
   <slot />
 </body>
 </html>

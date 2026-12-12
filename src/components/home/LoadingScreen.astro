@@ -1,8 +1,10 @@
 ---
 import HeroGraphic from './HeroGraphic.astro';
 import loadingScript from '../../scripts/loading-screen.js?raw';
+interface Props { automatic?: boolean; }
+const { automatic = false } = Astro.props;
 ---
-<div class="loading-screen" data-loading-screen hidden aria-hidden="true">
+<div class="loading-screen" data-loading-screen data-loading-auto={String(automatic)} hidden aria-hidden="true">
   <div class="loading-paper">
     <div class="loading-mark"><HeroGraphic /></div>
   </div>
@@ -12,7 +14,7 @@ import loadingScript from '../../scripts/loading-screen.js?raw';
 
 <style>
 .loading-screen {
-  position:fixed; inset:0; z-index:70;
+  position:fixed; inset:0; z-index:90;
   color:var(--paper); pointer-events:none; contain:paint;
   /* The SVG entrance is the same six pieces as the live Hero, at a shorter tempo. */
   --letter-duration:660ms; --letter-delay:72ms; --letter-stagger:57ms;

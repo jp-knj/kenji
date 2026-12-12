@@ -4,14 +4,15 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../../src/scripts/loading-screen.js', import.meta.url), 'utf8');
-function fixture({ reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '' } = {}) {
-  const screen = { hidden:true, dataset:{} };
+function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '' } = {}) {
+  const screen = { hidden:true, dataset:{loadingAuto:String(automatic)} };
+  const button = Object.assign(new EventTarget(), {hidden:true, closest:() => button});
   const reduced = Object.assign(new EventTarget(), { matches:reduce });
   const window = Object.assign(new EventTarget(), { scrollY:scroll, matchMedia:() => reduced, localStorage:{
     getItem(key) { if (storageError === 'read') throw new Error('Storage unavailable'); return storage.get(key) ?? null; },
     setItem(key, value) { if (storageError === 'write') throw new Error('Storage unavailable'); storage.set(key, value); },
   } });
-  const document = Object.assign(new EventTarget(), { hidden, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen });
+  const document = Object.assign(new EventTarget(), { hidden, readyState, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen, querySelectorAll:() => [button] });
   const timers = new Map(); let clock = 0, id = 0;
   runInNewContext(script, {
     document, window, Event, location:{hash}, performance:{getEntriesByType:() => [{type}]},
@@ -26,7 +27,7 @@ function fixture({ reduce = false, hidden = false, hash = '', scroll = 0, type =
     }
     clock = to;
   }
-  return { screen, reduced, window, document, timers, advance, storage };
+  return { screen, button, reduced, window, document, timers, advance, storage };
 }
 
 test('loading screen assembles, reveals for 480ms, and finishes without waiting for resources', () => {
@@ -106,4 +107,75 @@ test('unavailable storage shows content immediately; a deep link does not consum
   const linked = fixture({storage, hash:'#works'});
   assert.equal(linked.screen.hidden, true); assert.equal(storage.size, 0);
   const first = fixture({storage}); assert.equal(first.screen.hidden, false);
+});
+
+test('the footer replays repeatedly without changing storage, scrolling, or restarting Hero', () => {
+  const storage = new Map([['yohaku-loading-seen-v1', '1']]);
+  const f = fixture({storage, scroll:5000, hash:'#contact'});
+  f.document.documentElement.dataset.heroEntrance = 'skipped';
+  let handoffs = 0; f.window.addEventListener('heroentrancestatechange', () => handoffs++);
+  assert.equal(f.button.hidden, false);
+  for (let i = 0; i < 3; i++) {
+    f.button.dispatchEvent(new Event('click'));
+    assert.equal(f.screen.hidden, false); assert.equal(f.screen.dataset.loadingState, 'assembling');
+    f.window.dispatchEvent(new Event('scroll'));
+    assert.equal(f.screen.hidden, false, 'A scroll event at the starting position does not cancel replay');
+    f.advance(i * 1500 + 1020); assert.equal(f.screen.dataset.loadingState, 'revealing');
+    f.advance((i + 1) * 1500); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+  }
+  assert.equal(f.window.scrollY, 5000); assert.equal(handoffs, 0);
+  assert.equal(f.document.documentElement.dataset.heroEntrance, 'skipped');
+  assert.deepEqual([...storage], [['yohaku-loading-seen-v1', '1']]);
+});
+
+test('reading pages and blocked storage support manual playback without automatic loading', () => {
+  for (const options of [{automatic:false}, {storageError:'read'}, {storageError:'write'}]) {
+    const f = fixture(options); assert.equal(f.screen.hidden, true);
+    f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, false);
+    f.advance(1500); assert.equal(f.screen.hidden, true);
+    assert.equal(f.document.documentElement.dataset.heroEntrance, undefined);
+    assert.equal(f.storage.size, 0);
+  }
+  const deferred = fixture({automatic:false, readyState:'loading'});
+  assert.equal(deferred.button.hidden, true);
+  deferred.document.dispatchEvent(new Event('DOMContentLoaded'));
+  assert.equal(deferred.button.hidden, false);
+  deferred.button.dispatchEvent(new Event('click')); assert.equal(deferred.screen.hidden, false);
+});
+
+test('activation keys and repeated presses do not dismiss or queue a replay; Escape and scrolling dismiss it', () => {
+  const f = fixture({automatic:false, scroll:5000});
+  f.button.dispatchEvent(new Event('click'));
+  for (const [type, key] of [['pointerdown', ''], ['touchstart', ''], ['focusin', ''], ['keydown', 'Enter'], ['keydown', ' ']]) {
+    const event = Object.assign(new Event(type, {cancelable:true}), {key});
+    Object.defineProperty(event, 'target', {value:f.button}); f.window.dispatchEvent(event);
+    f.button.dispatchEvent(new Event('click'));
+    assert.equal(f.screen.hidden, false); assert.equal(f.timers.size, 1); assert.equal(event.defaultPrevented, false);
+  }
+  const escape = Object.assign(new Event('keydown'), {key:'Escape'});
+  Object.defineProperty(escape, 'target', {value:f.button}); f.window.dispatchEvent(escape);
+  assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+  f.button.dispatchEvent(new Event('click')); f.window.scrollY = 5010; f.window.dispatchEvent(new Event('scroll'));
+  assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+});
+
+test('replay respects live motion, visibility, transitions, history, and permanent teardown', () => {
+  const f = fixture({automatic:false, reduce:true});
+  assert.equal(f.button.hidden, true); f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, true);
+  f.reduced.matches = false; f.reduced.dispatchEvent(new Event('change'));
+  assert.equal(f.button.hidden, false); assert.equal(f.screen.hidden, true);
+  for (const action of ['reduce', 'hidden', 'transition', 'history']) {
+    f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, false);
+    if (action === 'reduce') { f.reduced.matches = true; f.reduced.dispatchEvent(new Event('change')); }
+    if (action === 'hidden') { f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange')); }
+    if (action === 'transition') { f.document.documentElement.dataset.vtState = 'active'; f.window.dispatchEvent(new Event('siteviewtransitionstatechange')); }
+    if (action === 'history') f.window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted:true}));
+    assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+    if (action !== 'history') { f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, true); }
+    f.reduced.matches = false; f.document.hidden = false; f.document.documentElement.dataset.vtState = 'complete';
+    f.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted:true}));
+  }
+  f.window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted:false}));
+  assert.equal(f.button.hidden, true); f.button.dispatchEvent(new Event('click'));
+  assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
 });

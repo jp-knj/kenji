@@ -217,7 +217,11 @@ for page in content_pages.values():
     assert page.class_scopes['site-header'] == home.class_scopes['site-header']
     assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
     footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
-    assert '© 2026 Wu Kenji' in footer and '<a ' not in footer, 'The shared footer is copyright only'
+    assert '© 2026 Wu Kenji' in footer and 'ローディングをもう一度見る' in footer
+    replay = [button for button in page.buttons if 'data-loading-replay' in button]
+    assert len(replay) == 1 and replay[0].get('type') == 'button' and 'hidden' in replay[0], 'Replay is enhanced only when JavaScript and motion are available'
+    loading = re.findall(r'<div\b[^>]*data-loading-screen\b[^>]*>', page_html)
+    assert len(loading) == 1 and f'data-loading-auto="{str(page is home).lower()}"' in loading[0]
     if page is not home:
         assert 'closing-heading' not in page.ids
         assert ('compact' in page.class_scopes) == (page is not archive)

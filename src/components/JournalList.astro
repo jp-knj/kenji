@@ -69,9 +69,7 @@ const Preview = linkedPreview ? 'a' : 'div';
 .journal-list { position:relative; z-index:2; }
 .journal-collection { position:relative; }
 .journal-list { list-style:none; margin:0; padding:0; min-width:0; border-top:1px solid var(--ink); }
-.journal-entry { border-bottom:1px solid var(--grid-line); counter-increment:journal; }
-.journal-list { counter-reset:journal; }
-.showcase .journal-meta::before { content:counter(journal,decimal-leading-zero); color:var(--muted); margin-right:8px; }
+.journal-entry { border-bottom:1px solid var(--grid-line); }
 .journal-entry:last-child { border-bottom:0; }
 .journal-entry-link {
   position:relative; display:grid; grid-template-columns:clamp(100px,14vw,180px) minmax(0,1fr);
