@@ -2,17 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { LOADING_ENTRANCE, LOGO_OPENING } from '../../src/data/motion.js';
 
+const { reveal, wipe } = LOADING_ENTRANCE;
+const total = reveal + wipe;
 const script = readFileSync(new URL('../../src/scripts/loading-screen.js', import.meta.url), 'utf8');
 function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '', referrer = '', from = '' } = {}) {
-  const screen = { hidden:true, dataset:{loadingAuto:String(automatic),loadingReveal:'2800',loadingWipe:'480'} };
+  const screen = { hidden:true, querySelector:() => null, dataset:{loadingAuto:String(automatic),loadingReveal:String(reveal),loadingWipe:String(wipe)} };
   const button = Object.assign(new EventTarget(), {hidden:true, closest:() => button});
   const reduced = Object.assign(new EventTarget(), { matches:reduce });
   const window = Object.assign(new EventTarget(), { scrollY:scroll, navigation:{activation:{from:{url:from}}}, matchMedia:() => reduced, localStorage:{
     getItem(key) { if (storageError === 'read') throw new Error('Storage unavailable'); return storage.get(key) ?? null; },
     setItem(key, value) { if (storageError === 'write') throw new Error('Storage unavailable'); storage.set(key, value); },
   } });
-  const document = Object.assign(new EventTarget(), { hidden, readyState, referrer, documentElement:{dataset:{vtState:transition}}, querySelector:() => screen, querySelectorAll:() => [button] });
+  const document = Object.assign(new EventTarget(), { hidden, readyState, referrer, documentElement:{dataset:{vtState:transition}}, querySelector:selector => selector === '[data-loading-screen]' ? screen : null, querySelectorAll:() => [button] });
   const timers = new Map(); let clock = 0, id = 0;
   runInNewContext(script, {
     document, window, Event, URL, location:{hash,origin:'https://kenji.example'}, performance:{now:()=>clock,getEntriesByType:() => [{type}]},
@@ -30,19 +33,50 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
   return { screen, button, reduced, window, document, timers, advance, storage };
 }
 
-test('loading screen assembles and holds for 2800ms, then reveals for 480ms without waiting for resources', () => {
+test('the logo settles before the move and copy follows the note', () => {
+  const timing = LOGO_OPENING;
+  assert.ok(total < LOADING_ENTRANCE.failsafe);
+  assert.ok(timing.fieldDelay < timing.letterDelay);
+  assert.ok(timing.letterDelay + timing.letterStagger * 5 + timing.letterDuration < reveal);
+  assert.ok(wipe <= timing.notePlateDelay && timing.notePlateDelay < timing.noteDelay);
+  assert.ok(timing.noteDelay < timing.headlineDelay && timing.headlineDelay < timing.supportDelay);
+  assert.ok(timing.supportDelay < timing.arrowDelay && timing.arrowDelay < timing.duration);
+});
+
+test('the initial mark aligns with the page, then resize cancels the measured move', () => {
+  const f = fixture();
+  const rect = bounds => ({getBoundingClientRect:() => bounds});
+  const props = new Map();
+  Object.assign(f.screen, rect({right:1200, bottom:800}), {
+    querySelector:() => rect({left:40,top:300,width:1000}),
+    style:{setProperty:(k,v) => props.set(k,v), removeProperty:k => props.delete(k)},
+  });
+  const field = {...rect({left:180,top:0,right:1180,bottom:640}),
+    querySelector:() => rect({left:230,top:280,width:900})};
+  f.document.querySelector = selector => selector === '.ink-hero-field' ? field : rect({bottom:76});
+  f.advance(reveal);
+  assert.equal(props.get('--hero-inset'), '76px 20px 160px 180px');
+  assert.equal(props.get('--hero-transform'), 'translate(190px,-20px) scale(0.9)');
+  f.window.dispatchEvent(new Event('resize'));
+  assert.equal(f.screen.hidden, true);
+  assert.equal(f.document.documentElement.dataset.heroEntrance, 'skipped');
+  assert.equal(props.size, 0);
+  assert.equal(f.timers.size, 0);
+});
+
+test('loading screen reveals on schedule even before the Hero is available', () => {
   const f = fixture();
   let handoffs = 0;
   f.window.addEventListener('heroentrancestatechange', () => handoffs++);
   assert.equal(f.screen.hidden, false);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'waiting');
-  f.advance(2799); assert.equal(f.screen.dataset.loadingState, 'assembling');
-  f.advance(2800); assert.equal(f.screen.dataset.loadingState, 'revealing');
+  f.advance(reveal - 1); assert.equal(f.screen.dataset.loadingState, 'assembling');
+  f.advance(reveal); assert.equal(f.screen.dataset.loadingState, 'revealing');
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'ready');
-  f.advance(3279); assert.equal(f.screen.hidden, false);
+  f.advance(total - 1); assert.equal(f.screen.hidden, false);
   assert.equal(handoffs, 1, 'Hero starts while the loading mask opens');
-  assert.equal(f.document.documentElement.dataset.heroEntranceStart, '2800');
-  f.advance(3280); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+  assert.equal(f.document.documentElement.dataset.heroEntranceStart, String(reveal));
+  f.advance(total); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'ready');
   assert.equal(handoffs, 1);
   f.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted:true}));
@@ -73,7 +107,7 @@ test('reduced motion, hidden tabs, deep links and restored history bypass the lo
 
 test('visibility, motion and native page transitions cancel the entrance and release its timers', () => {
   for (const action of ['hidden', 'reduce', 'transition', 'pagehide']) {
-    const f = fixture(); f.advance(3000);
+    const f = fixture(); f.advance(reveal + wipe / 2);
     if (action === 'hidden') { f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange')); }
     if (action === 'reduce') { f.reduced.matches = true; f.reduced.dispatchEvent(new Event('change')); }
     if (action === 'transition') { f.document.documentElement.dataset.vtState = 'active'; f.window.dispatchEvent(new Event('siteviewtransitionstatechange')); }
@@ -89,7 +123,7 @@ test('the first entrance is remembered across reloads and visits, even when inte
     const first = fixture({storage});
     assert.equal(first.screen.hidden, false);
     if (interrupted) first.window.dispatchEvent(new Event('wheel'));
-    else first.advance(3280);
+    else first.advance(total);
     const reload = fixture({storage, type:'reload'});
     const revisit = fixture({storage});
     for (const f of [reload, revisit]) {
@@ -131,8 +165,8 @@ test('the footer replays repeatedly without changing storage, scrolling, or rest
     assert.equal(f.screen.hidden, false); assert.equal(f.screen.dataset.loadingState, 'assembling');
     f.window.dispatchEvent(new Event('scroll'));
     assert.equal(f.screen.hidden, false, 'A scroll event at the starting position does not cancel replay');
-    f.advance(i * 3280 + 2800); assert.equal(f.screen.dataset.loadingState, 'revealing');
-    f.advance((i + 1) * 3280); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+    f.advance(i * total + reveal); assert.equal(f.screen.dataset.loadingState, 'revealing');
+    f.advance((i + 1) * total); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
   }
   assert.equal(f.window.scrollY, 5000); assert.equal(handoffs, 0);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'skipped');
@@ -143,7 +177,7 @@ test('reading pages and blocked storage support manual playback without automati
   for (const options of [{automatic:false}, {storageError:'read'}, {storageError:'write'}]) {
     const f = fixture(options); assert.equal(f.screen.hidden, true);
     f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, false);
-    f.advance(3280); assert.equal(f.screen.hidden, true);
+    f.advance(total); assert.equal(f.screen.hidden, true);
     assert.equal(f.document.documentElement.dataset.heroEntrance, undefined);
     assert.equal(f.storage.size, 0);
   }

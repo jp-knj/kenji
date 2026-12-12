@@ -49,23 +49,14 @@ const keyframes = sequence('field-spread',[{at:0,inset:band},{at:.4,inset:spread
   background:url('/assets/textures/natural-paper.png') repeat; background-size:580px;
   mix-blend-mode:multiply;
 }
-[data-sheet-scan] {
-  position:absolute; z-index:4; pointer-events:none; opacity:0;
-  width:90%; height:2px; left:5%; bottom:26%; transform-origin:left;
-  background:linear-gradient(90deg,transparent,#091d70 13%,#091d70 86%,transparent);
-}
 @media(prefers-reduced-motion:no-preference) {
-  html[data-hero-entrance='waiting'] .ink-hero-field [data-field-material],
   html[data-hero-entrance='waiting'] .ink-hero-note:not([data-sheet-settled]) :is([data-sheet-material],[data-sheet-content]) { opacity:0; }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-plate],
   [data-loading-state='assembling'] [data-field-plate] {
     animation:field-underprint var(--opening-plateDuration) linear var(--opening-plateDelay) both;
   }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-plate='cream'],
   [data-loading-state='assembling'] [data-field-plate='cream'] {
     animation-delay:calc(var(--opening-plateDelay) + var(--opening-plateStagger));
   }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-material],
   [data-loading-state='assembling'] [data-field-material] {
     animation:field-spread var(--opening-fieldDuration) linear var(--opening-fieldDelay) backwards;
   }
@@ -75,20 +66,13 @@ const keyframes = sequence('field-spread',[{at:0,inset:band},{at:.4,inset:spread
   html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) [data-note-plate='ochre'] {
     animation-delay:calc(var(--opening-notePlateDelay) + var(--opening-notePlateStagger));
   }
-  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) :is([data-sheet-material],[data-sheet-content]) {
+  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) [data-sheet-material] {
     animation:note-spread var(--opening-noteDuration) cubic-bezier(.39,.12,.18,1) var(--opening-noteDelay) backwards;
   }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-sheet-scan],
-  [data-loading-state='assembling'] [data-sheet-scan] { animation:opening-scan 930ms ease-out 40ms; }
 }
 @keyframes note-spread {
   from { clip-path:inset(0 100% 0 0); transform:translate(-12px,6px); }
   to { clip-path:inset(0); transform:translate(0,0); }
-}
-@keyframes opening-scan {
-  0% { opacity:0; transform:translateY(-42px) scaleX(.08); }
-  28% { opacity:.75; transform:translateY(-22px) scaleX(1); }
-  100% { opacity:0; transform:translateY(28px) scaleX(1); }
 }
 @media(max-width:740px) {
   [data-field-plate], [data-note-plate] { --plate-shift:8px; }

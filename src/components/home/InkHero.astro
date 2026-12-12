@@ -5,11 +5,8 @@ import HeroGraphic from './HeroGraphic.astro';
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
   <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   <div class="ink-hero-field" data-opening-field>
-    <span data-field-plate="navy" aria-hidden="true"></span>
-    <span data-field-plate="cream" aria-hidden="true"></span>
     <span data-field-material aria-hidden="true"></span>
     <HeroGraphic responsive />
-    <span data-sheet-scan aria-hidden="true"></span>
   </div>
   <div class="ink-hero-note" data-sheet>
     <span data-note-plate="cream" aria-hidden="true"></span>
@@ -74,6 +71,21 @@ import HeroGraphic from './HeroGraphic.astro';
 .ink-note-arrow { font:400 52px/1 var(--display); transition:transform var(--motion-hover) var(--motion-ease); }
 .ink-note-signoff a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
 .ink-note-signoff a:hover .ink-note-arrow { transform:translateY(4px); }
+@media(prefers-reduced-motion:no-preference) {
+  :global(html[data-hero-entrance='ready']) .ink-hero-note:not([data-sheet-settled]) .hero-line,
+  :global(html[data-hero-entrance='ready']) .ink-hero-note:not([data-sheet-settled]) .hero-support,
+  :global(html[data-hero-entrance='ready']) .ink-hero-note:not([data-sheet-settled]) .ink-note-signoff {
+    animation:note-text var(--appear-duration,360ms) cubic-bezier(.2,.75,.24,1) var(--appear-at) backwards;
+  }
+  .hero-line { --appear-at:var(--opening-headlineDelay); }
+  .hero-line + .hero-line { --appear-at:calc(var(--opening-headlineDelay) + 100ms); }
+  .hero-support { --appear-at:var(--opening-supportDelay); }
+  .ink-note-signoff { --appear-at:var(--opening-arrowDelay); --appear-duration:calc(var(--opening-duration) - var(--appear-at)); }
+}
+@keyframes note-text {
+  from { opacity:0; translate:0 9px; }
+  to { opacity:1; translate:0 0; }
+}
 @media(prefers-reduced-motion:reduce) {
   .ink-note-arrow { transition:none; }
   .ink-note-signoff a:hover .ink-note-arrow { transform:none; }
