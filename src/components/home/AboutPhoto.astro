@@ -34,7 +34,7 @@ const { photo, ratio = photo.ratio } = Astro.props;
 }
 .about-photo-content[data-print-ready='true'] > [data-print-source] { opacity:0; }
 .about-photo-content :global([data-logo-hover-canvas]) { filter:grayscale(1); }
-figcaption { display:grid; align-content:start; gap:8px; padding-top:20px; font:400 var(--text-small)/1.8 var(--sans); line-break:strict; overflow-wrap:anywhere; }
+figcaption { display:grid; align-content:start; gap:4px; padding-top:14px; font:400 clamp(.875rem,1.12vw,1rem)/1.65 var(--sans); line-break:strict; overflow-wrap:anywhere; }
 .about-photo-place { font-weight:500; }
 .about-photo-note { color:color-mix(in srgb,var(--about-navy) 72%,var(--paper)); max-width:36em; }
 a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.22em; }

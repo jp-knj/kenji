@@ -86,4 +86,16 @@ const Heading = headingTag;
 @media(prefers-reduced-motion:reduce) {
   .journal-link-label::after { transition:none; }
 }
+.journal-section:not(.journal-page-section) {
+  padding-block:clamp(96px,10vw,180px); margin-top:0;
+  border-top:1px solid color-mix(in srgb,#091d70 20%,transparent);
+}
+.journal-section:not(.journal-page-section) .journal-heading {
+  font:700 clamp(2.4rem,8.6vw,9.68rem)/.97 var(--display);
+  color:#091d70; letter-spacing:-.073em; margin-left:-.043em;
+}
+.journal-section:not(.journal-page-section) .journal-intro { margin-bottom:clamp(40px,4vw,72px); }
+@media(max-width:740px) {
+  .journal-section:not(.journal-page-section) .journal-heading { font-size:10.6vw; }
+}
 </style>

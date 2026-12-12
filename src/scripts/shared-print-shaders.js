@@ -1,4 +1,5 @@
 import { bandGLSL } from './logo-hover-shaders.js';
+import { PLATE_ROWS, plateGLSL } from './plate-motion.js';
 import { inkSweepGLSL } from './ink-reveal.js';
 import { HERO_ENTRANCE } from '../data/motion.js';
 
@@ -28,6 +29,7 @@ out float v_size;
 
 ${inkSweepGLSL}
 ${bandGLSL}
+${plateGLSL}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
@@ -57,13 +59,21 @@ void main() {
   vec2 sampleUV = clamp(uv + vec2(3., -7.) * sweep / u_size, .001, .999);
   float shift = u_time >= 0. ? bandShift(uv, true) * .8 : 0.;
   sampleUV.x += shift;
-  vec4 source = texture(u_source, sampleUV);
-  if (u_mix < 1.) {
+  vec4 source;
+  if (u_screen && u_mix < 1.) {
+    // Move the photos under the stationary point grid. Reversing also
+    // inverts the row offset because the texture slots have traded places.
+    float row = floor(uv.y * ${PLATE_ROWS}.);
+    float dir = u_swapDirection;
+    sampleUV.x += dir * plateShift(row, u_mix, .32 * dir);
+    bool entering = dir > 0. ? sampleUV.x >= 1. : sampleUV.x < 0.;
+    source = entering ? texture(u_source, sampleUV - vec2(dir, 0.)) : texture(u_previous, sampleUV);
+  } else if (u_mix < 1.) {
     vec2 revealUV = u_swapDirection == 0. ? uv
       : vec2(u_swapDirection > 0. ? uv.y : 1. - uv.y, uv.x);
     float coverage = inkReveal(revealUV, u_mix);
-    source = mix(texture(u_previous, sampleUV), source, coverage);
-  }
+    source = mix(texture(u_previous, sampleUV), texture(u_source, sampleUV), coverage);
+  } else source = texture(u_source, sampleUV);
   float luminance = dot(source.rgb, vec3(.2126,.7152,.0722));
   float grain = .85 + hash(seedCell + 37.) * .3;
   float density;

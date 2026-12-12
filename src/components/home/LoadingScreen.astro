@@ -9,11 +9,13 @@ const { automatic = false } = Astro.props;
   data-loading-reveal={LOADING_ENTRANCE.reveal} data-loading-wipe={LOADING_ENTRANCE.wipe}
   style={`--loading-total:${LOADING_ENTRANCE.reveal + LOADING_ENTRANCE.wipe}ms;--loading-wipe:${LOADING_ENTRANCE.wipe}ms;--loading-failsafe:${LOADING_ENTRANCE.failsafe}ms`} hidden aria-hidden="true">
   <div class="loading-paper" data-opening-field>
-    <span data-field-plate="navy" aria-hidden="true"></span>
-    <span data-field-plate="cream" aria-hidden="true"></span>
-    <span data-field-material aria-hidden="true"></span>
+    <div class="loading-plates" aria-hidden="true">
+      <span data-field-plate="navy"></span>
+      <span data-field-plate="cream"></span>
+      <span data-field-material></span>
+    </div>
     <div class="loading-sheet">
-      <div class="loading-mark"><HeroGraphic responsive={automatic} /></div>
+      <div class="loading-mark"><HeroGraphic responsive={automatic} opening /></div>
     </div>
   </div>
   <div class="loading-scan" aria-hidden="true"></div>
@@ -29,6 +31,7 @@ const { automatic = false } = Astro.props;
 }
 .loading-screen[hidden] { display:none; }
 .loading-paper { position:absolute; inset:0; overflow:hidden; background:var(--paper); }
+.loading-plates { position:absolute; inset:0; }
 .loading-sheet {
   position:absolute; inset:0; display:grid; place-items:center; isolation:isolate;
   padding:clamp(24px,3.2vw,56px);
@@ -54,6 +57,8 @@ const { automatic = false } = Astro.props;
 .loading-scan { position:absolute; inset:0 auto 0 -8px; width:5px; opacity:0; background:var(--paper); box-shadow:3px 0 var(--footer-paper),-2px 0 #091d70; }
 [data-loading-state='revealing'] { --move:var(--loading-wipe) cubic-bezier(.66,0,.18,1) both; }
 [data-loading-state='revealing'] .loading-paper { animation:loading-reveal var(--move); }
+[data-loading-state='revealing'] .loading-plates { animation:loading-settle var(--move); }
+@keyframes loading-settle { from { transform:scale(1.1); } to { transform:scale(1); } }
 [data-loading-state='revealing'][data-align-hero] .loading-mark :global(.hero-graphic-field) {
   animation:loading-align var(--move);
 }
@@ -62,8 +67,8 @@ const { automatic = false } = Astro.props;
   to { transform:var(--hero-transform); }
 }
 [data-loading-state='revealing']:not([data-align-hero]) .loading-scan { animation:loading-scan var(--move); }
-@keyframes loading-reveal { from { clip-path:inset(0 0 0 0); } to { clip-path:inset(var(--hero-inset,0 0 0 100%)); } }
-@keyframes loading-scan { from { left:0; opacity:1; } to { left:100%; opacity:1; } }
+@keyframes loading-reveal { from { clip-path:inset(0 0 0 0); } to { clip-path:inset(var(--hero-inset,0 100% 0 0)); } }
+@keyframes loading-scan { from { left:100%; opacity:1; } to { left:0; opacity:1; } }
 @keyframes loading-failsafe { to { visibility:hidden; } }
 @media(prefers-reduced-motion:reduce) { .loading-screen { display:none!important; } }
 </style>

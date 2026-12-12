@@ -438,6 +438,27 @@ test('Hero assembles once in 2400ms, stops, and reduced motion finishes immediat
   quiet.instance.destroy();
 });
 
+test('the home Journal uses the 600ms Works curve and retraces an interrupted switch',async()=>{
+  const f=await fixture({count:1,home:true,remote:true});await f.ready();
+  const source=f.elements[0].querySelector('[data-print-source]');
+  const initial=source.src, baseline=f.textures.size;
+  async function select(url,now) {
+    source.src=url;source.dispatchEvent(new Event('load'));
+    f.advance(now-16);await new Promise(setImmediate);f.advance(now);
+  }
+  await select('/other.webp',50);
+  assert.equal(f.directions.at(-1),1);
+  f.advance(200);assert.equal(f.mixes.at(-1),.15625);
+  await select(initial,232);
+  assert.equal(f.directions.at(-1),-1);
+  assert.equal(f.mixes.at(-1),.84375);
+  f.advance(382);assert.equal(f.mixes.at(-1),1);assert.equal(f.textures.size,baseline);
+  await select('/third.webp',430);
+  f.advance(730);assert.equal(f.mixes.at(-1),.5);
+  f.advance(1030);assert.equal(f.mixes.at(-1),1);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+
 test('photo ink reveal retains the old texture until completion, then releases it and stops',async()=>{
   const f=await fixture({count:1});await f.ready();
   const baseline=f.textures.size;

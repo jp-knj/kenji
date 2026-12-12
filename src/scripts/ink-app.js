@@ -1,3 +1,5 @@
+import { mountWorkSwitch } from './work-switch.js';
+import { mountTypeMotion } from './type-motion.js';
 import { createEventScope } from './event-scope.js';
 import { mountReadingProgress } from './reading-progress.js';
 import { mountEditorialMotion } from './editorial-motion.js';
@@ -17,10 +19,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let sharedPrint;
 try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Print unavailable.', error); }
-// The home page keeps type stationary. Only the artwork under the pointer moves.
+// Keep the native link boxes still during title and artwork transitions.
 mountEditorialMotion(document);
 mountLogoHover(document);
-for (const image of document.querySelectorAll('[data-image-hover]')) mountImageHover(image);
+mountTypeMotion(document.querySelector('main'));
+mountWorkSwitch(document.querySelector('[data-work-switch]'));
+for (const image of document.querySelectorAll('[data-image-hover]:not(.work-art)')) mountImageHover(image);
 mountPaperGrain(document);
 mountAboutSticky(document);
 let journalPreview;

@@ -12,15 +12,15 @@ const cards = await resolveHomeItems(thingsMade);
   <header class="works-heading">
     <h2 id="works">Things made<span class="works-title-period">.</span></h2>
   </header>
-  <div class="works-composition">
+  <div class="works-composition" data-work-switch>
     <ul class="works-grid" aria-labelledby="works">
-      {cards.map(card => {
+      {cards.map((card, index) => {
         const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'water';
         return (
           <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
-            <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
+            <a class="work-link" data-stage-copy href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
               <span class="work-meta">
-                <span>{card.source}{card.external && <ExternalLinkIcon />}</span>
+                <span><span class="work-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{card.source}{card.external && <ExternalLinkIcon />}</span>
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
               </span>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
@@ -39,6 +39,9 @@ const cards = await resolveHomeItems(thingsMade);
         );
       })}
     </ul>
+    <div class="work-rail" hidden>
+      <a class="work-preview" data-stage-media data-work-preview></a>
+    </div>
   </div>
 </section>
 
@@ -47,22 +50,24 @@ const cards = await resolveHomeItems(thingsMade);
   --work-navy:#091d70;
   --work-orange:#f0522b;
   --work-ochre:#b58b4b;
-  --works-heading-size:clamp(3.5rem,7vw,7.5rem);
+  --works-heading-size:clamp(3.5rem,9.6vw,10.8rem);
   --works-heading-gap:clamp(120px,12vw,200px);
-  --works-bottom-padding:clamp(180px,17vw,300px);
+  --works-bottom-padding:clamp(96px,11vw,192px);
   position:relative;
   isolation:isolate;
   background:var(--paper);
   color:var(--work-navy);
-  padding:clamp(140px,14vw,240px) var(--section-inset) var(--works-bottom-padding);
+  border-top:1px solid color-mix(in srgb,var(--work-navy) 20%,transparent);
+  padding:clamp(80px,8vw,144px) var(--section-inset) var(--works-bottom-padding);
 }
+.works-gallery:has([data-paired]) { --works-heading-gap:clamp(40px,4vw,72px); }
 .works-heading { margin:0 0 var(--works-heading-gap); }
 .works-heading h2 {
   width:fit-content;
   max-width:100%;
   scroll-margin-top:24px;
-  font:650 var(--works-heading-size)/1.04 var(--display);
-  letter-spacing:-.04em;
+  font:700 var(--works-heading-size)/.94 var(--display);
+  letter-spacing:-.073em; margin-left:-.043em;
 }
 .works-title-period { color:var(--work-orange); }
 .works-composition {
@@ -136,8 +141,8 @@ const cards = await resolveHomeItems(thingsMade);
 }
 @media(max-width:740px) {
   .works-gallery {
-    --works-heading-size:clamp(2.5rem,10vw,3.5rem);
-    --works-heading-gap:96px;
+    --works-heading-size:clamp(2.3rem,11.7vw,5rem);
+    --works-heading-gap:64px;
     --works-bottom-padding:144px;
     padding-top:120px;
   }
@@ -151,6 +156,43 @@ const cards = await resolveHomeItems(thingsMade);
   .work-item--diagnostics .work-visual { aspect-ratio:1.12; }
   .work-caption { padding-top:16px; }
 }
+.work-index,.work-rail[hidden] { display:none; }
+/* Only pair the links when a pointer can explore both titles. In the native
+   layout every project retains its own full-sized illustration and link. */
+.works-composition[data-paired] {
+  display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+  border-top:1px solid var(--work-navy);
+}
+.works-composition[data-paired]::before { content:none; }
+[data-paired] .works-grid { display:block; }
+[data-paired] .work-item { margin:0; border-bottom:1px solid color-mix(in srgb,var(--work-navy) 22%,transparent); }
+[data-paired] .work-link { padding:clamp(24px,2.6vw,48px) clamp(28px,3.6vw,60px) clamp(32px,3vw,56px) 0; }
+[data-paired] .work-meta { margin-bottom:16px; }
+[data-paired] .work-index {
+  display:inline-block; font:600 1.05rem/1 var(--display);
+  margin-right:1em; font-variant-numeric:tabular-nums;
+}
+[data-paired] .work-title { font-size:min(12.6cqw,6rem); line-height:1.01; margin:0 0 0 -.045em; }
+[data-paired] .work-caption { padding-top:16px; }
+[data-paired] .work-caption p { font-size:clamp(1rem,1.2vw,1.22rem); line-height:1.75; }
+[data-paired] .work-link::after { top:auto; bottom:-1px; height:3px; width:100%; transition-duration:600ms; }
+[data-paired] .work-link[data-selected]::after { transform:scaleX(1); }
+[data-paired] .work-link[data-selected] :is(.work-title,.work-index) { color:var(--blue); }
+.work-rail {
+  min-width:0; border-left:1px solid color-mix(in srgb,var(--work-navy) 22%,transparent);
+  padding:clamp(24px,2.6vw,48px) 0 clamp(24px,2.6vw,48px) var(--section-inset);
+}
+.work-preview {
+  display:block; position:sticky; isolation:isolate; aspect-ratio:5/4;
+  top:calc(var(--header-height) + 36px); background:var(--blue); overflow:hidden;
+}
+.work-preview .work-visual,.work-preview :global(canvas:not([hidden])) {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+.work-preview .work-visual:not([data-current]) { visibility:hidden; }
+.work-preview :global(canvas:not([hidden])) { z-index:1; }
+.work-preview :global(canvas[hidden]) { display:none; }
+.work-preview:focus-visible { outline:3px solid var(--blue); outline-offset:8px; }
 @media(prefers-reduced-motion:reduce) {
   .work-title,.work-link::after { transition:none; }
   .work-item { transform:none!important; }

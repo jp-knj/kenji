@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { LOADING_ENTRANCE, LOGO_OPENING } from '../../src/data/motion.js';
+import { LOADING_ENTRANCE, LOGO_OPENING, WORD_ASSEMBLY } from '../../src/data/motion.js';
 
 const { reveal, wipe } = LOADING_ENTRANCE;
 const total = reveal + wipe;
@@ -36,10 +36,12 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
 test('the logo settles before the move and copy follows the note', () => {
   const timing = LOGO_OPENING;
   assert.ok(total < LOADING_ENTRANCE.failsafe);
-  assert.ok(timing.fieldDelay < timing.letterDelay);
-  assert.ok(timing.letterDelay + timing.letterStagger * 5 + timing.letterDuration < reveal);
-  assert.ok(wipe <= timing.notePlateDelay && timing.notePlateDelay < timing.noteDelay);
-  assert.ok(timing.noteDelay < timing.headlineDelay && timing.headlineDelay < timing.supportDelay);
+  const { count, start, stagger, durationStep, settle } = WORD_ASSEMBLY;
+  assert.ok(timing.fieldDelay < start);
+  assert.ok(start + (count - 1) * (stagger + durationStep) < settle);
+  assert.ok(settle < reveal);
+  assert.ok(wipe <= timing.notePlateDelay && timing.notePlateDelay < timing.headlineDelay);
+  assert.ok(timing.headlineDelay < timing.supportDelay);
   assert.ok(timing.supportDelay < timing.arrowDelay && timing.arrowDelay < timing.duration);
 });
 

@@ -1,4 +1,5 @@
 import { createBandTrail } from './band-trail.js';
+import { PLATE_DURATION, easePlate } from './plate-motion.js';
 import { createEventScope } from './event-scope.js';
 import { createProgram, createLinearTexture } from './webgl-resources.js';
 import { createFluidTextTexture } from './fluid-text-texture.js';
@@ -109,6 +110,8 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     introDone: !motion,
     artBox: [0, 0, 1, 1],
     previousTexture: null,
+    previousURL: '',
+    swapPhase: 0,
     swapStart: null,
     swapDirection: 0,
     pendingSwap: false,
@@ -173,6 +176,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     if (item.loading || item.failed || destroyed) return;
     item.loading = true;
     const version = ++item.version;
+    const outgoingURL = item.sourceURL;
     const swapDirection = Math.sign(Number(item.source.dataset.printRevealDirection) || 0);
     try {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
@@ -223,11 +227,14 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         }
       }
       if (item.pendingSwap && item.texture && running()) {
+        const reverse = item.bands && item.previousTexture && item.previousURL === item.sourceURL;
+        item.previousURL = outgoingURL;
+        item.swapPhase = reverse ? 1 - item.swapPhase : 0;
+        item.swapDirection = item.bands ? (reverse ? -item.swapDirection : 1) : swapDirection;
         if (item.previousTexture) gl.deleteTexture(item.previousTexture);
         item.previousTexture = item.texture;
         item.texture = null;
         item.swapStart = null;
-        item.swapDirection = swapDirection;
       }
       item.pendingSwap = false;
       item.texture ||= createLinearTexture(gl);
@@ -296,8 +303,13 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       const intro = item.mode === 'hero' && !item.introDone && running()
         ? entranceCovered ? 0 : Math.min(1, (now - item.introStart) / HERO_ENTRANCE.duration) : 1;
       const introducing = intro < 1;
-      if (item.previousTexture && item.swapStart === null) item.swapStart = now;
-      const mix = item.previousTexture && running() ? Math.min(1, (now - item.swapStart) / IMAGE_TRANSITION_MS) : 1;
+      let mix = 1;
+      if (item.previousTexture && running()) {
+        const duration = item.bands ? PLATE_DURATION : IMAGE_TRANSITION_MS;
+        item.swapStart ??= now - item.swapPhase * duration;
+        item.swapPhase = Math.min(1, (now - item.swapStart) / duration);
+        mix = item.bands ? easePlate(item.swapPhase) : item.swapPhase;
+      }
       const blending = mix < 1;
       if (!running()) item.entrance.finish();
       const sweep = item.entrance.sweep(now);

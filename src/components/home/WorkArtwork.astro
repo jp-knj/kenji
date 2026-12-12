@@ -6,19 +6,19 @@ const { variant } = Astro.props;
 <div class="work-art" data-image-hover aria-hidden="true">
   {variant === 'water' ? (
     <svg class="work-art-image" viewBox="0 0 760 980" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <path class="blue" d="M0 0h760v980H0Z" />
+      <path class="blue" d="M0 0h1240v980H0Z" />
       <g>
         <path class="navy" d="M0 0h300v44A238 238 0 0 1 62 282H0Z" />
         <path class="ochre" d="M0 0h140A140 140 0 0 1 0 140Z" />
       </g>
-      <g>
+      <g data-water-disc>
         <circle class="paper-stroke" cx="460" cy="590" r="220" stroke-width="100" fill="none" />
         <path class="orange" d="M460 320a270 270 0 0 1 270 270H630a170 170 0 0 0-170-170Z" />
         <path class="navy" d="M460 860a270 270 0 0 1-270-270h100a170 170 0 0 0 170 170Z" />
         {[150, 115, 80].map(r => <circle class="paper-stroke ripple" cx="460" cy="590" r={r} fill="none" stroke-width="2" />)}
         <circle class="orange" cx="460" cy="590" r="16" />
       </g>
-      <g>
+      <g data-water-leaf>
         <path class="ochre" d="M380 150a72 72 0 0 1 72 72h-72Z" />
         <path class="paper" d="M452 222h72a72 72 0 0 1-72 72Z" />
       </g>

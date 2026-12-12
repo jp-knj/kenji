@@ -8,7 +8,7 @@ import ExternalLinkIcon from '../ExternalLinkIcon.astro';
   <PrintTexture triggers="#contact" />
   <div class="closing-inner">
     <h2 id="closing-heading">Keep in<br />touch.</h2>
-    <div class="closing-note">
+    <div class="closing-note" data-stage-copy>
       <nav class="closing-profiles" aria-label={`${siteIdentity.author}のプロフィール`}>
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
           <span>{profile.name}</span><ExternalLinkIcon />
@@ -31,8 +31,8 @@ import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 }
 .closing h2 {
   margin:0; padding:0;
-  font:650 clamp(56px,8vw,136px)/.98 var(--display);
-  text-transform:none; white-space:normal; letter-spacing:-.035em; max-width:100%;
+  font:700 clamp(56px,9.2vw,162px)/.91 var(--display);
+  text-transform:none; white-space:normal; letter-spacing:-.07em; max-width:100%;
 }
 .closing-note { min-width:0; }
 .closing-profiles {

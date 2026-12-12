@@ -13,9 +13,9 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
     <div class="about-copy">
       <div class="about-copy-sticky">
         <header class="about-heading-row">
-          <h2 id="about-heading">A little about me.</h2>
+          <h2 id="about-heading" aria-label="A little about me.">A little <br />about me<span class="about-period">.</span></h2>
         </header>
-        <div class="about-intro text-grain-root" data-shared-print="halo">
+        <div class="about-intro text-grain-root" data-stage-copy data-shared-print="halo">
           <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
           <ul class="about-bio">
             <li><a href="https://plaid.co.jp/" target="_blank" rel="noopener noreferrer" aria-label="PLAID, Inc.（新しいタブで開く）">PLAID, Inc.<ExternalLinkIcon /></a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
@@ -26,8 +26,8 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
     </div>
     <div class="about-observations">
       <div class="about-lead">
-        <div class="about-lead-portrait"><AboutPhoto photo={photos.portrait} ratio="4/5" /></div>
-        <div class="about-detail"><AboutPhoto photo={photos.fosdem} /></div>
+        <div class="about-lead-portrait" data-stage-media><AboutPhoto photo={photos.portrait} ratio="4/5" /></div>
+        <div class="about-detail" data-stage-media><AboutPhoto photo={photos.fosdem} ratio="1/1" /></div>
       </div>
       <div class="about-scenes">
         <AboutPhoto photo={photos.conference} />
@@ -44,97 +44,82 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 
 <style>
 .ink-about {
-  --about-paper:#f6f3ea;
-  --about-blue:#2f57d8;
   --about-navy:#091d70;
-  --about-rule:color-mix(in srgb,var(--about-navy) 20%,transparent);
-  --about-gap:clamp(24px,3vw,48px);
+  --about-gap:clamp(18px,2vw,36px);
+  --about-space:clamp(96px,11vw,192px);
   --section-scroll-margin:var(--header-height);
   position:relative; isolation:isolate; margin:0;
-  padding:0 var(--section-inset) clamp(140px,13vw,208px);
-  background:var(--about-paper); color:var(--about-navy);
-  box-shadow:0 0 0 100vmax var(--about-paper); clip-path:inset(0 -100vmax);
-  border-top:1px solid var(--about-rule);
+  padding:var(--about-space) var(--section-inset) var(--about-space);
+  background:var(--paper); color:var(--about-navy);
+  box-shadow:0 0 0 100vmax var(--paper); clip-path:inset(0 -100vmax);
+  border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);
 }
 .about-anchor { position:absolute; top:0; }
-.about-sheet { position:relative; z-index:1; min-width:0; display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); gap:clamp(40px,5vw,80px); }
-.about-copy { min-width:0; padding-top:clamp(72px,7vw,112px); }
-.about-copy-sticky {
-  position:sticky; top:var(--about-sticky-top,var(--header-height)); z-index:5;
-  display:flow-root;
+.about-sheet {
+  position:relative; z-index:1; display:grid;
+  grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+  column-gap:clamp(40px,4.5vw,80px);
 }
-.about-heading-row {
-  margin-left:calc(-1 * var(--section-inset));
-  padding:clamp(48px,4.5vw,72px) 24px clamp(48px,4.5vw,72px) var(--section-inset);
-  background:var(--about-blue); color:var(--paper);
+.about-copy-sticky {
+  position:sticky; top:var(--about-sticky-top,var(--header-height));
+  display:flow-root; container-type:inline-size;
 }
 .about-heading-row h2 {
-  max-width:100%; margin:0; color:inherit;
-  font:650 clamp(3rem,5.4vw,6rem)/1.02 var(--display);
-  letter-spacing:-.04em; text-wrap:balance;
+  margin:0 0 0 -.043em; color:var(--about-navy);
+  font:700 19.5cqw/.86 var(--display); letter-spacing:-.073em;
 }
-.about-observations { min-width:0; padding-top:clamp(72px,7vw,112px); }
-.about-lead {
-  display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
-  column-gap:clamp(20px,2.5vw,40px); row-gap:40px; align-items:start;
-}
-.about-lead-portrait { grid-area:1/1/2/8; min-width:0; }
+.about-period { color:var(--footer-paper); }
 .about-intro {
-  min-width:0; position:relative; margin:46px -18px -18px; padding:18px;
+  position:relative; max-width:calc(26em + 36px);
+  margin:clamp(40px,5vw,88px) -18px -18px; padding:18px;
 }
-.about-name { margin:0 0 36px; font:500 clamp(28px,2.4vw,36px)/1.4 var(--sans); letter-spacing:-.035em; }
+.about-name { margin:0 0 24px; font:600 clamp(26px,2.4vw,38px)/1.3 var(--sans); letter-spacing:-.04em; }
 .about-name strong { font-weight:inherit; }
 .about-name-chinese { font-family:'Yohaku Chinese Name',var(--sans); font-weight:400; }
 .about-bio {
-  margin:0; padding:0; max-width:32em; list-style:none;
-  font:400 clamp(1.125rem,1.55vw,1.375rem)/2 var(--sans);
-  letter-spacing:.015em; line-break:strict; overflow-wrap:anywhere;
+  margin:0; padding:0; list-style:none;
+  font:400 var(--text-body)/1.88 var(--sans);
+  line-break:strict; overflow-wrap:anywhere;
 }
-.about-bio li + li { margin-top:1.75em; }
+.about-bio li + li { margin-top:1.4em; }
 .about-bio a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em; }
-.about-bio a:is(:hover,:focus-visible) { color:var(--about-blue); }
-.about-detail { grid-area:1/8/2/-1; min-width:0; align-self:end; }
-.about-scenes {
+.about-bio a:is(:hover,:focus-visible) { color:var(--blue); }
+.about-observations { min-width:0; }
+.about-lead {
+  display:grid; grid-template-columns:minmax(0,5fr) minmax(0,3fr);
+  align-items:start; gap:var(--about-gap); container-type:inline-size;
+}
+.about-lead-portrait { margin-top:1cqw; }
+.about-detail { margin-top:36cqw; }
+.about-scenes, .about-landscapes {
   display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr);
-  align-items:end; gap:var(--about-gap);
-  margin-top:clamp(64px,7vw,112px);
-  padding-top:clamp(64px,7vw,112px); border-top:1px solid var(--about-rule);
+  align-items:start; gap:var(--about-gap); margin-top:var(--about-space);
 }
-.about-scenes :global(figcaption) { min-height:88px; }
+.about-scenes > :global(:last-child) { margin-top:32%; }
 .about-landscapes {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--about-gap);
-  margin-top:clamp(88px,9vw,144px);
+  grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:calc(var(--about-space) * .6);
 }
+.about-landscapes > :global(:first-child) { grid-column:1/-1; width:78%; justify-self:end; }
 @media(max-width:1000px) {
-  /* Let the heading's sticky range include the photographs below the biography. */
-  .about-sheet { display:block; }
-  .about-copy { display:contents; }
-  .about-copy-sticky { display:contents; }
-  .about-heading-row { position:sticky; top:var(--header-height); z-index:5; margin-right:calc(-1 * var(--section-inset)); padding-right:var(--section-inset); }
-  .about-heading-row h2 { font-size:clamp(3rem,7vw,5rem); }
-  .about-lead { row-gap:64px; }
-  .about-intro { max-width:46em; }
-  .about-lead-portrait { grid-area:1/1/2/7; }
-  .about-detail { grid-area:1/8/2/-1; }
-  .about-scenes { gap:40px; }
-}
-@media(max-width:740px) {
-  .ink-about { padding-bottom:128px; }
-  .about-heading-row { padding-block:44px; }
-  .about-heading-row h2 { max-width:11ch; font-size:clamp(2.75rem,8vw,4.5rem); line-height:1.05; }
+  .about-sheet { display:block; container-type:inline-size; }
+  .about-copy, .about-copy-sticky { display:contents; }
+  .about-heading-row {
+    position:sticky; top:var(--header-height); z-index:5;
+    padding-block:20px; background:var(--paper);
+  }
+  .about-heading-row h2 { font-size:min(18.8cqw,11svh); }
+  .about-intro { max-width:34em; margin-top:12px; }
   .about-observations { padding-top:72px; }
-  .about-scenes { grid-template-columns:1fr; gap:64px; margin-top:88px; padding-top:64px; }
-  .about-scenes :global(figcaption) { min-height:0; }
-  .about-landscapes { grid-template-columns:1fr; gap:64px; margin-top:72px; }
-  .about-lead { grid-template-columns:1fr; gap:64px; }
-  .about-lead-portrait,.about-detail { grid-area:auto; }
-  .about-landscapes > :global(:first-child) { grid-column:1/-1; }
 }
-@media(max-width:540px) {
-  .about-lead { grid-template-columns:1fr; gap:64px; }
-  .about-intro { grid-area:auto; }
-  .about-name { font-size:28px; margin-bottom:32px; }
-  .about-lead-portrait,.about-detail { grid-area:auto; }
-  .about-landscapes { grid-template-columns:1fr; }
+@media(max-width:600px) {
+  .ink-about { --about-space:72px; }
+  .about-lead, .about-scenes, .about-landscapes { grid-template-columns:minmax(0,1fr); gap:64px; }
+  .about-lead-portrait { width:84%; margin-top:0; }
+  .about-detail { width:62%; margin-top:0; justify-self:end; }
+  .about-scenes > :global(:last-child) { width:80%; margin-top:0; justify-self:end; }
+  .about-landscapes > :global(:first-child) { width:100%; }
+}
+@media(max-width:1000px) and (max-height:560px) {
+  .about-heading-row { position:static; }
 }
 </style>
