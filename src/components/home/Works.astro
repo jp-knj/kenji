@@ -33,27 +33,6 @@ const cards = await resolveHomeItems(thingsMade);
               </h3>
               <div class="work-visual" aria-hidden="true">
                 <div class="work-print" data-ink-roll="none" data-shared-print="art" data-print-spacing="1.6"><WorkArtwork variant={variant} /></div>
-                {/* Match WorkArtwork's center crop above both the SVG and the shared print canvas. */}
-                {variant === 'water' ? (
-                  <svg class="work-motion" viewBox="0 0 760 980" preserveAspectRatio="xMidYMid slice" focusable="false">
-                    <g transform="translate(460 590)" fill="none" stroke="var(--paper)" stroke-width="4">
-                      <circle class="work-wave" r="150" />
-                      <circle class="work-wave work-wave--echo" r="150" />
-                    </g>
-                  </svg>
-                ) : (
-                  <svg class="work-motion" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid slice" focusable="false">
-                    <g fill="var(--work-orange)">
-                      <circle class="work-signal work-signal--left" r="12" />
-                      <circle class="work-signal work-signal--right" r="12" />
-                      <circle class="work-signal work-signal--middle" r="12" />
-                      <circle class="work-signal work-signal--output" r="12" />
-                    </g>
-                    <g transform="translate(500 490)">
-                      <circle class="work-arrival" r="36" fill="none" stroke="var(--paper)" stroke-width="4" />
-                    </g>
-                  </svg>
-                )}
               </div>
               {card.description && <div class="work-caption">
                 <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>
@@ -144,46 +123,9 @@ const cards = await resolveHomeItems(thingsMade);
 .work-print[data-print-ready='true'] :global([data-print-source]) { opacity:0; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
-.work-motion {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  z-index:2;
-  pointer-events:none;
-}
-.work-motion circle { opacity:0; }
 .work-link:focus-visible .work-title { color:var(--blue); }
 @media (hover:hover) and (pointer:fine) {
   .work-link:hover .work-title { color:var(--blue); }
-  .work-link:hover .work-motion circle { animation-name:var(--effect,none); }
-}
-.work-link:focus-visible .work-motion circle { animation-name:var(--effect,none); }
-@media (prefers-reduced-motion:no-preference) {
-  .work-wave { --effect:work-wave; --duration:820ms; }
-  .work-wave--echo { --delay:145ms; }
-  .work-signal { --effect:work-flow; --duration:510ms; }
-  .work-signal--left { offset-path:path('M174 278V396H500'); }
-  .work-signal--right { offset-path:path('M826 245V396H500'); }
-  .work-signal--middle { offset-path:path('M500 280V396'); --duration:235ms; --delay:275ms; }
-  .work-signal--output { offset-path:path('M500 396V490'); --duration:180ms; --delay:495ms; }
-  .work-arrival { --effect:work-wave; --duration:300ms; --delay:635ms; }
-  .work-motion circle {
-    animation-duration:var(--duration);
-    animation-delay:var(--delay,0ms);
-    animation-timing-function:ease-out;
-  }
-  .work-motion .work-signal { animation-timing-function:linear; }
-}
-@keyframes work-wave {
-  0% { transform:scale(.12); opacity:0; }
-  22% { opacity:.85; }
-  100% { transform:scale(1.08); opacity:0; }
-}
-@keyframes work-flow {
-  0% { offset-distance:0%; opacity:0; }
-  10%,94% { opacity:1; }
-  100% { offset-distance:100%; opacity:0; }
 }
 .work-link:focus-visible { outline:3px solid var(--blue); outline-offset:12px; }
 .work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
