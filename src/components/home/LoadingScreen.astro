@@ -8,9 +8,11 @@ const { automatic = false } = Astro.props;
 <div class="loading-screen" data-loading-screen data-loading-auto={String(automatic)}
   data-loading-reveal={LOADING_ENTRANCE.reveal} data-loading-wipe={LOADING_ENTRANCE.wipe}
   style={`--loading-wipe:${LOADING_ENTRANCE.wipe}ms;--loading-failsafe:${LOADING_ENTRANCE.failsafe}ms`} hidden aria-hidden="true">
-  <div class="loading-paper">
-    <div class="loading-sheet" data-sheet>
-      <span data-ink-edge aria-hidden="true"></span>
+  <div class="loading-paper" data-opening-field>
+    <span data-field-plate="navy" aria-hidden="true"></span>
+    <span data-field-plate="cream" aria-hidden="true"></span>
+    <span data-field-material aria-hidden="true"></span>
+    <div class="loading-sheet">
       <div class="loading-mark"><HeroGraphic /></div>
     </div>
     <span data-sheet-scan aria-hidden="true"></span>
@@ -26,20 +28,13 @@ const { automatic = false } = Astro.props;
   animation:loading-failsafe 1ms var(--loading-failsafe) forwards;
 }
 .loading-screen[hidden] { display:none; }
-/* A stationary blue backing closes the edges while the whole printed sheet moves. */
-.loading-paper { position:absolute; inset:0; overflow:hidden; background:var(--blue); }
+.loading-paper { position:absolute; inset:0; overflow:hidden; background:var(--paper); }
 .loading-sheet {
   position:absolute; inset:0; display:grid; place-items:center; isolation:isolate;
-  padding:clamp(24px,3.2vw,56px); background:var(--blue);
-}
-.loading-sheet::before {
-  content:''; position:absolute; inset:0; pointer-events:none; opacity:.15;
-  background:url('/assets/textures/natural-paper.png') repeat;
-  background-size:523px 384px; mix-blend-mode:multiply;
+  padding:clamp(24px,3.2vw,56px);
 }
 .loading-mark { position:relative; z-index:2; width:min(100%,1600px); padding-block:28px; }
 .loading-mark :global(.hero-graphic-field) { position:relative; inset:auto; }
-.loading-mark :global(.hero-letter), .loading-mark :global(.hero-letter path) { animation:none; }
 .loading-scan { position:absolute; inset:0 auto 0 -8px; width:5px; opacity:0; background:var(--paper); box-shadow:3px 0 var(--footer-paper),-2px 0 #091d70; }
 [data-loading-state='revealing'] .loading-paper { animation:loading-reveal var(--loading-wipe) cubic-bezier(.65,0,.35,1) both; }
 [data-loading-state='revealing'] .loading-scan { animation:loading-scan var(--loading-wipe) cubic-bezier(.65,0,.35,1) both; }

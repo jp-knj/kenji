@@ -1,8 +1,8 @@
 ---
-import { HERO_ENTRANCE } from '../../data/motion.js';
+import { LOGO_OPENING } from '../../data/motion.js';
 interface Props { responsive?: boolean; }
 const { responsive = false } = Astro.props;
-const entranceStyle = responsive ? `--letter-duration:${HERO_ENTRANCE.body}ms;--pigment-duration:${HERO_ENTRANCE.pigment}ms;--letter-delay:${HERO_ENTRANCE.delay}ms;--pigment-delay:${HERO_ENTRANCE.delay + HERO_ENTRANCE.accentDelay}ms;--letter-stagger:${HERO_ENTRANCE.stagger}ms;--letter-rise:24px;--letter-turn:-2deg;--letter-scale:.94;--pigment-rise:8px;--pigment-turn:2deg` : undefined;
+const entranceStyle = `--letter-duration:${LOGO_OPENING.letterDuration}ms;--letter-delay:${LOGO_OPENING.letterDelay}ms;--letter-stagger:${LOGO_OPENING.letterStagger}ms`;
 // Every letter shares a 200 × 220 drawing area, with aligned tops and baselines.
 interface Shape { d: string; color?: string; rule?: 'evenodd' }
 const glyphs: { name: string; shapes: Shape[] }[] = [
@@ -56,7 +56,7 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   <svg data-print-source data-print-responsive={responsive || undefined} class="hero-graphic" viewBox={responsive ? "0 0 1260 952" : "0 0 1260 220"} preserveAspectRatio="xMinYMin slice" focusable="false">
     {glyphs.map((glyph, index) => (
       <g class={`hero-graphic-${glyph.name}`} data-glyph-position transform={`translate(${index * 212} 0)`} style={`--glyph-x:${index % 3 * 424}px;--glyph-y:${Math.floor(index / 3) * 504}px`}>
-        <g class="hero-letter" style={`--letter:${index}`}>
+        <g class="hero-letter" style={`--letter:${index};--letter-shift:${index % 2 ? 21 : -21}px`}>
         {glyph.shapes.map(shape => (
           <path d={shape.d} class={shape.color} fill-rule={shape.rule} />
         ))}
@@ -87,27 +87,32 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   .orange { fill:#f0522b; }
   .ochre { fill:#b58b4b; }
   @media(prefers-reduced-motion:no-preference) {
-    :global(html[data-hero-entrance='ready'] .ink-hero-field) .hero-letter { transform-box:fill-box; transform-origin:50% 100%; animation:letter-arrive var(--letter-duration,920ms) cubic-bezier(.22,.61,.36,1) both; animation-delay:calc(var(--letter-delay,100ms) + var(--letter) * var(--letter-stagger,80ms)); }
-    :global(html[data-hero-entrance='ready'] .ink-hero-field) .hero-letter path:not(:first-child) {
-      transform-box:fill-box; transform-origin:50% 100%;
-      animation:pigment-arrive var(--pigment-duration,855ms) cubic-bezier(.22,.61,.36,1) both;
-      animation-delay:calc(var(--pigment-delay,165ms) + var(--letter) * var(--letter-stagger,80ms));
+    :global(html[data-hero-entrance='ready'] .ink-hero-field) .hero-letter,
+    :global([data-loading-state='assembling']) .hero-letter {
+      animation:letter-unfold var(--letter-duration) cubic-bezier(.19,.76,.25,1) both;
+      animation-delay:calc(var(--letter-delay) + var(--letter) * var(--letter-stagger));
     }
     :global(html[data-hero-entrance='waiting'] .ink-hero-field) .hero-letter { opacity:0; }
-    @keyframes letter-arrive {
-      from { opacity:0; transform:translateY(var(--letter-rise,90px)) rotate(var(--letter-turn,-7deg)) scaleY(var(--letter-scale,.72)); }
-      35% { opacity:1; }
-      to { opacity:1; transform:translateY(0) rotate(0) scaleY(1); }
-    }
-    @keyframes pigment-arrive {
-      from { opacity:0; transform:translateY(var(--pigment-rise,24px)) rotate(var(--pigment-turn,9deg)); }
-      35% { opacity:1; }
-      to { opacity:1; transform:translateY(0) rotate(0); }
+    @keyframes letter-unfold {
+      0% { clip-path:inset(40% 0 43% 0) fill-box; opacity:0; translate:var(--letter-shift) 15px; }
+      18% { clip-path:inset(36% 0 39% 0) fill-box; opacity:.98; translate:calc(var(--letter-shift) * .57) 7px; }
+      72% { clip-path:inset(0) fill-box; opacity:1; translate:0 -3px; }
+      100% { clip-path:inset(0) fill-box; opacity:1; translate:0 0; }
     }
   }
 @media(max-width:740px) {
   .hero-graphic-responsive { inset:auto 6% calc(var(--hero-note-overlap) + 48px); }
   .hero-graphic-responsive .hero-graphic { aspect-ratio:1260/952; }
   .hero-graphic-responsive [data-glyph-position] { transform:translate(var(--glyph-x),var(--glyph-y)) scale(2); }
+}
+.hero-graphic-field :global([data-logo-slices]) { position:absolute; inset:0; visibility:hidden; pointer-events:none; }
+.hero-graphic-field:global([data-logo-sliced]) > .hero-graphic { visibility:hidden; }
+.hero-graphic-field:global([data-logo-sliced]) :global([data-logo-slices]) { visibility:visible; }
+.hero-graphic-field :global([data-logo-slices] > span) { position:absolute; inset:0; }
+.hero-graphic-field :global([data-logo-slices] svg) { display:block; width:100%; height:100%; }
+.hero-graphic-field :global([data-logo-slices] .hero-letter) { animation:none!important; opacity:1; translate:none; clip-path:none; }
+@media(prefers-reduced-motion:reduce) {
+  .hero-graphic-field:global([data-logo-sliced]) > .hero-graphic { visibility:visible; }
+  .hero-graphic-field :global([data-logo-slices]) { display:none; }
 }
 </style>

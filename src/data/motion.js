@@ -2,11 +2,15 @@
 export const WATER_TIME_SCALE = .65;
 export const IMAGE_TRANSITION_MS = 900;
 export const PREVIEW_MOVE_MS = 680;
-export const SHEET_ENTRANCE = Object.freeze({
-  delay: 550, opaque: 670, overshoot: 1020, end: 1300,
-  edgeStart: 940, edgeFade: 1220,
-});
 export const LOADING_ENTRANCE = Object.freeze({ reveal: 2800, wipe: 480, failsafe: 4200 });
+/** The motion preview's layered print, stretched to a calmer 1.76-second arrival. */
+export const LOGO_OPENING = Object.freeze({
+  duration: 1760, fieldDelay: 224, fieldDuration: 850,
+  plateDelay: 27, plateStagger: 98, plateDuration: 824,
+  letterDelay: 295, letterStagger: 85, letterDuration: 600,
+  noteDelay: 878, noteDuration: 837, notePlateDelay: 648, notePlateStagger: 115, notePlateDuration: 952,
+  hoverDuration: 1050,
+});
 export const HERO_ENTRANCE = Object.freeze({
   duration: 2400,
   body: 1600,
