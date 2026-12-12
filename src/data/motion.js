@@ -9,7 +9,12 @@ export const LOGO_OPENING = Object.freeze({
   plateDelay: 27, plateStagger: 98, plateDuration: 824,
   letterDelay: 295, letterStagger: 85, letterDuration: 600,
   noteDelay: 878, noteDuration: 837, notePlateDelay: 648, notePlateStagger: 115, notePlateDuration: 952,
-  hoverDuration: 1050,
+});
+/** Local horizontal-band response, independent of the opening clock. */
+export const LOGO_HOVER = Object.freeze({
+  duration: 900, sampleInterval: 85, history: 4,
+  bandHeight: 3.2, minBands: 12, maxBands: 52,
+  hoverStrength: .53, tapStrength: 1,
 });
 export const HERO_ENTRANCE = Object.freeze({
   duration: 2400,

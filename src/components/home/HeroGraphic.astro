@@ -105,14 +105,11 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
   .hero-graphic-responsive .hero-graphic { aspect-ratio:1260/952; }
   .hero-graphic-responsive [data-glyph-position] { transform:translate(var(--glyph-x),var(--glyph-y)) scale(2); }
 }
-.hero-graphic-field :global([data-logo-slices]) { position:absolute; inset:0; visibility:hidden; pointer-events:none; }
-.hero-graphic-field:global([data-logo-sliced]) > .hero-graphic { visibility:hidden; }
-.hero-graphic-field:global([data-logo-sliced]) :global([data-logo-slices]) { visibility:visible; }
-.hero-graphic-field :global([data-logo-slices] > span) { position:absolute; inset:0; }
-.hero-graphic-field :global([data-logo-slices] svg) { display:block; width:100%; height:100%; }
-.hero-graphic-field :global([data-logo-slices] .hero-letter) { animation:none!important; opacity:1; translate:none; clip-path:none; }
+.hero-graphic-field :global([data-logo-hover-canvas]) { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; pointer-events:none; }
+.hero-graphic-field:global([data-logo-hover]) > .hero-graphic { visibility:hidden; }
+.hero-graphic-field:global([data-logo-hover]) :global([data-logo-hover-canvas]) { visibility:visible; }
 @media(prefers-reduced-motion:reduce) {
-  .hero-graphic-field:global([data-logo-sliced]) > .hero-graphic { visibility:visible; }
-  .hero-graphic-field :global([data-logo-slices]) { display:none; }
+  .hero-graphic-field:global([data-logo-hover]) > .hero-graphic { visibility:visible; }
+  .hero-graphic-field :global([data-logo-hover-canvas]) { display:none; }
 }
 </style>
