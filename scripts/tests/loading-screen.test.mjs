@@ -30,17 +30,17 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
   return { screen, button, reduced, window, document, timers, advance, storage };
 }
 
-test('loading screen assembles, reveals for 480ms, and finishes without waiting for resources', () => {
+test('loading screen assembles and holds for 2800ms, then reveals for 480ms without waiting for resources', () => {
   const f = fixture();
   let handoffs = 0;
   f.window.addEventListener('heroentrancestatechange', () => handoffs++);
   assert.equal(f.screen.hidden, false);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'waiting');
-  f.advance(1019); assert.equal(f.screen.dataset.loadingState, 'assembling');
-  f.advance(1020); assert.equal(f.screen.dataset.loadingState, 'revealing');
-  f.advance(1499); assert.equal(f.screen.hidden, false);
+  f.advance(2799); assert.equal(f.screen.dataset.loadingState, 'assembling');
+  f.advance(2800); assert.equal(f.screen.dataset.loadingState, 'revealing');
+  f.advance(3279); assert.equal(f.screen.hidden, false);
   assert.equal(handoffs, 0, 'Hero does not animate behind the wipe');
-  f.advance(1500); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+  f.advance(3280); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'ready');
   assert.equal(handoffs, 1);
   f.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted:true}));
@@ -71,7 +71,7 @@ test('reduced motion, hidden tabs, deep links and restored history bypass the lo
 
 test('visibility, motion and native page transitions cancel the entrance and release its timers', () => {
   for (const action of ['hidden', 'reduce', 'transition', 'pagehide']) {
-    const f = fixture(); f.advance(1200);
+    const f = fixture(); f.advance(3000);
     if (action === 'hidden') { f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange')); }
     if (action === 'reduce') { f.reduced.matches = true; f.reduced.dispatchEvent(new Event('change')); }
     if (action === 'transition') { f.document.documentElement.dataset.vtState = 'active'; f.window.dispatchEvent(new Event('siteviewtransitionstatechange')); }
@@ -87,7 +87,7 @@ test('the first entrance is remembered across reloads and visits, even when inte
     const first = fixture({storage});
     assert.equal(first.screen.hidden, false);
     if (interrupted) first.window.dispatchEvent(new Event('wheel'));
-    else first.advance(1500);
+    else first.advance(3280);
     const reload = fixture({storage, type:'reload'});
     const revisit = fixture({storage});
     for (const f of [reload, revisit]) {
@@ -120,8 +120,8 @@ test('the footer replays repeatedly without changing storage, scrolling, or rest
     assert.equal(f.screen.hidden, false); assert.equal(f.screen.dataset.loadingState, 'assembling');
     f.window.dispatchEvent(new Event('scroll'));
     assert.equal(f.screen.hidden, false, 'A scroll event at the starting position does not cancel replay');
-    f.advance(i * 1500 + 1020); assert.equal(f.screen.dataset.loadingState, 'revealing');
-    f.advance((i + 1) * 1500); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+    f.advance(i * 3280 + 2800); assert.equal(f.screen.dataset.loadingState, 'revealing');
+    f.advance((i + 1) * 3280); assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
   }
   assert.equal(f.window.scrollY, 5000); assert.equal(handoffs, 0);
   assert.equal(f.document.documentElement.dataset.heroEntrance, 'skipped');
@@ -132,7 +132,7 @@ test('reading pages and blocked storage support manual playback without automati
   for (const options of [{automatic:false}, {storageError:'read'}, {storageError:'write'}]) {
     const f = fixture(options); assert.equal(f.screen.hidden, true);
     f.button.dispatchEvent(new Event('click')); assert.equal(f.screen.hidden, false);
-    f.advance(1500); assert.equal(f.screen.hidden, true);
+    f.advance(3280); assert.equal(f.screen.hidden, true);
     assert.equal(f.document.documentElement.dataset.heroEntrance, undefined);
     assert.equal(f.storage.size, 0);
   }

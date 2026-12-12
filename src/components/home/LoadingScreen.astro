@@ -16,15 +16,15 @@ const { automatic = false } = Astro.props;
 .loading-screen {
   position:fixed; inset:0; z-index:90;
   color:var(--paper); pointer-events:none; contain:paint;
-  /* The SVG entrance is the same six pieces as the live Hero, at a shorter tempo. */
-  --letter-duration:660ms; --letter-delay:72ms; --letter-stagger:57ms;
-  --pigment-duration:614ms; --pigment-delay:118ms;
+  /* Assemble over 2.17s, then hold the complete wordmark before the reveal. */
+  --letter-duration:1400ms; --letter-delay:120ms; --letter-stagger:130ms;
+  --pigment-duration:1320ms; --pigment-delay:200ms;
 }
 .loading-screen[hidden] { display:none; }
 .loading-paper {
   position:absolute; inset:0; display:grid; place-items:center;
   padding:clamp(24px,3.2vw,56px); background:var(--blue);
-  animation:loading-failsafe 1ms 2200ms forwards;
+  animation:loading-failsafe 1ms 4200ms forwards;
 }
 .loading-paper::after {
   content:''; position:absolute; inset:0; pointer-events:none; opacity:.15;

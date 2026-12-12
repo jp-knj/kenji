@@ -35,7 +35,7 @@
     timers.push(setTimeout(() => {
       screen.dataset.loadingState = 'revealing';
       timers.push(setTimeout(() => finish(true), 480));
-    }, 1020));
+    }, 2800));
   }
   function syncButtons() { buttons.forEach(button => { button.hidden = reduced.matches || disposed; }); }
   function mountButtons() {
