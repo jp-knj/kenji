@@ -1,18 +1,30 @@
+import { inkSweepGLSL } from './ink-reveal.js';
+import { HERO_ENTRANCE } from '../data/motion.js';
+
 /** Point pigment from the shared-print reference (version 9). */
 export const printVertex = `#version 300 es
 precision highp float;
 precision highp int;
 uniform sampler2D u_source;
+uniform sampler2D u_previous;
+uniform float u_mix;
+uniform float u_swapDirection;
+uniform vec2 u_sweep;
 uniform highp sampler2D u_field;
 uniform vec2 u_size;
 uniform ivec2 u_grid;
 uniform float u_dpr;
 uniform float u_mode;
+uniform float u_intro;
+uniform float u_heroRows;
+uniform vec4 u_artBox;
 uniform vec3 u_ink;
 uniform vec3 u_shadow;
 out vec4 v_color;
 out float v_seed;
 out float v_size;
+
+${inkSweepGLSL}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
@@ -38,11 +50,22 @@ void main() {
   float seed = hash(seedCell);
   vec2 base = (seedCell + .5 + vec2(seed - .5, hash(seedCell + 19.) - .5) * .38) * spacing;
   vec2 uv = clamp(base / u_size, vec2(.001), vec2(.999));
-  vec4 source = texture(u_source, uv);
+  float sweep = inkSweep(uv, u_sweep);
+  vec2 sampleUV = clamp(uv + vec2(3., -7.) * sweep / u_size, .001, .999);
+  vec4 source = texture(u_source, sampleUV);
+  if (u_mix < 1.) {
+    vec2 revealUV = u_swapDirection == 0. ? uv
+      : vec2(u_swapDirection > 0. ? uv.y : 1. - uv.y, uv.x);
+    float coverage = inkReveal(revealUV, u_mix);
+    source = mix(texture(u_previous, sampleUV), source, coverage);
+  }
   float luminance = dot(source.rgb, vec3(.2126,.7152,.0722));
   float grain = .85 + hash(seedCell + 37.) * .3;
   float density;
-  if (u_mode > 3.5) {
+  if (u_mode < -.5) {
+    density = .96;
+    v_color = source;
+  } else if (u_mode > 3.5) {
     // Footer paper shares the photographs' grid, grain edges and water displacement.
     // Translucent pigment keeps native text readable above the decorative field.
     density = .18 + hash(seedCell + 81.) * .32;
@@ -66,15 +89,39 @@ void main() {
     v_color = source;
     if (source.a < .05) {
       density = .06 + hash(seedCell + 81.) * .1;
-      v_color = vec4(.965,.953,.918, .15 + seed * .1);
+      v_color = vec4(.965,.953,.918, .05 + seed * .055);
     }
   }
+  // Re-ink the moving band while retaining the complete image underneath.
+  v_color.rgb = mix(v_color.rgb, u_shadow, sweep * .2);
   float diameter = min(spacing.x, spacing.y) * 1.35 * sqrt(density) * grain;
   vec2 displacement = vec2(0.);
   float energy = 0.;
   displacement = retainedOffset(uv);
   energy = min(length(displacement) / 65., 1.);
   vec2 point = base + displacement;
+  if (u_mode >= 0. && u_mode < .5 && u_intro < 1. && source.a > .05) {
+    // Follow the native SVG's six columns or three columns and two rows.
+    float columns = 6. / u_heroRows;
+    float row = clamp(floor((base.y - u_artBox.y) / max(u_artBox.w, 1.) * u_heroRows), 0., u_heroRows - 1.);
+    float column = clamp(floor((base.x - u_artBox.x) / max(u_artBox.z, 1.) * columns), 0., columns - 1.);
+    float letter = row * columns + column;
+    // Colored pieces arrive just after their cream body, like successive ink passes.
+    float accent = 1. - step(.8, min(source.r, min(source.g, source.b)));
+    float delay = ${HERO_ENTRANCE.delay.toFixed(1)} + letter * ${HERO_ENTRANCE.stagger.toFixed(1)} + accent * ${HERO_ENTRANCE.accentDelay.toFixed(1)};
+    float duration = mix(${HERO_ENTRANCE.body.toFixed(1)}, ${HERO_ENTRANCE.pigment.toFixed(1)}, accent);
+    float progress = clamp((u_intro * ${HERO_ENTRANCE.duration.toFixed(1)} - delay) / duration, 0., 1.);
+    float remaining = pow(1. - progress, 2.4);
+    float baseline = u_artBox.y + (row + 1.) * u_artBox.w / u_heroRows;
+    float center = u_artBox.x + (column + .5) * u_artBox.z / columns;
+    vec2 local = point - vec2(center, baseline);
+    float angle = -.035 * remaining;
+    local = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * local;
+    local.y *= 1. - .06 * remaining;
+    point = local + vec2(center, baseline + 24. * remaining);
+    point += vec2(seed - .5, hash(seedCell + 71.) - .5) * 8. * remaining;
+    v_color.a *= smoothstep(0., .24, progress);
+  }
   // Grains loosen under the finger without fading the whole photograph away.
   diameter *= 1. - min(energy, 1.) * .16;
   v_size = max(1., diameter * u_dpr);

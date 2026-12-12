@@ -5,7 +5,7 @@ const { triggers } = Astro.props;
 <div class="print-texture ink-paper" data-shared-print="paper" data-print-spacing="1.8" data-print-triggers={triggers} aria-hidden="true"></div>
 
 <style>
-.print-texture { position:absolute; inset:0; z-index:0; pointer-events:none; color:var(--paper); }
+.print-texture { position:absolute; inset:0; z-index:0; pointer-events:none; color:var(--paper); opacity:.32; }
 .print-texture::before {
   content:''; position:absolute; inset:0; opacity:.12;
   background:radial-gradient(circle at .9px .9px,currentColor .45px,transparent .7px) 0 0 / 1.8px 1.8px;

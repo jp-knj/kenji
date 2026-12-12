@@ -3,6 +3,11 @@ import { createEventScope } from './event-scope.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
 import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
+import { mountEditorialMotion } from './editorial-motion.js';
+import { mountPaperGrain } from './paper-grain.js';
+
+mountEditorialMotion(document);
+mountPaperGrain(document);
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const events = createEventScope();

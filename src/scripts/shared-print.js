@@ -3,6 +3,9 @@ import { createProgram, createLinearTexture } from './webgl-resources.js';
 import { createFluidTextTexture } from './fluid-text-texture.js';
 import { createPrintField } from './print-field.js';
 import { printVertex, printFragment } from './shared-print-shaders.js';
+import { embeddedFont } from './svg-font.js';
+import { createInkEntrance } from './ink-reveal.js';
+import { WATER_TIME_SCALE, IMAGE_TRANSITION_MS, HERO_ENTRANCE } from '../data/motion.js';
 
 const colors = { blue: ['#2f57d8', '#091d70'], ochre: ['#b58b4b', '#49372b'], red: ['#f0522b', '#6c2927'], paper: ['#f6f3ea', '#f6f3ea'] };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -17,14 +20,24 @@ async function loadArtwork(source) {
   [source, ...source.querySelectorAll('*')].forEach((node, index) => {
     const copy = [clone, ...clone.querySelectorAll('*')][index],
       style = getComputedStyle(node);
-    for (const name of ['fill', 'stroke', 'stroke-width', 'fill-rule'])
+    for (const name of ['fill', 'stroke', 'stroke-width', 'fill-rule', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'dominant-baseline'])
       copy.setAttribute(name, style.getPropertyValue(name));
+    // Bake responsive glyph placement, without capturing the entrance animation.
+    if (node.hasAttribute('data-glyph-position')) copy.setAttribute('transform', style.transform);
     copy.removeAttribute('class');
     copy.removeAttribute('style');
   });
-  const box = source.viewBox.baseVal;
+  const box = source.hasAttribute('data-print-responsive') ? source.getBoundingClientRect() : source.viewBox.baseVal;
   clone.setAttribute('width', String(box.width));
   clone.setAttribute('height', String(box.height));
+  if (source.querySelector('text')) {
+    const font = await embeddedFont();
+    if (font) {
+      const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+      style.textContent = `@font-face{font-family:Syne;src:url("${font}") format("woff2");font-weight:400 800}`;
+      clone.prepend(style);
+    }
+  }
   const url = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }),
   );
@@ -59,7 +72,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   const events = createEventScope();
   const uniforms = Object.fromEntries(
-    ['source', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow'].map((n) => [
+    ['source', 'previous', 'mix', 'swapDirection', 'sweep', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow', 'intro', 'heroRows', 'artBox'].map((n) => [
       n,
       gl.getUniformLocation(program, `u_${n}`),
     ]),
@@ -68,6 +81,8 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     element,
     source: element.querySelector('[data-print-source]') || element,
     mode: element.dataset.sharedPrint,
+    entrance: createInkEntrance(motion && ['art', 'photo'].includes(element.dataset.sharedPrint) && !!element.closest('[data-ink-roll]') && element.closest('[data-ink-roll]').dataset.inkRoll !== 'none'),
+    sweeping: false,
     field: createPrintField(),
     visible: false,
     texture: null,
@@ -86,6 +101,14 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     dpr: 0,
     version: 0,
     lastPointer: -Infinity,
+    introStart: null,
+    introDone: !motion,
+    artBox: [0, 0, 1, 1],
+    previousTexture: null,
+    swapStart: null,
+    swapDirection: 0,
+    pendingSwap: false,
+    sourceURL: '',
   }));
   let destroyed = false,
     frame = 0,
@@ -95,10 +118,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     clock = 0,
     lastTime = null;
   const running = () => enabled && !paused && active && !document.hidden;
+  const coarse = window.matchMedia?.('(pointer: coarse)');
   const stop = () => {
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = null;
+    items.forEach(item => item.entrance.settle());
   };
   function request() {
     if (!destroyed && active && !document.hidden && !frame) frame = requestAnimationFrame(paint);
@@ -107,8 +132,9 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     item.version++;
     item.loading = false;
     if (item.texture) gl.deleteTexture(item.texture);
+    if (item.previousTexture) gl.deleteTexture(item.previousTexture);
     if (item.fieldTexture) gl.deleteTexture(item.fieldTexture);
-    item.texture = item.fieldTexture = null;
+    item.texture = item.fieldTexture = item.previousTexture = null;
     item.surface?.remove();
     item.surface = item.presentation = null;
     delete item.element.dataset.printReady;
@@ -116,6 +142,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   function invalidate(item) {
     item.dirty = true;
     item.layout = null;
+    // Crossing the mobile breakpoint changes the SVG's two-row glyph placement.
+    if (item.mode === 'hero') {
+      item.version++;
+      item.loading = false;
+      item.artwork = null;
+    }
   }
   function measure(item) {
     if (!item.layout) {
@@ -132,12 +164,14 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     if (item.loading || item.failed || destroyed) return;
     item.loading = true;
     const version = ++item.version;
+    const swapDirection = Math.sign(Number(item.source.dataset.printRevealDirection) || 0);
     try {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
       else if (item.mode !== 'paper' && !item.artwork) {
         const artwork = await loadArtwork(item.source);
         if (destroyed || version !== item.version) return;
         item.artwork = artwork;
+        item.sourceURL = item.source.currentSrc || item.source.src || '';
       }
       if (destroyed || version !== item.version) return;
       if (!item.visible) return;
@@ -162,7 +196,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         if (!ctx) throw new Error('Print source raster unavailable');
         ctx.scale(scale, scale);
         const image = item.artwork;
-        if (item.mode === 'photo') {
+        if (item.mode === 'photo' || item.mode === 'art') {
           const factor = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
           const w = image.naturalWidth * factor,
             h = image.naturalHeight * factor;
@@ -175,9 +209,18 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
           );
         } else {
           const box = item.source.getBoundingClientRect();
+          item.artBox = [box.left - rect.left, box.top - rect.top, box.width, box.height];
           ctx.drawImage(image, box.left - rect.left, box.top - rect.top, box.width, box.height);
         }
       }
+      if (item.pendingSwap && item.texture && running()) {
+        if (item.previousTexture) gl.deleteTexture(item.previousTexture);
+        item.previousTexture = item.texture;
+        item.texture = null;
+        item.swapStart = null;
+        item.swapDirection = swapDirection;
+      }
+      item.pendingSwap = false;
       item.texture ||= createLinearTexture(gl);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, item.texture);
@@ -217,7 +260,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   function paint(now) {
     frame = 0;
     if (destroyed || !active || document.hidden) return;
-    if (running() && lastTime !== null) clock += Math.min(0.05, (now - lastTime) / 1000);
+    if (running() && lastTime !== null) clock += Math.min(0.05, (now - lastTime) / 1000) * WATER_TIME_SCALE;
     lastTime = now;
     let animating = false;
     for (const item of items) {
@@ -230,9 +273,32 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       }
       if (!item.texture || item.failed) continue;
       const dpr = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2200000 / (rect.width * rect.height)));
-      const needsPaint = !item.painted || item.field.active || item.dpr !== dpr;
+      const entranceState = document.documentElement?.dataset?.heroEntrance;
+      if (item.mode === 'hero' && entranceState === 'skipped' && !item.introDone) {
+        item.introDone = true;
+        item.painted = false;
+      }
+      const entranceCovered = item.mode === 'hero' && (entranceState === 'waiting'
+        || ['entering', 'active'].includes(document.documentElement?.dataset?.vtState));
+      if (item.mode === 'hero' && item.introStart === null && !entranceCovered) {
+        const start = Number(document.documentElement?.dataset?.heroEntranceStart);
+        item.introStart = Number.isFinite(start) ? start : now;
+      }
+      const intro = item.mode === 'hero' && !item.introDone && running()
+        ? entranceCovered ? 0 : Math.min(1, (now - item.introStart) / HERO_ENTRANCE.duration) : 1;
+      const introducing = intro < 1;
+      if (item.previousTexture && item.swapStart === null) item.swapStart = now;
+      const mix = item.previousTexture && running() ? Math.min(1, (now - item.swapStart) / IMAGE_TRANSITION_MS) : 1;
+      const blending = mix < 1;
+      if (!running()) item.entrance.finish();
+      const sweep = item.entrance.sweep(now);
+      const sweepStrength = sweep[1] * (coarse?.matches ? .6 : 1);
+      const sweeping = sweepStrength > 0;
+      const needsPaint = !item.painted || item.field.active || item.dpr !== dpr || introducing || !!item.previousTexture || item.sweeping || sweeping || (item.mode === 'hero' && !item.introDone);
+      item.sweeping = sweeping;
+      if (item.mode === 'hero' && !introducing) item.introDone = true;
       if (running()) item.field.advance(clock);
-      animating ||= item.field.active;
+      animating ||= item.field.active || (introducing && !entranceCovered) || blending || sweeping;
       if (!needsPaint) continue;
       const width = Math.max(1, Math.round(rect.width * dpr));
       const height = Math.max(1, Math.round(rect.height * dpr));
@@ -248,6 +314,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, item.texture);
       gl.uniform1i(uniforms.source, 0);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, item.previousTexture || item.texture);
+      gl.uniform1i(uniforms.previous, 2);
+      gl.uniform1f(uniforms.mix, mix);
+      gl.uniform1f(uniforms.swapDirection, item.swapDirection);
+      gl.uniform2f(uniforms.sweep, sweep[0], sweepStrength);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, item.fieldTexture);
       gl.texSubImage2D(
@@ -273,7 +345,10 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       gl.uniform2f(uniforms.size, rect.width, rect.height);
       gl.uniform2i(uniforms.grid, columns, rows);
       gl.uniform1f(uniforms.dpr, dpr);
-      gl.uniform1f(uniforms.mode, { hero: 0, photo: 1, text: 2, halo: 3, paper: 4 }[item.mode]);
+      gl.uniform1f(uniforms.mode, { art: -1, hero: 0, photo: 1, text: 2, halo: 3, paper: 4 }[item.mode]);
+      gl.uniform1f(uniforms.intro, intro);
+      gl.uniform1f(uniforms.heroRows, item.mode === 'hero' && item.artBox[3] / item.artBox[2] > .5 ? 2 : 1);
+      gl.uniform4fv(uniforms.artBox, item.artBox);
       gl.uniform3fv(uniforms.ink, rgb(palette[0]));
       gl.uniform3fv(uniforms.shadow, rgb(palette[1]));
       gl.drawArrays(gl.POINTS, 0, columns * rows);
@@ -306,6 +381,9 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       item.dpr = dpr;
       item.painted = true;
       item.element.dataset.printReady = 'true';
+      if (!blending && item.previousTexture) {
+        gl.deleteTexture(item.previousTexture); item.previousTexture = null;
+      }
       item.element.dispatchEvent(new Event('sharedprintpaint', { bubbles: true }));
     }
     if (animating && running()) request();
@@ -317,10 +395,15 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         const item = items.find((i) => i.element === entry.target);
         if (entry.isIntersecting && !item.visible) item.layout = null;
         item.visible = entry.isIntersecting;
+        item.entrance.observe(item.visible, entry.intersectionRatio ?? 1);
+        if (!item.visible) {
+          if (item.sweeping) item.painted = false;
+          item.sweeping = false;
+        }
       }
       request();
     },
-    { rootMargin: '150px' },
+    { rootMargin: '0px', threshold: [0, .18] },
   );
   const resize = new ResizeObserver((entries) => {
     for (const entry of entries) {
@@ -339,6 +422,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         invalidate(item);
         item.failed = false;
         item.artwork = null;
+        item.pendingSwap = item.sourceURL !== (item.source.currentSrc || item.source.src || '');
         request();
       });
     }
@@ -381,6 +465,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   events.on(window, 'resize', () => {
     // ResizeObserver invalidates changed content. A viewport/DPR change alone
     // must not restart an unrelated image decode that is still in flight.
+    items.forEach(item => item.entrance.settle());
     items.forEach(item => { item.layout = null; });
     request();
   }, { passive: true });
@@ -388,6 +473,13 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     stop();
     if (!document.hidden) request();
   });
+  events.on(window, 'siteviewtransitionstatechange', () => {
+    // A page transition can cover the Hero. Start its clock only when it is revealed.
+    if (['entering', 'active'].includes(document.documentElement?.dataset?.vtState))
+      items.forEach(item => { if (item.mode === 'hero' && !item.introDone) item.introStart = null; });
+    request();
+  });
+  events.on(window, 'heroentrancestatechange', request);
   if (document.fonts?.addEventListener)
     events.on(document.fonts, 'loadingdone', () => {
       for (const item of items) if (['text', 'halo'].includes(item.mode)) invalidate(item);
@@ -420,7 +512,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   return {
     setMotion(value) {
       enabled = Boolean(value);
-      if (!enabled) items.forEach((i) => { i.field.clear(); i.painted = false; });
+      if (!enabled) items.forEach((i) => { i.field.clear(); i.painted = false; i.introDone = true; i.entrance.finish(); });
       stop();
       request();
     },

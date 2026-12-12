@@ -5,8 +5,9 @@ import conference from '../assets/profile/jsnation-audience.webp';
 import road from '../assets/profile/hangzhou-pinghai-road.webp';
 import koi from '../assets/profile/hangzhou-west-lake-koi.webp';
 import lake from '../assets/profile/hangzhou-west-lake.webp';
+import fosdem from '../assets/profile/fosdem.webp';
 
-interface AboutPhoto {
+export interface AboutPhoto {
   id: string;
   image: ImageMetadata;
   caption: string;
@@ -16,18 +17,17 @@ interface AboutPhoto {
   ratio: string;
   y: number;
   ink?: 'blue' | 'ochre' | 'red';
-  splitPortrait?: boolean;
 }
 
 export const aboutPhotos: readonly AboutPhoto[] = [
-  { id: 'mural', image: mural, ratio: '4/3', y: 0, ink: 'ochre',
-    caption: '上海 安福路', note: '映画書店で見つけた、猫と本の壁画。',
-    href: 'https://www.google.com/maps/search/?api=1&query=Anfu+Road+Shanghai+China',
-    alt: '上海の安福路にある映画書店の、猫と本の壁画。縦長の部分と右上の部分をつないだ切り抜き。' },
+  { id: 'fosdem', image: fosdem, ratio: '16/9', y: .6, ink: 'ochre',
+    caption: 'FOSDEM', note: '会場に集まった参加者たち。',
+    alt: 'カンファレンス会場の客席に集まった参加者たち。' },
   { id: 'portrait', image: mural, ratio: '4/3', y: 1,
     caption: '上海 安福路', note: '本の壁画を背に、街歩きのひと休み。',
+    href: 'https://www.google.com/maps/search/?api=1&query=Anfu+Road+Shanghai+China',
     alt: '上海の安福路で、本の壁画を背景に座るWu Kenji。' },
-  { id: 'station', image: station, ratio: '4/3', y: .5, ink: 'blue', splitPortrait: true,
+  { id: 'station', image: station, ratio: '4/3', y: .5, ink: 'blue',
     caption: 'ベルギー アントワープ中央駅', note: 'カンファレンスやOSSを通じて知り合った方からランチに招かれ、ベルギーに。',
     href: 'https://www.google.com/maps/search/?api=1&query=Antwerpen-Centraal+Belgium',
     alt: 'ベルギーのアントワープ中央駅で、リュックを背負って立つWu Kenji。' },
@@ -46,13 +46,4 @@ export const aboutPhotos: readonly AboutPhoto[] = [
     caption: '浙江省 杭州 西湖', note: '船の向こうに、雷峰塔と山並み。',
     href: 'https://www.google.com/maps/search/?api=1&query=West+Lake+Hangzhou+Zhejiang+China',
     alt: '中国の浙江省杭州市にある西湖。水面の船と、遠くの雷峰塔と山並み。' },
-];
-
-export const aboutGallery = [
-  { id: 'china', photos: aboutPhotos.slice(0, 2) },
-  { id: 'conference', photos: aboutPhotos.slice(3, 4) },
-  { id: 'station', photos: aboutPhotos.slice(2, 3) },
-  { id: 'lake', photos: aboutPhotos.slice(6) },
-  { id: 'street', photos: aboutPhotos.slice(4, 5) },
-  { id: 'koi', photos: aboutPhotos.slice(5, 6) },
 ];

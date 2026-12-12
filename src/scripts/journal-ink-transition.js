@@ -1,3 +1,5 @@
+import { IMAGE_TRANSITION_MS } from '../data/motion.js';
+
 const clamp = value => Math.max(0, Math.min(1, value));
 const smooth = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 const hash = (x, y) => {
@@ -61,7 +63,7 @@ export function createJournalInkTransition(canvas) {
     frame = 0;
     if (destroyed) return;
     if (started === null) started = now;
-    const elapsed = clamp((now - started) / 900);
+    const elapsed = clamp((now - started) / IMAGE_TRANSITION_MS);
     try { paint(1 - (1 - elapsed) ** 1.6); }
     catch { finish(); return; }
     if (elapsed < 1) frame = requestAnimationFrame(tick);

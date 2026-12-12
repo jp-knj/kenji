@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Yohaku</title><rect width="64" height="64" rx="32" fill="#2f57d8"/><path d="m21 19 11 16 11-16M32 35v13" fill="none" stroke="#f6f3ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Yohaku</title>
+  <rect width="256" height="256" rx="40" fill="#f6f3ea"/>
+  <g transform="translate(28 18)" fill="#2f57d8">
+    <path d="M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 136 157V220H64V157C27 143 0 108 0 64Z"/>
+    <path fill="#091d70" d="M130 0H200V64C200 108 173 143 136 157H130Z"/>
+    <path fill="#f0522b" d="M64 154H136V220Z"/>
+  </g>
+</svg>

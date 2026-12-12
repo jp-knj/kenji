@@ -20,6 +20,7 @@ class Page(HTMLParser):
         self.panels = []
         self.buttons = []
         self.headings = []
+        self.heading_surfaces = []
         self.images = []
         self.links = []
         self.anchors = []
@@ -34,6 +35,8 @@ class Page(HTMLParser):
         attrs = dict(pairs)
         if 'data-liquid-theme' in attrs:
             self.liquid_regions.append(attrs)
+        if 'data-fluid-heading' in attrs:
+            self.heading_surfaces.append(attrs)
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
@@ -55,7 +58,7 @@ class Page(HTMLParser):
             self.sections.append(attrs['id'])
         if 'data-profile-panel' in attrs:
             self.panels.append(attrs)
-        if tag == 'button' and 'data-profile-scene' in attrs:
+        if tag == 'button':
             self.buttons.append(attrs)
         if tag in ('h2', 'h3'):
             self.in_heading = True
@@ -127,28 +130,40 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
-assert html.count('data-shared-print="photo"') == 7
-assert html.count('data-print-spacing="1.8"') == 9
-assert html.count('data-shared-print="paper"') == 2
-assert 'data-print-softness' not in html and 'about-station-cover' not in html
-assert html.count('class="about-station-person"') == 1
-assert html.count('class="about-photo-card ') == 7
-assert html.count('data-fluid-strength=".22"') == 8
-assert html.count('data-fluid-crop="element"') == 2
-assert html.count('data-fluid-stipple="0"') == 9
-about_columns = re.findall(r'class="about-photo-column about-column-([a-z]+)"', html)
-assert about_columns == ['china', 'conference', 'station', 'lake', 'street', 'koi']
-assert 'about-gallery-divider' in html and 'about-column-essay' not in html
-assert 'data-print-reset' not in html
-assert 'data-about-pause' not in html
+# About keeps seven distinct photographs with their own captions and native
+# images; monochrome/print windows do not duplicate source images in the DOM.
+about_html = html.split('id="about"', 1)[1].split('</section>', 1)[0]
+assert about_html.count('<figure ') == 7
+assert about_html.count('<img ') == 7
+assert about_html.count('<figcaption') == 7
+about_sources = re.findall(r'<img\b[^>]*src="([^"]+)"', about_html)
+assert len(set(about_sources)) == 7, 'Each About image should show a different photograph'
+assert about_html.count('data-shared-print="photo"') == 6
+assert 'about-station-person' not in about_html
+for caption in ('上海 安福路', 'FOSDEM', 'ベルギー アントワープ中央駅', 'JSNation', '浙江省 杭州 平海路', '浙江省 杭州 西湖'):
+    assert caption in about_html, caption
+assert 'data-print-reset' not in html and 'data-about-pause' not in html
 # Hero and Works use inline artwork; paper backgrounds need no photograph.
 assert 'ink-water-source' not in html
 assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
-assert 'data-ink-image' not in hero_html and '<button' not in hero_html
+assert 'data-ink-image' not in hero_html
+assert '<button' not in hero_html and 'data-print-replay' not in hero_html
+assert '余白に、' in hero_html and '遊び心' in hero_html and 'をもつ。' in hero_html
 assert hero_html.count('class="hero-graphic"') == 1
 assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
+assert {'hero-thought', 'hero-thought-second', 'works-heading', 'about-heading', 'journal-heading', 'closing-heading'} <= {item.get('data-fluid-surface') for item in home.heading_surfaces}
+for page in content_pages.values():
+    assert page.heading_surfaces, 'Page headings use the shared water response'
+    assert all(item.get('data-fluid-strength') == '0.65' and 'data-fluid-text' in item for item in page.heading_surfaces)
+
+work_html = html.split('id="works-section"', 1)[1].split('</section>', 1)[0]
+assert '<button' not in work_html and 'インクを通す' not in work_html
+assert 'data-print-horizontal' not in work_html and 'work-tools' not in work_html
+assert work_html.count('data-shared-print="art"') == 2
+assert work_html.count('data-ink-roll="none"') == 2, 'Works images stay complete on entry'
+assert about_html.count('data-ink-roll="none"') == 7, 'About photos have no automatic ink pass'
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
 assert [anchor['href'] for anchor in journal_links] == [
     'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
@@ -208,7 +223,7 @@ for page in content_pages.values():
         assert ('compact' in page.class_scopes) == (page is not archive)
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
-assert html.count('data-page-liquid') == 1
+assert 'data-page-liquid' not in html
 assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about']
 assert len(home.liquid_regions) == 1
 assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html

@@ -2,7 +2,7 @@
 @view-transition { navigation: none; }
 
 :root {
-  --page-transition-duration: 650ms;
+  --page-transition-duration: 900ms;
   --page-transition-ease: cubic-bezier(.22, .7, .18, 1);
 }
 

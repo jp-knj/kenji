@@ -58,3 +58,18 @@ restores the grayscale photograph.
 
 The reference identifies the two portraits as Kenji and the event as JSNation.
 No additional license is inferred for these reference-supplied photographs.
+
+## About layout revision — 2026-12-11
+
+The Shanghai image now appears once as the main portrait. The repeated mural
+crop is replaced by the existing local `fosdem.webp` photograph (1600 × 1200).
+Its bytes are unchanged; the event label follows the supplied filename. The
+Shanghai location link is retained on the portrait caption.
+
+The layout presents a large portrait, the FOSDEM detail, a conference/station
+pair, and three equal landscape frames. Thin rules divide the conference image.
+FOSDEM and the station combine colored pigment with aligned grayscale windows,
+using one native image per photograph, without repeating any part of the scene.
+The portrait's artificial blur is removed. Existing photograph files remain
+unchanged; the original captions and destinations remain with their retained
+photographs.

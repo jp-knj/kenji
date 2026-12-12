@@ -1,20 +1,24 @@
 ---
 import { siteIdentity } from '../../data/site';
 import FluidSurface from '../FluidSurface.astro';
+import HeadingSurface from '../HeadingSurface.astro';
 import HeroGraphic from './HeroGraphic.astro';
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
-  <div class="ink-hero-field" data-shared-print="hero">
-    <HeroGraphic />
-    <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
+  <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
+  <div class="ink-hero-field" data-shared-print="hero" data-print-spacing="1.8">
+    <HeroGraphic responsive />
   </div>
   <div class="ink-hero-note">
-    <FluidSurface id="hero-thought" text as="div" strength={.65}>
-      <p class="hero-thought">日々の余白で、<br />つくることを楽しむ。</p>
-    </FluidSurface>
-    <FluidSurface id="hero-description" text as="div" strength={.65}>
-      <p class="hero-description">気になったことを試したり、<br />つくったものを少しずつ直したり。<br />その途中で考えたことも、ここに残しています。</p>
-    </FluidSurface>
+    <p class="hero-thought">
+      <span class="hero-line" style="--reveal-delay:0ms"><HeadingSurface id="hero-thought">余白に、</HeadingSurface></span>
+      <span class="hero-line" style="--reveal-delay:180ms"><HeadingSurface id="hero-thought-second"><em>遊び心</em>をもつ。</HeadingSurface></span>
+    </p>
+    <div class="hero-support" style="--reveal-delay:360ms">
+      <FluidSurface id="hero-description" text as="div" strength={.65}>
+        <p class="hero-description">気になったことを試したり、<br /><span>つくったものを</span><wbr /><span>少しずつ直したり。</span><br />その途中で考えたことも、<br />ここに残しています。</p>
+      </FluidSurface>
+    </div>
     <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span aria-hidden="true">↓</span></a></div>
   </div>
 </section>
@@ -22,31 +26,22 @@ import HeroGraphic from './HeroGraphic.astro';
 <style>
 .ink-hero {
   --hero-water-base:var(--blue);
-  display:grid;
-  grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);
-  gap:0;
-  min-height:var(--home-hero-height);
-  height:auto;
-  background:var(--hero-water-base);
-  box-shadow:0 0 0 100vmax var(--hero-water-base);
-  clip-path:inset(0 -100vmax);
+  position:relative; display:grid; isolation:isolate;
+  min-height:max(880px,var(--home-hero-height));
+  background:var(--paper);
 }
 .ink-hero-field {
-  position:relative; isolation:isolate; container-type:inline-size; min-width:0;
-  overflow:hidden; background:var(--hero-water-base); color:var(--paper);
+  grid-area:1/1; margin-left:13%; position:relative; isolation:isolate;
+  container-type:inline-size; min-width:0; overflow:hidden;
+  background:var(--hero-water-base); color:var(--paper); touch-action:pan-y;
 }
-
 .ink-hero-note {
-  position:relative; isolation:isolate; flex-direction:column; align-items:flex-start;
-  padding-inline:clamp(24px,3vw,52px);
-  display:flex;
-  min-height:0;
-  background:var(--footer-paper);
-  color:#fff;
-  padding-top:calc(var(--header-height) + 24px);
-  padding-bottom:88px;
-  justify-content:center;
-  gap:18px;
+  grid-area:1/1; align-self:start; z-index:3; position:relative; isolation:isolate;
+  container-type:inline-size; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-items:end; gap:32px; width:82%; margin:calc(var(--header-height) + 112px) 0 0 min(5.2vw,72px);
+  margin-bottom:calc(14vw + 144px);
+  padding:clamp(48px,4.5vw,72px) clamp(28px,3.4vw,56px) 96px;
+  background:var(--footer-paper); color:var(--footer-ink);
 }
 .ink-hero-note::before {
   content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
@@ -54,16 +49,32 @@ import HeroGraphic from './HeroGraphic.astro';
   background-size:523px 384px; mix-blend-mode:multiply; opacity:.12;
 }
 .ink-hero-note .hero-thought {
-  font-family:var(--sans); font-weight:550; letter-spacing:-.045em;
-  margin:0;
-  font-size:clamp(24px,3.8vh,40px);
-  line-height:1.5;
+  font-family:var(--sans); font-weight:550; letter-spacing:-.055em;
+  margin:0; font-size:clamp(40px,6vw,88px); white-space:nowrap; line-height:1.4;
 }
+.hero-thought em { color:#fff1cf; }
 .ink-hero-note .hero-description {
   font-family:var(--sans); font-weight:400; letter-spacing:.035em;
-  margin:0;
-  font-size:1rem;
-  line-height:1.65;
+  margin:0; font-size:clamp(14px,1.12vw,16px); line-height:1.95;
+}
+.hero-description span { white-space:nowrap; }
+.hero-line { display:block; }
+@media(prefers-reduced-motion:no-preference) {
+  /* The loading controller hands off only after its left-to-right wipe finishes. */
+  :global(html[data-hero-entrance='waiting']) :is(.hero-line,.hero-support) { opacity:0; }
+  :global(html[data-hero-entrance='ready']) .hero-line {
+    animation:hero-line-arrive 1600ms cubic-bezier(.22,.61,.36,1) backwards;
+    animation-delay:var(--reveal-delay);
+  }
+  :global(html[data-hero-entrance='ready']) .hero-support {
+    animation:hero-copy-arrive 1400ms cubic-bezier(.22,.61,.36,1) backwards;
+    animation-delay:var(--reveal-delay);
+  }
+  @keyframes hero-line-arrive {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  @keyframes hero-copy-arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 }
 .ink-note-signoff {
   position:absolute; right:24px; bottom:24px;
@@ -75,31 +86,25 @@ import HeroGraphic from './HeroGraphic.astro';
 }
 .ink-note-signoff a {
   font:400 44px/1 var(--display); display:grid; place-items:center;
-  min-width:44px; min-height:44px; color:var(--footer-ink); transition:transform .2s;
+  min-width:44px; min-height:44px; color:var(--footer-ink); transition:transform var(--motion-hover) var(--motion-ease);
 }
 .ink-note-signoff a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
 .ink-note-signoff a:hover { transform:translateY(5px); }
 @media(prefers-reduced-motion:reduce) { .ink-note-signoff a { transition:none; transform:none; } }
-@media(min-width:741px) and (max-height:600px) {
-  .ink-hero-note { padding-top:calc(var(--header-height) + 16px); gap:10px; }
-  .ink-hero-note .hero-thought { font-size:20px; line-height:1.4; }
-  .ink-hero-note .hero-description { font-size:.875rem; line-height:1.4; }
+@media(min-width:741px) and (max-width:1100px) {
+  .ink-hero-note { gap:20px; padding-inline:28px; }
+  .ink-hero-note .hero-thought { font-size:4.9vw; }
+  .ink-hero-note .hero-description { font-size:13px; }
 }
 @media(max-width:740px) {
-  .ink-hero {
-    grid-template-columns:1fr;
-    grid-template-rows:minmax(320px,52svh) auto; min-height:0;
-  }
-  .ink-hero-field { min-height:0; }
+  .ink-hero { display:block; min-height:0; padding-bottom:72px; }
+  .ink-hero-field { height:clamp(520px,88vw,720px); }
   .ink-hero-note {
-    display:grid;
-    grid-template-columns:1fr;
-    align-items:center;
-    gap:22px;
-    padding:28px 24px 88px;
+    grid-template-columns:minmax(0,1fr); align-items:start; gap:36px;
+    width:calc(100% - 32px); margin:-48px 0 0 16px; padding:40px 24px 100px;
   }
-  .ink-hero-note .hero-thought { font-size:clamp(24px,6.3vw,34px); line-height:1.4; }
-  .ink-hero-note .hero-description { padding:0; font-size:1rem; line-height:1.85; }
+  .ink-hero-note .hero-thought { font-size:clamp(34px,12cqw,62px); line-height:1.4; }
+  .ink-hero-note .hero-description { font-size:1rem; line-height:1.85; }
 }
 [data-shared-print] { position:relative; }
 [data-shared-print='hero'][data-print-ready='true'] :global([data-print-source]) { opacity:0; }
