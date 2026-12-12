@@ -82,6 +82,7 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
     fill:var(--paper);
   }
   .hero-graphic-responsive .hero-graphic { aspect-ratio:1260/220; }
+  .hero-graphic-responsive { bottom:calc(var(--hero-note-overlap) + 68px); }
   .navy { fill:#091d70; }
   .orange { fill:#f0522b; }
   .ochre { fill:#b58b4b; }
@@ -110,7 +111,7 @@ const glyphs: { name: string; shapes: Shape[] }[] = [
     }
   }
 @media(max-width:740px) {
-  .hero-graphic-responsive { inset:calc(var(--header-height) + 104px) 8% auto; }
+  .hero-graphic-responsive { inset:auto 6% calc(var(--hero-note-overlap) + 48px); }
   .hero-graphic-responsive .hero-graphic { aspect-ratio:1260/952; }
   .hero-graphic-responsive [data-glyph-position] { transform:translate(var(--glyph-x),var(--glyph-y)) scale(2); }
 }
