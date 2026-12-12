@@ -4,7 +4,7 @@ import HeroGraphic from './HeroGraphic.astro';
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
   <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
-  <div class="ink-hero-field" data-opening-field>
+  <div class="ink-hero-field" data-logo-field data-opening-field>
     <span data-field-material aria-hidden="true"></span>
     <HeroGraphic responsive />
   </div>
@@ -70,7 +70,7 @@ import HeroGraphic from './HeroGraphic.astro';
 }
 .ink-note-arrow { font:400 52px/1 var(--display); transition:transform var(--motion-hover) var(--motion-ease); }
 .ink-note-signoff a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
-.ink-note-signoff a:hover .ink-note-arrow { transform:translateY(4px); }
+.ink-note-signoff a:is(:hover,:focus-visible) .ink-note-arrow { transform:translateX(4px); }
 @media(prefers-reduced-motion:no-preference) {
   :global(html[data-hero-entrance='ready']) .ink-hero-note:not([data-sheet-settled]) .hero-line,
   :global(html[data-hero-entrance='ready']) .ink-hero-note:not([data-sheet-settled]) .hero-support,
@@ -88,7 +88,7 @@ import HeroGraphic from './HeroGraphic.astro';
 }
 @media(prefers-reduced-motion:reduce) {
   .ink-note-arrow { transition:none; }
-  .ink-note-signoff a:hover .ink-note-arrow { transform:none; }
+  .ink-note-signoff a:is(:hover,:focus-visible) .ink-note-arrow { transform:none; }
 }
 @media(max-width:1000px) {
   .hero-note-content { grid-template-columns:minmax(0,1fr) 80px; gap:28px 32px; }

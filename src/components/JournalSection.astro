@@ -14,17 +14,17 @@ interface Props {
 const { cards, heading, headingTag = 'h2', page = false, linkHref, linkLabel } = Astro.props;
 const Heading = headingTag;
 ---
-<section class:list={['journal-section', { 'journal-page-section': page }]} id="journal" aria-labelledby="journal-heading" data-journal-section data-journal-tilt={!page || undefined} data-paper-surface>
+<section class:list={['journal-section', { 'journal-page-section': page }]} id="journal" aria-labelledby="journal-heading" data-journal-section data-paper-surface>
   <PaperGrain />
   <div class="journal-layout">
     <div class="journal-intro" data-journal-sticky-heading>
-      <Heading class="journal-heading" id="journal-heading"><HeadingSurface id="journal-heading">{heading}<span class="journal-title-period">.</span></HeadingSurface></Heading>
+      <Heading class="journal-heading" id="journal-heading"><HeadingSurface id="journal-heading" enabled={page}>{heading}<span class="journal-title-period">.</span></HeadingSurface></Heading>
       {linkHref && linkLabel && <a href={linkHref} class="inline-link">
         <span class="journal-link-label">{linkLabel}</span>
       </a>}
       {Astro.slots.has('intro') && <div class="journal-summary"><slot name="intro" /></div>}
     </div>
-    <JournalList cards={cards} headingTag={headingTag === 'h1' ? 'h2' : 'h3'} labelledBy="journal-heading" variant="showcase" />
+    <JournalList cards={cards} headingTag={headingTag === 'h1' ? 'h2' : 'h3'} labelledBy="journal-heading" variant="showcase" localHover={!page} />
   </div>
 </section>
 

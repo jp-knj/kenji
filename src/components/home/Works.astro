@@ -1,7 +1,5 @@
 ---
 import WorkArtwork from './WorkArtwork.astro';
-import FluidSurface from '../FluidSurface.astro';
-import HeadingSurface from '../HeadingSurface.astro';
 import PaperGrain from '../PaperGrain.astro';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 import { thingsMade } from '../../data/home';
@@ -12,7 +10,7 @@ const cards = await resolveHomeItems(thingsMade);
 <section class="works-gallery page-width" id="works-section" aria-labelledby="works" data-paper-surface>
   <PaperGrain />
   <header class="works-heading">
-    <h2 id="works"><HeadingSurface id="works-heading">Things made<span class="works-title-period">.</span></HeadingSurface></h2>
+    <h2 id="works">Things made<span class="works-title-period">.</span></h2>
   </header>
   <div class="works-composition">
     <ul class="works-grid" aria-labelledby="works">
@@ -21,21 +19,19 @@ const cards = await resolveHomeItems(thingsMade);
         return (
           <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
             <a class="work-link" href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
-              <FluidSurface id={`work-meta-${card.id}`} text strength={.65}><span class="work-meta">
+              <span class="work-meta">
                 <span>{card.source}{card.external && <ExternalLinkIcon />}</span>
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
-              </span></FluidSurface>
+              </span>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
-                <HeadingSurface id={`work-title-${card.id}`}>
-                  {card.id === 'journal-water-field' ? <>Water <br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
-                    : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
-                </HeadingSurface>
+                {card.id === 'journal-water-field' ? <>Water <br />Field<span class="work-title-dot" aria-hidden="true">.</span></>
+                  : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
               </h3>
               <div class="work-visual" aria-hidden="true">
                 <WorkArtwork variant={variant} />
               </div>
               {card.description && <div class="work-caption">
-                <p><FluidSurface id={`work-caption-${card.id}`} text strength={.65}>{card.description}</FluidSurface></p>
+                <p>{card.description}</p>
               </div>}
               {card.external && <span class="work-sr-only">（新しいタブで開く）</span>}
             </a>
@@ -103,14 +99,14 @@ const cards = await resolveHomeItems(thingsMade);
   margin-left:calc((100% + var(--works-column-gap)) / 14);
   margin-top:clamp(160px,19vw,310px);
 }
-.work-link { display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
+.work-link { position:relative; display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
 .work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-bottom:24px; font:450 var(--text-small)/1.7 var(--sans); }
 .work-title {
   position:relative;
   z-index:2;
   width:max-content;
   max-width:100%;
-  margin:0 0 -.12em -.045em;
+  margin:0 0 .12em -.045em;
   font:550 calc(var(--works-heading-size) * .85)/1.12 var(--display);
   letter-spacing:-.065em;
   transition:color var(--motion-hover);
@@ -121,11 +117,18 @@ const cards = await resolveHomeItems(thingsMade);
 .work-item--diagnostics .work-visual { aspect-ratio:1.48; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
+.work-link::after {
+  content:''; position:absolute; left:0; top:calc(100% + 8px); width:40px; height:2px;
+  background:var(--work-orange); transform:scaleX(0); transform-origin:left; pointer-events:none;
+  transition:transform var(--motion-hover) var(--motion-ease);
+}
+.work-link:focus-visible::after { transform:scaleX(1); }
 .work-link:focus-visible .work-title { color:var(--blue); }
 @media (hover:hover) and (pointer:fine) {
+  .work-link:hover::after { transform:scaleX(1); }
   .work-link:hover .work-title { color:var(--blue); }
 }
-.work-link:focus-visible { outline:3px solid var(--blue); outline-offset:12px; }
+.work-link:focus-visible { outline:3px solid var(--blue); outline-offset:14px; }
 .work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 @media(max-width:1100px) {
   .work-item--water { grid-column:1 / span 5; }
@@ -149,7 +152,7 @@ const cards = await resolveHomeItems(thingsMade);
   .work-caption { padding-top:16px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .work-title { transition:none; }
+  .work-title,.work-link::after { transition:none; }
   .work-item { transform:none!important; }
 }
 

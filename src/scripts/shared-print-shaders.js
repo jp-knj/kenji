@@ -1,3 +1,4 @@
+import { bandGLSL } from './logo-hover-shaders.js';
 import { inkSweepGLSL } from './ink-reveal.js';
 import { HERO_ENTRANCE } from '../data/motion.js';
 
@@ -15,6 +16,7 @@ uniform vec2 u_size;
 uniform ivec2 u_grid;
 uniform float u_dpr;
 uniform float u_mode;
+uniform bool u_screen;
 uniform float u_intro;
 uniform float u_heroRows;
 uniform vec4 u_artBox;
@@ -25,6 +27,7 @@ out float v_seed;
 out float v_size;
 
 ${inkSweepGLSL}
+${bandGLSL}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
@@ -48,10 +51,12 @@ void main() {
   vec2 spacing = u_size / vec2(u_grid);
   vec2 seedCell = vec2(cell);
   float seed = hash(seedCell);
-  vec2 base = (seedCell + .5 + vec2(seed - .5, hash(seedCell + 19.) - .5) * .38) * spacing;
+  vec2 base = (seedCell + .5 + vec2(seed - .5, hash(seedCell + 19.) - .5) * (u_screen ? .27 : .38)) * spacing;
   vec2 uv = clamp(base / u_size, vec2(.001), vec2(.999));
   float sweep = inkSweep(uv, u_sweep);
   vec2 sampleUV = clamp(uv + vec2(3., -7.) * sweep / u_size, .001, .999);
+  float shift = u_time >= 0. ? bandShift(uv, true) * .8 : 0.;
+  sampleUV.x += shift;
   vec4 source = texture(u_source, sampleUV);
   if (u_mix < 1.) {
     vec2 revealUV = u_swapDirection == 0. ? uv
@@ -78,6 +83,15 @@ void main() {
     // transparent, including around counters and between Japanese glyphs.
     density = .92;
     v_color = source;
+  } else if (u_screen) {
+    // A tighter screen holds the dark shapes together. Let the paper show through
+    // the highlights, with just a little more ink in the displaced rows.
+    float tone = smoothstep(.04, .93, luminance);
+    float pressure = smoothstep(0., 12., abs(shift) * u_size.x);
+    grain = mix(1., grain, .48);
+    density = mix(1.6, .12, tone) + .16 * pressure;
+    vec3 pigment = mix(u_ink, u_shadow, 1. - smoothstep(.02, .54, tone));
+    v_color = vec4(pigment, (1. - smoothstep(.52, 1., tone)) * .94);
   } else if (u_mode > .5) {
     // Luminance is expressed through the area of the ink grain, preserving
     // the scene's light even though every mark uses the same blue ink.

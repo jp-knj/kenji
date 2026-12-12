@@ -2,11 +2,10 @@ import { createEventScope } from './event-scope.js';
 import { mountReadingProgress } from './reading-progress.js';
 import { mountEditorialMotion } from './editorial-motion.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
-import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
 import { mountPaperGrain } from './paper-grain.js';
 import { mountAboutSticky } from './about-sticky.js';
-import { mountLogoHover } from './logo-hover.js';
+import { mountLogoHover, mountImageHover } from './logo-hover.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -18,11 +17,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let sharedPrint;
 try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Print unavailable.', error); }
-let fluidSurfaces;
-try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
-catch (error) { console.warn('Images are using their static surfaces.', error); }
+// The home page keeps type stationary. Only the artwork under the pointer moves.
 mountEditorialMotion(document);
 mountLogoHover(document);
+for (const image of document.querySelectorAll('[data-image-hover]')) mountImageHover(image);
 mountPaperGrain(document);
 mountAboutSticky(document);
 let journalPreview;
@@ -32,7 +30,6 @@ catch (error) { console.warn('The Journal is using its static thumbnails.', erro
 function syncMotion() {
   const motion = !reduced.matches;
   sharedPrint?.setMotion(motion);
-  fluidSurfaces?.setMotion(motion);
   journalPreview?.setMotion(motion);
 }
 events.on(reduced, 'change', syncMotion);

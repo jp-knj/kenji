@@ -1,3 +1,4 @@
+import { createBandTrail } from './band-trail.js';
 import { createEventScope } from './event-scope.js';
 import { createProgram, createLinearTexture } from './webgl-resources.js';
 import { createFluidTextTexture } from './fluid-text-texture.js';
@@ -72,15 +73,18 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   const events = createEventScope();
   const uniforms = Object.fromEntries(
-    ['source', 'previous', 'mix', 'swapDirection', 'sweep', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow', 'intro', 'heroRows', 'artBox'].map((n) => [
+    ['source', 'previous', 'mix', 'swapDirection', 'sweep', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow', 'intro', 'heroRows', 'artBox', 'screen', 'time', 'pulses[0]'].map((n) => [
       n,
       gl.getUniformLocation(program, `u_${n}`),
     ]),
   );
+  const home = document.body.classList?.contains('ink-home');
   const items = elements.map((element) => ({
     element,
     source: element.querySelector('[data-print-source]') || element,
     mode: element.dataset.sharedPrint,
+    bands: home && element.dataset.sharedPrint === 'photo' ? createBandTrail() : null,
+    bandActive: false,
     entrance: createInkEntrance(motion && ['art', 'photo'].includes(element.dataset.sharedPrint) && !!element.closest('[data-ink-roll]') && element.closest('[data-ink-roll]').dataset.inkRoll !== 'none'),
     sweeping: false,
     field: createPrintField(),
@@ -119,11 +123,16 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     lastTime = null;
   const running = () => enabled && !paused && active && !document.hidden;
   const coarse = window.matchMedia?.('(pointer: coarse)');
+  function clearBands(item) {
+    item.bands?.clear();
+    if (item.bandActive) item.painted = false;
+    item.bandActive = false;
+  }
   const stop = () => {
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = null;
-    items.forEach(item => item.entrance.settle());
+    items.forEach(item => { item.entrance.settle(); clearBands(item); });
   };
   function request() {
     if (!destroyed && active && !document.hidden && !frame) frame = requestAnimationFrame(paint);
@@ -294,11 +303,14 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       const sweep = item.entrance.sweep(now);
       const sweepStrength = sweep[1] * (coarse?.matches ? .6 : 1);
       const sweeping = sweepStrength > 0;
-      const needsPaint = !item.painted || item.field.active || item.dpr !== dpr || introducing || !!item.previousTexture || item.sweeping || sweeping || (item.mode === 'hero' && !item.introDone);
+      const bands = running() && item.bands?.active(now);
+      // Paint one resting frame after the last band, even when all other effects are idle.
+      const needsPaint = bands || item.bandActive || !item.painted || item.field.active || item.dpr !== dpr || introducing || !!item.previousTexture || item.sweeping || sweeping || (item.mode === 'hero' && !item.introDone);
       item.sweeping = sweeping;
+      item.bandActive = bands;
       if (item.mode === 'hero' && !introducing) item.introDone = true;
       if (running()) item.field.advance(clock);
-      animating ||= item.field.active || (introducing && !entranceCovered) || blending || sweeping;
+      animating ||= bands || item.field.active || (introducing && !entranceCovered) || blending || sweeping;
       if (!needsPaint) continue;
       const width = Math.max(1, Math.round(rect.width * dpr));
       const height = Math.max(1, Math.round(rect.height * dpr));
@@ -314,6 +326,9 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, item.texture);
       gl.uniform1i(uniforms.source, 0);
+      gl.uniform1i(uniforms.screen, item.bands ? 1 : 0);
+      gl.uniform1f(uniforms.time, bands ? now / 1000 : -1);
+      if (bands) gl.uniform4fv(uniforms['pulses[0]'], item.bands.history);
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, item.previousTexture || item.texture);
       gl.uniform1i(uniforms.previous, 2);
@@ -397,6 +412,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         item.visible = entry.isIntersecting;
         item.entrance.observe(item.visible, entry.intersectionRatio ?? 1);
         if (!item.visible) {
+          clearBands(item);
           if (item.sweeping) item.painted = false;
           item.sweeping = false;
         }
@@ -416,6 +432,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     resize.observe(item.element);
     if (item.mode === 'photo') {
       events.on(item.source, 'load', () => {
+        clearBands(item);
         // Keep the previous complete print until the replacement has decoded and painted.
         item.version++;
         item.loading = false;
@@ -427,6 +444,22 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       });
     }
     const owner = item.element.closest('[data-fluid-surface]');
+    // On home, only the photo itself accepts band input. Journal rows still select images.
+    if (item.bands) {
+      const target = owner || item.element;
+      const cancel = () => { clearBands(item); request(); };
+      const point = event => {
+        if (!running() || !item.visible || item.failed) return;
+        if (event.pointerType === 'touch' && event.type !== 'pointerdown') { cancel(); return; }
+        if (item.bands.sample(event, item.element.getBoundingClientRect())) request();
+      };
+      for (const name of ['pointerenter', 'pointermove', 'pointerdown'])
+        events.on(target, name, point, { passive:true });
+      events.on(target, 'pointercancel', cancel);
+      continue;
+    }
+    // Keep the footer paper and the type halo still on the home page.
+    if (home && (item.mode === 'paper' || item.mode === 'halo')) continue;
     const triggerSelector = item.element.dataset.printTriggers || owner?.dataset.fluidTriggers;
     const triggers = triggerSelector
       ? [...root.querySelectorAll(triggerSelector)]
@@ -460,12 +493,24 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       });
     }
   }
+  if (home) {
+    const cancel = () => {
+      let redraw = false;
+      for (const item of items) {
+        if (!item.bands) continue;
+        redraw ||= item.bandActive;
+        clearBands(item);
+      }
+      if (redraw) request();
+    };
+    for (const name of ['scroll', 'blur', 'focusin']) events.on(window, name, cancel, { passive:true });
+  }
   events.add(() => observer.disconnect());
   events.add(() => resize.disconnect());
   events.on(window, 'resize', () => {
     // ResizeObserver invalidates changed content. A viewport/DPR change alone
     // must not restart an unrelated image decode that is still in flight.
-    items.forEach(item => item.entrance.settle());
+    items.forEach(item => { item.entrance.settle(); clearBands(item); });
     items.forEach(item => { item.layout = null; });
     request();
   }, { passive: true });

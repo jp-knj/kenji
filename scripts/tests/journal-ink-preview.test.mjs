@@ -16,7 +16,7 @@ class Element extends EventTarget {
 }
 const event = (name, properties = {}) => Object.assign(new Event(name, { cancelable: true }), properties);
 
-function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false } = {}) {
+function fixture(t, { localHover = false, motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false } = {}) {
   const pending = [], frames = new Map(), draws = [], operations = [], animations = [], timers = new Map();
   let serial = 0, now = 0;
   const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp`, inkTitle: name }), { href: `/journal/${name}/` }));
@@ -75,6 +75,7 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     restore.push(() => descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]);
   }
+  if (localHover) root.dataset.localHover = '';
   const instance = mountJournalPreview(root, { motion });
   t.after(() => { instance.destroy(); restore.forEach(fn => fn()); });
   const hover = index => controls[index].dispatchEvent(event('pointerenter', { pointerType: 'mouse' }));
@@ -83,6 +84,22 @@ function fixture(t, { motion = true, wide = true, brokenImage = false, canvasAva
   const elapse = ms => {now+=ms;for(const [id,timer] of timers) if(timer.at<=now){timers.delete(id);timer.callback();}};
   return { root, image, reveal, controls, desktop, fine, reduced, document, window, instance, pending, frames, canvas, draws, operations, animations, timers, elapse, hover, loaded, advance, stage, heading, section, observers };
 }
+
+test('home keeps the frame still while pointer and keyboard selections change the print', async t => {
+  const f = fixture(t, { variant: 'showcase', localHover:true });
+  f.stage.dispatchEvent(event('pointermove', { clientX:222, clientY:145, pointerType:'mouse' }));
+  f.hover(1);
+  await f.loaded(0);
+  assert.equal(f.image.src, '/forest.webp');
+  assert.equal(f.image.dataset.printRevealDirection, '0');
+  assert.equal(f.root.dataset.paperMotion, 'false');
+  assert.equal(f.reveal.style['--paper-x'], undefined);
+  f.controls[2].dispatchEvent(event('focus'));
+  await f.loaded(1);
+  f.elapse(400);
+  assert.equal(f.reveal.getAttribute('href'), '/journal/mist/');
+  assert.equal(f.animations.length, 0);
+});
 
 test('showcase image links follow the displayed photograph and retain native internal/external navigation', async t => {
   const f = fixture(t, { variant: 'showcase' });

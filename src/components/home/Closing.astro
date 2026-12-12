@@ -2,13 +2,12 @@
 import { profiles } from '../../data/profiles';
 import { siteIdentity } from '../../data/site';
 import PrintTexture from '../PrintTexture.astro';
-import HeadingSurface from '../HeadingSurface.astro';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 ---
 <section class="closing" id="contact" aria-labelledby="closing-heading">
   <PrintTexture triggers="#contact" />
   <div class="closing-inner">
-    <h2 id="closing-heading"><HeadingSurface id="closing-heading">Keep in<br />touch.</HeadingSurface></h2>
+    <h2 id="closing-heading">Keep in<br />touch.</h2>
     <div class="closing-note">
       <nav class="closing-profiles" aria-label={`${siteIdentity.author}のプロフィール`}>
         {profiles.map(profile => <a href={profile.href} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name}（新しいタブで開く）`}>
@@ -45,12 +44,12 @@ import ExternalLinkIcon from '../ExternalLinkIcon.astro';
   border-bottom:1px solid color-mix(in srgb,var(--footer-ink) 35%,transparent); font:550 clamp(18px,1.7vw,24px)/1.5 var(--display);
 }
 .closing-profiles a span:first-child { text-decoration:underline; text-decoration-color:transparent; text-underline-offset:5px; }
-.closing-profiles a:hover span:first-child { text-decoration-color:currentColor; }
+.closing-profiles a:is(:hover,:focus-visible) span:first-child { text-decoration-color:currentColor; }
 .closing-profiles a:focus-visible { outline:2px solid currentColor; outline-offset:5px; }
 .closing-profiles a:is(:hover,:focus-visible) { background:#2443b112; border-color:var(--footer-ink); }
 .closing-profiles a > span:last-child { flex-shrink:0; }
-.closing-profiles a :global(.external-link-icon) { transition:translate var(--motion-follow) var(--motion-ease); }
-.closing-profiles a:is(:hover,:focus-visible) :global(.external-link-icon) { translate:3px -3px; }
+.closing-profiles a :global(.external-link-icon) { transition:translate var(--motion-hover) var(--motion-ease); }
+.closing-profiles a:is(:hover,:focus-visible) :global(.external-link-icon) { translate:4px 0; }
 @media(prefers-reduced-motion:reduce) { .closing-profiles a :global(.external-link-icon) { transition:none; translate:none; } }
 @media(max-width:700px) {
   .closing-inner { grid-template-columns:minmax(0,1fr); gap:56px; padding-block:96px; }

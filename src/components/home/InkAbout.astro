@@ -4,7 +4,6 @@ import { siteIdentity } from '../../data/site';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 import AboutPhoto from './AboutPhoto.astro';
 import PaperGrain from '../PaperGrain.astro';
-import HeadingSurface from '../HeadingSurface.astro';
 const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 ---
 <section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45" data-paper-surface>
@@ -14,7 +13,7 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
     <div class="about-copy">
       <div class="about-copy-sticky">
         <header class="about-heading-row">
-          <h2 id="about-heading"><HeadingSurface id="about-heading">A little about me.</HeadingSurface></h2>
+          <h2 id="about-heading">A little about me.</h2>
         </header>
         <div class="about-intro text-grain-root" data-shared-print="halo">
           <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴健治</span>）</strong></p>
@@ -93,7 +92,7 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 }
 .about-bio li + li { margin-top:1.75em; }
 .about-bio a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em; }
-.about-bio a:hover { color:var(--about-blue); }
+.about-bio a:is(:hover,:focus-visible) { color:var(--about-blue); }
 .about-detail { grid-area:1/8/2/-1; min-width:0; align-self:end; }
 .about-scenes {
   display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr);
