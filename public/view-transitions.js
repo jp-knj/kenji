@@ -10,6 +10,7 @@
   policy.id = 'page-transition-policy';
   document.head.append(policy);
   const promoted = new Map();
+  const activationKey = 'yohaku:page-transition';
   let enabled = false, operation = null, clicked = null;
 
   function setState(state) {
@@ -71,11 +72,44 @@
       return url.origin === window.location.origin ? url.pathname : '';
     } catch { return ''; }
   }
+  // Some browsers support cross-document transitions without navigation.activation.
+  // Hand off only the next native navigation, including its history direction.
+  function rememberActivation(event) {
+    try {
+      window.sessionStorage.removeItem(activationKey);
+      const activation = event.activation;
+      if (!event.viewTransition || !pathname(activation?.entry?.url)) return;
+      window.sessionStorage.setItem(activationKey, JSON.stringify({
+        from:{url:window.location.href}, entry:{url:activation.entry.url},
+        navigationType:activation.navigationType, at:Date.now(),
+      }));
+    } catch { /* Storage restrictions must not interrupt navigation or its fade. */ }
+  }
+  function incomingActivation() {
+    let saved;
+    try {
+      const value = window.sessionStorage.getItem(activationKey);
+      window.sessionStorage.removeItem(activationKey);
+      saved = JSON.parse(value || 'null');
+    } catch { /* Native activation remains the preferred source. */ }
+    const native = Reflect.get(window, 'navigation')?.activation;
+    if (native?.from?.url) return native;
+    if (saved && pathname(saved.from?.url) && saved.entry?.url === window.location.href
+      && ['push', 'replace', 'traverse'].includes(saved.navigationType)
+      && Number.isFinite(saved.at) && Date.now() - saved.at >= 0 && Date.now() - saved.at < 30000)
+      return saved;
+    return null;
+  }
   const article = path => /^\/journal\/[^/]+\/$/.test(path);
   function prepare(phase, activation, homeAnchor = false) {
     const from = phase === 'leaving' ? window.location.pathname : pathname(activation?.from?.url);
     const to = phase === 'leaving' ? pathname(activation?.entry?.url) : window.location.pathname;
     root.dataset.vtFrom = from; root.dataset.vtTo = to;
+    if (phase === 'entering' && !activation) {
+      // Keep the native page fade when both metadata APIs and storage are absent.
+      root.dataset.vtAnimation = 'shared';
+      return true;
+    }
     if (!from || !to || (from === to && !homeAnchor)) return false;
     const returningHome = homeAnchor || (to === '/' && activation?.navigationType !== 'traverse'
       && !(phase === 'entering' ? window.location.hash : new URL(activation.entry.url).hash));
@@ -178,13 +212,15 @@
       && returnToTop(link)) event.preventDefault();
   }, {capture:true});
   window.addEventListener('pageswap', event => {
+    rememberActivation(event);
     if (!event.viewTransition) { reset(); return; }
     begin(event.viewTransition, 'leaving', event.activation);
   });
   window.addEventListener('pagereveal', event => {
     operation = null; clearNames(); syncPolicy();
+    const activation = incomingActivation();
     if (!event.viewTransition) { reset(); return; }
-    begin(event.viewTransition, 'entering', Reflect.get(window, 'navigation')?.activation);
+    begin(event.viewTransition, 'entering', activation);
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted && (!operation || operation.phase === 'leaving')) { reset(); syncPolicy(); }

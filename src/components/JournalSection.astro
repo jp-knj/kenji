@@ -38,7 +38,9 @@ const Heading = headingTag;
   border-top:1px solid color-mix(in srgb,#091d70 20%,transparent);
 }
 .journal-page-section {
+  --journal-sticky-height:calc(clamp(2.4rem,6.5vw,7rem) * 1.94 + 2 * var(--sticky-heading-inset));
   margin:0 calc(-1 * var(--section-inset));
+  padding-top:0;
   border-top:0;
 }
 .journal-layout { padding-inline:0; }

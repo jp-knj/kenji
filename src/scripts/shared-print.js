@@ -14,8 +14,11 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 25
 
 async function loadArtwork(source) {
   if (source.tagName.toLowerCase() !== 'svg') {
-    await source.decode();
-    return source;
+    // Keep the preprinted poster visible; raw photographs are GPU inputs only.
+    const image = source.dataset?.printOriginal ? new Image() : source;
+    if (image !== source) image.src = source.dataset.printOriginal;
+    await image.decode();
+    return image;
   }
   const clone = source.cloneNode(true);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');

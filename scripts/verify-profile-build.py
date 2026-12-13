@@ -64,7 +64,7 @@ class Page(HTMLParser):
             self.in_heading = True
             self.heading = ''
             self.heading_label = attrs.get('aria-label')
-        for name in ('src', 'href', 'data-ink-image'):
+        for name in ('src', 'href', 'data-ink-image', 'data-print-original', 'data-ink-original'):
             if name in attrs and attrs[name]:
                 self.refs.append(attrs[name])
         if attrs.get('srcset'):
@@ -123,7 +123,7 @@ assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'],
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch.'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Wu Kenji', '吴 健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
+for text in ('Kenji Wu', '吴 健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
@@ -228,7 +228,7 @@ for page in content_pages.values():
     assert page.class_scopes['site-header'] == home.class_scopes['site-header']
     assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
     footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
-    assert '© 2026 Wu Kenji' in footer
+    assert '© 2026 Kenji Wu' in footer
     assert not any('data-loading-replay' in button for button in page.buttons), 'The loading replay control is retired'
     loading = re.findall(r'<div\b[^>]*data-loading-screen\b[^>]*>', page_html)
     assert len(loading) == 1 and f'data-loading-auto="{str(page is home).lower()}"' in loading[0]

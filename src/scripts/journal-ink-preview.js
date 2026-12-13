@@ -26,12 +26,15 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const events = createEventScope();
   const listen = events.on;
   let enabled = Boolean(motion), destroyed = false, touchInput = false;
-  let selected = controls[0], request = 0, transition, attemptedTransition = false, hovered = null;
+  let selected = controls.find(control => control.dataset.inkImage === image.getAttribute('src')) || controls[0];
+  let request = 0, transition, attemptedTransition = false, hovered = null;
   let swapAnimation;
   let swapTimer = 0, lastSwap = -Infinity;
   const motionAllowed = () => enabled && !reduced.matches;
 
   function markSelected() {
+    image.dataset.printOriginal = selected.dataset.inkOriginal || '';
+    root.style.setProperty('--cover-aspect-ratio', selected.dataset.inkAspect || '16/9');
     if (caption) caption.textContent = selected.dataset.inkTitle;
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
@@ -58,7 +61,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     selected = control;
     image.dataset.printColor = control.dataset.inkColor || 'false';
     if (image.getAttribute('src') !== control.dataset.inkImage) {
-      // Reveal the native cached cover while its print texture catches up.
+      // The native cover is already printed, including before the GPU is ready.
       image.closest?.('[data-print-ready]')?.removeAttribute('data-print-ready');
       image.src = control.dataset.inkImage;
     }

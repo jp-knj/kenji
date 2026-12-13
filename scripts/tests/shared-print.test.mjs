@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false,poster=false,originalFailure=false}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
   const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0;
   const measurements=Array(count).fill(0);
@@ -17,7 +17,7 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
     uniform2f(name,x,y){if(name==='u_sweep')sweeps.push([x,y]);},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
-    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:{},getBoundingClientRect:()=>({left:20,top:50,width:280,height:48}),decode:async()=>{decodes++;}});
+    const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:poster?{printOriginal:`/original-${i}.webp`}:{},getBoundingClientRect:()=>({left:20,top:50,width:280,height:48}),decode:async()=>{decodes++;}});
     const owner=Object.assign(new EventTarget(),{dataset:remote?{fluidTriggers:'[data-test-print-trigger]'}:{},
       getBoundingClientRect:()=>({left:20,top:20+i*100,width:280,height:80})});
     if(inkRoll)owner.dataset.inkRoll=inkRoll===true?'':inkRoll;
@@ -38,6 +38,7 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const window=Object.assign(new EventTarget(),{scrollY:0});
   const context=createContext({document,window,EventTarget,Event,console:{warn(){}},devicePixelRatio:1,innerWidth:1200,innerHeight:800,
     requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},cancelAnimationFrame:id=>frames.delete(id),
+    Image:class {constructor(){this.naturalWidth=1600;this.naturalHeight=1200;}async decode(){decodes++;if(originalFailure)throw new Error('Original unavailable');}},
     IntersectionObserver:class {constructor(fn){observer=fn;}observe(){}disconnect(){}},ResizeObserver:class{constructor(fn){resizeObserver=fn;}observe(){}disconnect(){}}});
   const module=await loadModule(new URL('../../src/scripts/shared-print.js',import.meta.url),context,{
     './fluid-text-texture.js':{createFluidTextTexture(_element,rect,scale){
@@ -57,6 +58,26 @@ function photoPointer(type,time,pointerType='mouse') {
   const event=Object.assign(new Event(type,{cancelable:true}),{clientX:230,clientY:60,pointerType});
   return Object.defineProperty(event,'timeStamp',{value:time});
 }
+
+test('the visible poster stays printed while the GPU decodes the original photograph separately',async()=>{
+  const f=await fixture({count:1,poster:true,archive:true});
+  const source=f.elements[0].querySelector('[data-print-source]');
+  f.visibility(f.elements[0],true);f.advance(0);
+  assert.equal(source.src,'/image-0.webp');assert.equal(f.elements[0].dataset.printReady,undefined);
+  await new Promise(setImmediate);f.advance(16);
+  assert.equal(f.sources[0].lastCopy.url,'/original-0.webp');
+  assert.equal(source.src,'/image-0.webp');assert.equal(f.elements[0].dataset.printReady,'true');
+  f.instance.destroy();assert.equal(source.src,'/image-0.webp');
+});
+
+test('unavailable originals and WebGL keep the already printed poster as the fallback',async()=>{
+  const failed=await fixture({count:1,poster:true,originalFailure:true});await failed.ready();
+  assert.equal(failed.elements[0].dataset.printReady,undefined);assert.equal(failed.attached.length,0);
+  assert.equal(failed.elements[0].querySelector('[data-print-source]').src,'/image-0.webp');
+  failed.instance.destroy();
+  const fallback=await fixture({count:1,poster:true,gpu:false});
+  assert.equal(fallback.instance,null);assert.equal(fallback.elements[0].querySelector('[data-print-source]').src,'/image-0.webp');
+});
 
 for (const page of ['home', 'archive']) {
 test(`${page} photo bands stay local, ignore Journal rows and paint one resting frame after decay`,async()=>{

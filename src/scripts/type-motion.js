@@ -73,7 +73,14 @@ export function mountTypeMotion(root) {
         && !['entering','active','leaving'].includes(document.documentElement.dataset.vtState)) enter(node);
     }
   }, { rootMargin:'0px 0px -5% 0px' });
+  const revealedByNavigation = ['entering','active','complete'].includes(document.documentElement.dataset.vtState);
   for (const node of root.querySelectorAll('h2:not(.journal-title), h1.journal-heading, [data-stage-media], [data-stage-copy], .journal-image-reveal')) {
+    if (revealedByNavigation) {
+      const rect = node.getBoundingClientRect();
+      // A delayed module must not replay the opening after the native transition.
+      // Sections below the viewport still reveal when the reader reaches them.
+      if (rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) continue;
+    }
     observer.observe(node);
   }
   function revealTarget(event) {
