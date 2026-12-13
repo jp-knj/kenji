@@ -1,3 +1,5 @@
+import { bandGLSL } from './logo-hover-shaders.js';
+import { PLATE_ROWS, plateGLSL } from './plate-motion.js';
 import { inkSweepGLSL } from './ink-reveal.js';
 import { HERO_ENTRANCE } from '../data/motion.js';
 
@@ -15,6 +17,7 @@ uniform vec2 u_size;
 uniform ivec2 u_grid;
 uniform float u_dpr;
 uniform float u_mode;
+uniform bool u_screen;
 uniform float u_intro;
 uniform float u_heroRows;
 uniform vec4 u_artBox;
@@ -25,6 +28,8 @@ out float v_seed;
 out float v_size;
 
 ${inkSweepGLSL}
+${bandGLSL}
+${plateGLSL}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
@@ -48,17 +53,27 @@ void main() {
   vec2 spacing = u_size / vec2(u_grid);
   vec2 seedCell = vec2(cell);
   float seed = hash(seedCell);
-  vec2 base = (seedCell + .5 + vec2(seed - .5, hash(seedCell + 19.) - .5) * .38) * spacing;
+  vec2 base = (seedCell + .5 + vec2(seed - .5, hash(seedCell + 19.) - .5) * (u_screen ? .27 : .38)) * spacing;
   vec2 uv = clamp(base / u_size, vec2(.001), vec2(.999));
   float sweep = inkSweep(uv, u_sweep);
   vec2 sampleUV = clamp(uv + vec2(3., -7.) * sweep / u_size, .001, .999);
-  vec4 source = texture(u_source, sampleUV);
-  if (u_mix < 1.) {
+  float shift = u_time >= 0. ? bandShift(uv, true) * .8 : 0.;
+  sampleUV.x += shift;
+  vec4 source;
+  if (u_screen && u_mix < 1.) {
+    // Move the photos under the stationary point grid. Reversing also
+    // inverts the row offset because the texture slots have traded places.
+    float row = floor(uv.y * ${PLATE_ROWS}.);
+    float dir = u_swapDirection;
+    sampleUV.x += dir * plateShift(row, u_mix, .32 * dir);
+    bool entering = dir > 0. ? sampleUV.x >= 1. : sampleUV.x < 0.;
+    source = entering ? texture(u_source, sampleUV - vec2(dir, 0.)) : texture(u_previous, sampleUV);
+  } else if (u_mix < 1.) {
     vec2 revealUV = u_swapDirection == 0. ? uv
       : vec2(u_swapDirection > 0. ? uv.y : 1. - uv.y, uv.x);
     float coverage = inkReveal(revealUV, u_mix);
-    source = mix(texture(u_previous, sampleUV), source, coverage);
-  }
+    source = mix(texture(u_previous, sampleUV), texture(u_source, sampleUV), coverage);
+  } else source = texture(u_source, sampleUV);
   float luminance = dot(source.rgb, vec3(.2126,.7152,.0722));
   float grain = .85 + hash(seedCell + 37.) * .3;
   float density;
@@ -78,6 +93,15 @@ void main() {
     // transparent, including around counters and between Japanese glyphs.
     density = .92;
     v_color = source;
+  } else if (u_screen) {
+    // A tighter screen holds the dark shapes together. Let the paper show through
+    // the highlights, with just a little more ink in the displaced rows.
+    float tone = smoothstep(.04, .93, luminance);
+    float pressure = smoothstep(0., 12., abs(shift) * u_size.x);
+    grain = mix(1., grain, .48);
+    density = mix(1.6, .12, tone) + .16 * pressure;
+    vec3 pigment = mix(u_ink, u_shadow, 1. - smoothstep(.02, .54, tone));
+    v_color = vec4(pigment, (1. - smoothstep(.52, 1., tone)) * .94);
   } else if (u_mode > .5) {
     // Luminance is expressed through the area of the ink grain, preserving
     // the scene's light even though every mark uses the same blue ink.

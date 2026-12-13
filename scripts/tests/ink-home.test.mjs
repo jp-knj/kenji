@@ -4,16 +4,16 @@ import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
 async function fixture({ reducedMotion = false, failedPrint = false, nullPrint = false, choice = null } = {}) {
-  const progress = { style: {} };
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
   const createdElements = [];
   const print = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journal = { motion: undefined, setMotion(value) { this.motion = value; } };
   const journalRoot = {};
+  const images = [{}, {}, {}], mountedImages = [];
   const dependencies = {
     './shared-print.js': { mountSharedPrint(_root, options) { if (failedPrint) throw new Error('GPU unavailable'); if (nullPrint) return null; print.motion = options.motion; return print; } },
     './editorial-motion.js': { mountEditorialMotion() {} },
-    './fluid-surfaces.js': { mountFluidSurfaces: () => ({ setMotion() {} }) },
+    './logo-hover.js': { mountLogoHover() {}, mountImageHover(image) { mountedImages.push(image); } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
       assert.equal(root, journalRoot);
       journal.motion = options.motion;
@@ -24,7 +24,8 @@ async function fixture({ reducedMotion = false, failedPrint = false, nullPrint =
   const document = {
     body: {}, documentElement: { scrollHeight: 3000 },
     createElement(tag) { createdElements.push(tag); return {}; },
-    querySelector: selector => ({ '.reading-progress': progress, '[data-journal-preview]': journalRoot })[selector] ?? null,
+    querySelector: selector => selector === '[data-journal-preview]' ? journalRoot : null,
+    querySelectorAll: selector => selector === '[data-image-hover]:not(.work-art)' ? images : [],
   };
   const context = createContext({ document, window: events, cancelAnimationFrame() {}, matchMedia: () => reduced,
     sessionStorage: { getItem: () => choice },
@@ -33,7 +34,7 @@ async function fixture({ reducedMotion = false, failedPrint = false, nullPrint =
     addEventListener: events.addEventListener.bind(events),
   });
   await loadModule(new URL('../../src/scripts/ink-app.js', import.meta.url), context, dependencies);
-  return { progress, createdElements, print, journal, reduced, events };
+  return { createdElements, print, journal, reduced, events, images, mountedImages };
 }
 
 test('content prints mount without a continuous background renderer', async () => {
@@ -41,7 +42,7 @@ test('content prints mount without a continuous background renderer', async () =
   assert.equal(f.print.motion, true);
   assert.equal(f.journal.motion, true);
   assert.deepEqual(f.createdElements, []);
-  assert.equal(f.progress.style.width, '25%');
+  assert.deepEqual(f.mountedImages, f.images);
 });
 
 test('OS reduced motion updates print motion', async () => {
@@ -71,7 +72,6 @@ test('retired stored preferences cannot leave Home paused without a settings pan
 for (const failure of ['failedPrint', 'nullPrint']) test(`${failure} creates no replacement canvas and preserves other effects`, async () => {
   const f = await fixture({ [failure]: true });
   assert.deepEqual(f.createdElements, []);
-  assert.equal(f.progress.style.width, '25%');
   assert.equal(f.journal.motion, true);
   f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));

@@ -4,20 +4,22 @@ import type { HomeCard } from '../lib/home';
 import FluidSurface from './FluidSurface.astro';
 import HeadingSurface from './HeadingSurface.astro';
 import ExternalLinkIcon from './ExternalLinkIcon.astro';
+import TransitionTitle from './TransitionTitle.astro';
 interface Props {
   cards: HomeCard[];
   headingTag: 'h2' | 'h3';
   labelledBy: string;
   variant?: 'default' | 'showcase';
+  localHover?: boolean;
 }
-const { cards, headingTag: Heading, labelledBy, variant = 'default' } = Astro.props;
+const { cards, headingTag: Heading, labelledBy, variant = 'default', localHover = false } = Astro.props;
 const firstPreview = cards.find(card => card.visual.kind === 'image');
 const firstImage = firstPreview?.visual;
 const linkedPreview = variant === 'showcase' && Boolean(firstPreview);
 const hasExternalPreview = linkedPreview && cards.some(card => card.external && card.visual.kind === 'image');
 const Preview = linkedPreview ? 'a' : 'div';
 ---
-<div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-journal-variant={variant}>
+<div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-local-hover={localHover || undefined} data-journal-variant={variant}>
     <div class="journal-collection">
       <ul class="journal-list" aria-labelledby={labelledBy}>
         {cards.map(card => (
@@ -25,16 +27,17 @@ const Preview = linkedPreview ? 'a' : 'div';
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
               data-journal-entry data-ink-preview-trigger data-ink-title={card.title}
+              data-ink-color={card.href === '/journal/water-field/' ? 'true' : undefined}
               data-ink-image={card.visual.kind === 'image' ? card.visual.image.src : undefined}>
-              {card.visual.kind === 'image' && <div class="journal-thumbnail">
-                <FluidSurface id={`journal-thumb-${card.id}`} inkRoll>
+              {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
+                <FluidSurface id={`journal-thumb-${card.id}`} enabled={!localHover} inkRoll>
                   <img src={card.visual.image.src} width={card.visual.image.width} height={card.visual.image.height} alt="" loading="lazy" decoding="async" />
                 </FluidSurface>
               </div>}
               <div class="journal-entry-copy">
-                <HeadingSurface id={`journal-copy-${card.id}`} as="div" enabled={variant === 'showcase'}>
+                <HeadingSurface id={`journal-copy-${card.id}`} as="div" enabled={variant === 'showcase' && !localHover}>
                   <p class="journal-meta"><span>{card.source}{card.external && <ExternalLinkIcon />}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
-                  <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}>{card.title}</Heading>
+                  <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}><TransitionTitle title={card.title} /></Heading>
                   {card.description && <p class="journal-entry-description">{card.description}</p>}
                 </HeadingSurface>
                 {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
@@ -46,13 +49,14 @@ const Preview = linkedPreview ? 'a' : 'div';
       <div class="journal-preview-rail" aria-hidden={linkedPreview ? undefined : true}>
         <div class="journal-preview-stage" data-journal-paper-trigger={variant === 'showcase' || undefined}>
           <Preview class="journal-image-reveal" data-ink-reveal data-journal-preview-link={linkedPreview || undefined}
+            data-vt-image={linkedPreview && !firstPreview?.external ? firstPreview?.href : undefined}
             href={linkedPreview ? firstPreview?.href : undefined}
             target={linkedPreview && firstPreview?.external ? '_blank' : undefined}
             rel={linkedPreview && firstPreview?.external ? 'noopener noreferrer' : undefined}
             aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
-            <FluidSurface id="journal-preview" inkRoll strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'} printInk="ochre"
+            <FluidSurface id="journal-preview" inkRoll={!localHover} strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'} printInk="ochre"
               triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
-            {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} src={firstImage.image.src}
+            {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} data-print-color={firstPreview?.href === '/journal/water-field/' ? 'true' : undefined} src={firstImage.image.src}
               width={firstImage.image.width} height={firstImage.image.height} alt="" loading="lazy" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
             </FluidSurface>
@@ -77,6 +81,8 @@ const Preview = linkedPreview ? 'a' : 'div';
   padding:40px var(--journal-content-inset,0); color:var(--ink); text-decoration:none;
 }
 .journal-thumbnail { display:block; width:100%; min-width:0; }
+.journal-thumbnail[data-image-hover] { position:relative; overflow:hidden; }
+.journal-thumbnail :global([data-logo-hover-canvas]) { filter:saturate(.65); }
 .journal-thumbnail img { display:block; width:100%; height:auto; aspect-ratio:1.32; object-fit:cover; filter:saturate(.65); }
 .journal-entry-copy { min-width:0; }
 .journal-meta { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 12px; color:var(--blue); font:500 var(--text-small)/1.7 var(--sans); }
@@ -172,6 +178,14 @@ const Preview = linkedPreview ? 'a' : 'div';
 }
 .showcase .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::after { opacity:1; transform:scaleX(1); }
 .showcase .journal-thumbnail img, .showcase .journal-image-reveal img { aspect-ratio:16 / 9; }
+.showcase[data-local-hover] .journal-image-reveal { transform:none; }
+.showcase[data-local-hover] .journal-entry-link::after {
+  opacity:1; background:var(--footer-paper); transform:scaleX(0); transition:transform var(--motion-hover) var(--motion-ease);
+}
+.showcase[data-local-hover] .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::after { transform:scaleX(1); }
+.showcase[data-local-hover] .journal-entry-link:is(:hover,:focus-visible,[data-active='true']) .journal-title {
+  color:var(--blue); translate:none;
+}
 .showcase .journal-collection { display:block; }
 .showcase .journal-preview-rail { display:none; }
 .showcase .journal-image-reveal::after { background:#b58b4b; }
@@ -204,8 +218,8 @@ const Preview = linkedPreview ? 'a' : 'div';
 @media(prefers-reduced-motion:reduce) {
   [data-preview-ready='true'] .journal-entry-copy { transform:none; transition:none; }
   [data-preview-ready='true'] .journal-title { transition:none; }
-  .showcase .journal-entry-link::after { transition:none; }
-  .showcase[data-paper-motion] .journal-image-reveal { transform:rotate(2deg); translate:none!important; transition:none; }
+  .showcase .journal-entry-link::after, .showcase[data-local-hover] .journal-entry-link::after { transition:none; }
+  .showcase[data-paper-motion]:not([data-local-hover]) .journal-image-reveal { transform:rotate(2deg); translate:none!important; transition:none; }
   .showcase .journal-title { translate:none!important; }
 }
 .journal-preview-caption { width:var(--image-width,100%); margin:30px 0 0; font:500 var(--text-small)/1.8 var(--sans); color:var(--muted); }

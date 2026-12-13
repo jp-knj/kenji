@@ -15,6 +15,7 @@ const Tag = tag ?? (text ? 'span' : 'div');
 .fill, .fill .fluid-sheet { height:100%; }
 .fluid-sheet { display:block; position:relative; visibility:visible; }
 .fluid-sheet[data-print-ready='true'] > :global([data-print-source]) { opacity:0; }
+.fluid-sheet:not([data-print-ready='true']) > :global(.shared-print-layer) { visibility:hidden; }
 .fluid-canvas { position:absolute; inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); max-width:none; pointer-events:none; visibility:hidden; }
 .fluid-surface[data-fluid-ready='true'] > .fluid-sheet { visibility:hidden; opacity:0; }
 .fluid-text[data-fluid-ready='true'] > .fluid-sheet { visibility:visible; }

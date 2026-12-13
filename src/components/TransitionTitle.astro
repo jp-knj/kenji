@@ -1,0 +1,9 @@
+---
+interface Props { title: string; stacked?: boolean; dot?: boolean; }
+const { title, stacked = false, dot = false } = Astro.props;
+---
+{title === 'Water Field' ? <><span data-vt-word="water">Water</span>{stacked ? <br /> : ' '}<span data-vt-word="field">Field{dot && <span class="title-dot" aria-hidden="true">.</span>}</span></> : title}
+<style>
+[data-vt-word] { display:inline-block; }
+.title-dot { color:var(--footer-paper); }
+</style>

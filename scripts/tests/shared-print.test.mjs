@@ -2,16 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
   const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0;
   const measurements=Array(count).fill(0);
+  const bandTimes=[],pulses=[];
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
     texSubImage2D(...args){fields.push(Float32Array.from(args.at(-1)));},
     texImage2D(...args){if(args.length===6)sources.push(args.at(-1));},
-    uniform1f(name,value){if(name==='u_mode')modes.push(value);if(name==='u_intro')intros.push(value);if(name==='u_mix')mixes.push(value);if(name==='u_swapDirection')directions.push(value);},
+    uniform1f(name,value){if(name==='u_time')bandTimes.push(value);if(name==='u_mode')modes.push(value);if(name==='u_intro')intros.push(value);if(name==='u_mix')mixes.push(value);if(name==='u_swapDirection')directions.push(value);},
+    uniform4fv(name,value){if(name==='u_pulses[0]')pulses.push(Array.from(value));},
     uniform2f(name,x,y){if(name==='u_sweep')sweeps.push([x,y]);},
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
@@ -28,7 +30,7 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
       querySelector:()=>source,getBoundingClientRect:()=>{measurements[i]++;return {left:20,top:20+i*100,right:300,bottom:100+i*100,width:280,height:80};}});
   });
   const document=Object.assign(new EventTarget(),{hidden:false,fonts:Object.assign(new EventTarget(),{ready:Promise.resolve()}),querySelectorAll:selector=>selector==='[data-shared-print]'?elements:triggers,
-    body:{append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
+    body:{classList:{contains:name=>(home&&name==='ink-home')||(archive&&name==='reading-page')},append(c){attached.push(c);}},createElement(tag){assert.equal(tag,'canvas');
       const c=Object.assign(new EventTarget(),{style:{},dataset:{},setAttribute(){},remove(){const index=attached.indexOf(c);if(index>=0)attached.splice(index,1);},getContext(type){
         if(type==='webgl2'){contexts++;return gpu?gl:null;}return {scale(){},clearRect(){},drawImage(source){c.lastCopy={source,url:source.src,width:source.width,height:source.height,frame:draws.length};}};
       }});canvases.push(c);return c;
@@ -46,9 +48,54 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,owners,triggers,fields,sources,modes,intros,mixes,sweeps,directions,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
+  return {instance,elements,owners,triggers,fields,sources,modes,intros,mixes,sweeps,directions,bandTimes,pulses,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
     visibility(target,isIntersecting,intersectionRatio=1){observer([{target,isIntersecting,intersectionRatio}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
+}
+
+function photoPointer(type,time,pointerType='mouse') {
+  const event=Object.assign(new Event(type,{cancelable:true}),{clientX:230,clientY:60,pointerType});
+  return Object.defineProperty(event,'timeStamp',{value:time});
+}
+
+for (const page of ['home', 'archive']) {
+test(`${page} photo bands stay local, ignore Journal rows and paint one resting frame after decay`,async()=>{
+  const f=await fixture({count:2,[page]:true,remote:true});await f.ready();
+  f.triggers[0].dispatchEvent(photoPointer('pointermove',30));
+  f.triggers[0].dispatchEvent(new Event('focusin'));
+  assert.equal(f.frames.size,0);
+  const untouched=f.attached[1].lastCopy;
+  f.owners[0].dispatchEvent(photoPointer('pointermove',100));f.advance(116);
+  assert.deepEqual(f.pulses.at(-1).slice(0,3),[.75,.5,Math.fround(.1)]);
+  assert.ok(f.pulses.at(-1)[3]>0);
+  assert.equal(f.bandTimes.at(-1),.116);
+  assert.ok(f.fields.at(-1).every(value=>value===0),'No water field moves under the bands');
+  f.advance(999);assert.equal(f.frames.size,1);
+  const draws=f.draws.length;
+  f.advance(1000);assert.equal(f.draws.length,draws+1);
+  assert.equal(f.bandTimes.at(-1),-1);assert.equal(f.frames.size,0);
+  assert.equal(f.attached[1].lastCopy,untouched);
+  f.instance.destroy();
+});
+}
+
+for (const page of ['home', 'archive']) {
+test(`${page} photo taps preserve native scrolling and motion cancellation clears the previous trail`,async()=>{
+  const f=await fixture({count:1,[page]:true,wrapped:true});await f.ready();
+  const tap=photoPointer('pointerdown',100,'touch');
+  f.owners[0].dispatchEvent(tap);f.advance(116);
+  assert.equal(tap.defaultPrevented,false);assert.equal(f.pulses.at(-1)[3],1);
+  const move=photoPointer('pointermove',125,'touch');
+  f.owners[0].dispatchEvent(move);f.advance(140);
+  assert.equal(move.defaultPrevented,false);
+  assert.equal(f.bandTimes.at(-1),-1);assert.equal(f.frames.size,0);
+  f.owners[0].dispatchEvent(photoPointer('pointermove',150));f.advance(166);
+  assert.ok(f.pulses.at(-1)[3]<1);assert.ok(f.pulses.at(-1).slice(4).every(value=>value===0));
+  f.instance.setMotion(false);f.advance(180);
+  assert.equal(f.bandTimes.at(-1),-1);
+  f.owners[0].dispatchEvent(photoPointer('pointerdown',200));assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
 }
 
 test('a visible print runs its ink pass once and further scrolling never repaints it',async()=>{
@@ -395,6 +442,29 @@ test('Hero assembles once in 2400ms, stops, and reduced motion finishes immediat
   quiet.instance.destroy();
 });
 
+for (const page of ['home', 'archive']) {
+test(`the ${page} Journal uses the 600ms Works curve and retraces an interrupted switch`,async()=>{
+  const f=await fixture({count:1,[page]:true,remote:true});await f.ready();
+  const source=f.elements[0].querySelector('[data-print-source]');
+  const initial=source.src, baseline=f.textures.size;
+  async function select(url,now) {
+    source.src=url;source.dispatchEvent(new Event('load'));
+    f.advance(now-16);await new Promise(setImmediate);f.advance(now);
+  }
+  await select('/other.webp',50);
+  assert.equal(f.directions.at(-1),1);
+  f.advance(200);assert.equal(f.mixes.at(-1),.15625);
+  await select(initial,232);
+  assert.equal(f.directions.at(-1),-1);
+  assert.equal(f.mixes.at(-1),.84375);
+  f.advance(382);assert.equal(f.mixes.at(-1),1);assert.equal(f.textures.size,baseline);
+  await select('/third.webp',430);
+  f.advance(730);assert.equal(f.mixes.at(-1),.5);
+  f.advance(1030);assert.equal(f.mixes.at(-1),1);assert.equal(f.frames.size,0);
+  f.instance.destroy();
+});
+}
+
 test('photo ink reveal retains the old texture until completion, then releases it and stops',async()=>{
   const f=await fixture({count:1});await f.ready();
   const baseline=f.textures.size;
@@ -491,4 +561,15 @@ test('a delayed Hero raster joins the native SVG entrance clock instead of start
   f.visibility(f.elements[0],true);f.advance(0);await new Promise(setImmediate);f.advance(1200);
   assert.equal(f.intros.at(-1),.5);f.advance(2400);assert.equal(f.intros.at(-1),1);
   assert.equal(f.frames.size,0);f.instance.destroy();
+});
+
+test('Water Field retains its source colors while photographs use the shared ink palette', async () => {
+  const f=await fixture({count:1,archive:true});
+  f.elements[0].querySelector('[data-print-source]').dataset.printColor='true';
+  await f.ready();assert.equal(f.modes.at(-1),-1);
+  const source=f.elements[0].querySelector('[data-print-source]');
+  source.dataset.printColor='false';source.src='/photo.webp';source.dispatchEvent(new Event('load'));
+  f.advance(30);await new Promise(setImmediate);f.advance(46);
+  assert.equal(f.modes.at(-1),1);
+  f.instance.destroy();
 });

@@ -18,7 +18,7 @@ const cards: HomeCard[] = entries.map(entry => ({
   external: false,
 }));
 ---
-<ReadingLayout title="In the making" description={`${siteIdentity.author}の制作記録、登壇、日々の気づきをまとめる場所。`} active="journal" pageClass="journal-list-page" compactFooter={false}>
+<ReadingLayout title="In the making" description={`${siteIdentity.author}の制作記録、登壇、日々の気づきをまとめる場所。`} active="journal" pageClass="journal-list-page" compactFooter={false} readingProgress={false}>
   <main id="main">
     <JournalSection cards={cards} heading="In the making" headingTag="h1" page>
       <p slot="intro">つくったもの、話したこと。その途中で考えたことも、ここに。制作の記録と日々の気づきを、少しずつ書きためていきます。</p>

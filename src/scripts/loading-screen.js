@@ -24,12 +24,36 @@
     if (!active) return;
     active = false;
     screen.hidden = true;
+    if (screen.dataset.alignHero) {
+      delete screen.dataset.alignHero;
+      screen.style.removeProperty('--hero-transform');
+      screen.style.removeProperty('--hero-inset');
+    }
     screen.dataset.loadingState = 'complete';
     timers.splice(0).forEach(clearTimeout);
     if (automatic && animateHero !== true) {
       document.documentElement.dataset.heroEntrance = 'skipped';
       window.dispatchEvent(new Event('heroentrancestatechange'));
     }
+  }
+  // Read the two responsive SVG boxes once. If the Hero hasn't parsed yet,
+  // keep the ordinary wipe used for a replay from the footer.
+  function alignHero() {
+    const from = screen.querySelector('.hero-graphic-field')?.getBoundingClientRect();
+    const field = document.querySelector('.ink-hero-field');
+    const to = field?.querySelector('.hero-graphic-field')?.getBoundingClientRect();
+    if (!from?.width || !to?.width) return;
+    const box = field.getBoundingClientRect();
+    const viewport = screen.getBoundingClientRect();
+    const header = document.querySelector('[data-site-header]')?.getBoundingClientRect();
+    const inset = [
+      Math.max(box.top, header?.bottom ?? 0), viewport.right - box.right,
+      viewport.bottom - box.bottom, box.left,
+    ].map(value => Math.max(0, value) + 'px').join(' ');
+    const move = `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${to.width / from.width})`;
+    screen.style.setProperty('--hero-transform', move);
+    screen.style.setProperty('--hero-inset', inset);
+    screen.dataset.alignHero = 'true';
   }
   function start(isAutomatic = false) {
     if (disposed || active || reduced.matches || document.hidden || covered()) return;
@@ -41,10 +65,9 @@
     screen.dataset.loadingState = 'assembling';
     screen.hidden = false;
     timers.push(setTimeout(() => {
+      if (automatic) alignHero();
       screen.dataset.loadingState = 'revealing';
       if (automatic) {
-        // The live Hero starts under the opening mask, using one clock even if
-        // its module or GPU texture becomes ready after this inline controller.
         document.documentElement.dataset.heroEntranceStart = String(performance.now());
         document.documentElement.dataset.heroEntrance = 'ready';
         window.dispatchEvent(new Event('heroentrancestatechange'));
@@ -71,6 +94,7 @@
   // A navigation or gesture always wins over the decorative entrance.
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'focusin'])
     on(window, event, dismiss, { passive:true, capture:true });
+  on(window, 'resize', () => { if (screen.dataset.alignHero) finish(); });
   on(window, 'scroll', () => { if (window.scrollY !== startScroll) finish(); }, { passive:true });
   on(window, 'pagehide', event => {
     finish();

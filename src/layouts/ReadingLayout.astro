@@ -10,8 +10,9 @@ interface Props {
   active: 'journal';
   pageClass: string;
   compactFooter?: boolean;
+  readingProgress?: boolean;
 }
-const { title, description, active, pageClass, compactFooter = true } = Astro.props;
+const { title, description, active, pageClass, compactFooter = true, readingProgress = true } = Astro.props;
 ---
 <BaseLayout
   title={`${title} — ${siteIdentity.name}`}
@@ -19,7 +20,8 @@ const { title, description, active, pageClass, compactFooter = true } = Astro.pr
   bodyClass={`reading-page ${pageClass}`}
   styles={['/styles.css']}
 >
-  <a class="skip-link" href="#main">本文へスキップ</a><div class="article-progress" data-article-progress aria-hidden="true"></div>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  {readingProgress && <div class="article-progress" data-article-progress aria-hidden="true"></div>}
   <Header active={active} />
   <div class="reading-frame" data-paper-surface><PaperGrain /><slot /></div>
   <Footer compact={compactFooter} />

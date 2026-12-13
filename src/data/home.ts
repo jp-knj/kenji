@@ -2,7 +2,7 @@ import workbench from '../assets/profile/gallery-workbench.webp';
 import interfaceImage from '../assets/profile/gallery-interface.webp';
 import mist from '../assets/profile/gallery-mist.webp';
 import study from '../assets/profile/gallery-study.webp';
-import water from '../assets/profile/gallery-water.webp';
+import water from '../assets/profile/water-field-cover.svg';
 
 /** Hand-edited homepage order; article titles and dates resolve from content. */
 export interface HomeImage {

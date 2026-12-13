@@ -17,7 +17,8 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const showcase = root.dataset.journalVariant === 'showcase';
-  const stage = showcase ? root.querySelector('[data-journal-paper-trigger]') : null;
+  const fixedFrame = root.dataset.localHover !== undefined;
+  const stage = showcase && !fixedFrame ? root.querySelector('[data-journal-paper-trigger]') : null;
   const section = showcase ? root.closest('[data-journal-section]') : null;
   const heading = section?.querySelector('[data-journal-sticky-heading]');
   const tilt = mountJournalPointerTilt(root, section, stage, { motion });
@@ -39,6 +40,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     // Follow the committed photograph, including during delayed or failed loads.
     // Keep native anchor behavior for keyboard, modifier clicks and new tabs.
     if (previewLink) {
+      previewLink.dataset.vtImage = selected.getAttribute('target') === '_blank' ? '' : selected.getAttribute('href');
       for (const name of ['href', 'target', 'rel']) {
         const value = selected.getAttribute(name);
         if (value !== null) previewLink.setAttribute(name, value);
@@ -48,6 +50,20 @@ export function mountJournalPreview(root, { motion = true } = {}) {
       previewLink.setAttribute('aria-label', `${selected.dataset.inkTitle}${suffix}`);
     }
   }
+  listen(window, 'siteviewtransitionprepare', event => {
+    if (event.detail?.section !== section) return;
+    const control = controls.find(item => item.getAttribute('href') === event.detail.key);
+    if (!control) return;
+    request++; resetSwap(); transition?.finish();
+    selected = control;
+    image.dataset.printColor = control.dataset.inkColor || 'false';
+    if (image.getAttribute('src') !== control.dataset.inkImage) {
+      // Reveal the native cached cover while its print texture catches up.
+      image.closest?.('[data-print-ready]')?.removeAttribute('data-print-ready');
+      image.src = control.dataset.inkImage;
+    }
+    markSelected();
+  });
   function syncMode() {
     tilt?.reset();
     request++; transition?.finish(); resetSwap(); resetHover();
@@ -62,7 +78,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   }
   function syncPaperMotion() {
     if (!showcase) return;
-    root.dataset.paperMotion = String(motionAllowed() && desktop.matches && fine.matches && !document.hidden);
+    root.dataset.paperMotion = String(!fixedFrame && motionAllowed() && desktop.matches && fine.matches && !document.hidden);
     if (root.dataset.paperMotion !== 'true') resetHover();
   }
   function movePaper(target, event) {
@@ -93,7 +109,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   }
   function moveImage(direction) {
     resetSwap();
-    if (!showcase || !motionAllowed() || !desktop.matches || document.hidden || !reveal.animate) return;
+    if (fixedFrame || !showcase || !motionAllowed() || !desktop.matches || document.hidden || !reveal.animate) return;
     // Follow the selected row's direction while keeping the sticky stage and tilt intact.
     const animation = reveal.animate([
       { translate: `0 ${direction > 0 ? -14 : 14}px` },
@@ -103,7 +119,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     animation.onfinish = () => { if (swapAnimation === animation) swapAnimation = undefined; };
   }
   function moveCopy(control, event) {
-    if (!motionAllowed() || !desktop.matches || !fine.matches || event.pointerType === 'touch') return;
+    if (fixedFrame || !motionAllowed() || !desktop.matches || !fine.matches || event.pointerType === 'touch') return;
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     const row = control.getBoundingClientRect();
     if (!showcase) {
@@ -148,7 +164,8 @@ export function mountJournalPreview(root, { motion = true } = {}) {
           if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
           transition?.start(image, nextImage, direction);
         } else transition?.finish();
-        if (showcase) image.dataset.printRevealDirection = String(direction);
+        if (showcase) image.dataset.printRevealDirection = String(fixedFrame ? 0 : direction);
+        image.dataset.printColor = control.dataset.inkColor || 'false';
         image.src = url;
         selected = control;
         delete root.dataset.previewFailed;
