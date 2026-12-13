@@ -6,7 +6,7 @@ const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<',
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 export const GET: APIRoute = async ({ site }) => {
-  const journal = await getJournal();
+  const journal = (await getJournal()).sort((a, b) => b.data.date.localeCompare(a.data.date) || b.id.localeCompare(a.id));
   const origin = site!.origin;
   const items = journal.map(entry => {
     const { title, description, category, date } = entry.data;

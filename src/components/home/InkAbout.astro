@@ -18,15 +18,16 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
         <div class="about-intro text-grain-root" data-stage-copy data-shared-print="halo">
           <p class="about-name"><strong>{siteIdentity.author}（<span class="about-name-chinese" lang="zh-Hans">吴 健治</span>）</strong></p>
           <ul class="about-bio">
-            <li><a href="https://plaid.co.jp/" target="_blank" rel="noopener noreferrer" aria-label="PLAID, Inc.（新しいタブで開く）">PLAID, Inc.<ExternalLinkIcon /></a> のデザイン組織に所属するデザインエンジニアです。ウェブサイトの制作から、フロントエンドの開発基盤づくり、GoやRustを使った開発まで取り組んでいます。</li>
+            <li><a href="https://plaid.co.jp/" target="_blank" rel="noopener noreferrer" aria-label="株式会社プレイド（新しいタブで開く）">株式会社プレイド<ExternalLinkIcon /></a>のデザイン組織に所属するデザインエンジニアです。以前はフィリピンのマニラで、多国籍チームのプロジェクトマネージャーとして業務システムの受託開発を担当していました。現在はウェブ制作や開発基盤づくり、GoやRustを使った開発に取り組んでいます。</li>
             <li><a href="https://astro.build/" target="_blank" rel="noopener noreferrer" aria-label="Astro（新しいタブで開く）">Astro<ExternalLinkIcon /></a>のメンテナーとして開発に参加し、Astroチームと協力して<a href="https://astrojp.connpass.com/" target="_blank" rel="noopener noreferrer" aria-label="Astro Japan Community（新しいタブで開く）">Astro Japan Community<ExternalLinkIcon /></a>を主催しています。</li>
+            <li>中国の杭州や東京で暮らしています。</li>
           </ul>
         </div>
       </div>
     </div>
     <div class="about-observations">
       <div class="about-lead">
-        <div class="about-lead-portrait" data-stage-media><AboutPhoto photo={photos.portrait} ratio="4/5" /></div>
+        <div class="about-lead-portrait" data-stage-media><AboutPhoto photo={photos.portrait} /></div>
         <div class="about-detail" data-stage-media><AboutPhoto photo={photos.fosdem} ratio="1/1" /></div>
       </div>
       <div class="about-scenes">
@@ -87,7 +88,7 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 .about-bio a:is(:hover,:focus-visible) { color:var(--blue); }
 .about-observations { min-width:0; }
 .about-lead {
-  display:grid; grid-template-columns:minmax(0,5fr) minmax(0,3fr);
+  display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr);
   align-items:start; gap:var(--about-gap); container-type:inline-size;
 }
 .about-lead-portrait { margin-top:1cqw; }
@@ -96,7 +97,8 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
   display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr);
   align-items:start; gap:var(--about-gap); margin-top:var(--about-space);
 }
-.about-scenes > :global(:last-child) { margin-top:32%; }
+.about-scenes > :global(:last-child) { margin-top:18%; }
+.about-scenes { grid-template-columns:minmax(0,4fr) minmax(0,7fr); }
 .about-landscapes {
   grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:calc(var(--about-space) * .6);
 }
@@ -115,9 +117,9 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 @media(max-width:600px) {
   .ink-about { --about-space:72px; }
   .about-lead, .about-scenes, .about-landscapes { grid-template-columns:minmax(0,1fr); gap:64px; }
-  .about-lead-portrait { width:84%; margin-top:0; }
+  .about-lead-portrait { width:100%; margin-top:0; }
   .about-detail { width:62%; margin-top:0; justify-self:end; }
-  .about-scenes > :global(:last-child) { width:80%; margin-top:0; justify-self:end; }
+  .about-scenes > :global(:last-child) { width:100%; margin-top:0; justify-self:end; }
   .about-landscapes > :global(:first-child) { width:100%; }
 }
 @media(max-width:1000px) and (max-height:560px) {

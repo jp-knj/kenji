@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="1000" viewBox="0 0 1000 800" role="img"><title>ロゴをずっと揺らすのをやめた理由</title>
+<rect x="0" y="0" width="1000" height="800" fill="#f0522b" />
+<defs><pattern id="motion-dots" patternUnits="userSpaceOnUse" width="10" height="10"><circle cx="5" cy="5" r="2.1" fill="#f6f3ea" /></pattern></defs><path d="M0 800V592A208 208 0 0 1 208 800Z" fill="url(#motion-dots)" /><path d="M1000 0H815A185 185 0 0 0 1000 185Z" fill="#2f57d8" /><defs><clipPath id="band-0"><rect x="0" y="0" width="1000" height="289" fill="white" /></clipPath></defs><g clip-path="url(#band-0)"><g transform="translate(207 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-1"><rect x="0" y="288" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-1)"><g transform="translate(209 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-2"><rect x="0" y="300" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-2)"><g transform="translate(214 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-3"><rect x="0" y="312" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-3)"><g transform="translate(222 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-4"><rect x="0" y="324" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-4)"><g transform="translate(236 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-5"><rect x="0" y="336" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-5)"><g transform="translate(259 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-6"><rect x="0" y="348" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-6)"><g transform="translate(288 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-7"><rect x="0" y="360" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-7)"><g transform="translate(319 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-8"><rect x="0" y="372" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-8)"><g transform="translate(346 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-9"><rect x="0" y="384" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-9)"><g transform="translate(358 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-10"><rect x="0" y="396" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-10)"><g transform="translate(345 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-11"><rect x="0" y="408" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-11)"><g transform="translate(316 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-12"><rect x="0" y="420" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-12)"><g transform="translate(284 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-13"><rect x="0" y="432" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-13)"><g transform="translate(256 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-14"><rect x="0" y="444" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-14)"><g transform="translate(235 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-15"><rect x="0" y="456" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-15)"><g transform="translate(222 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-16"><rect x="0" y="468" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-16)"><g transform="translate(215 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-17"><rect x="0" y="480" width="1000" height="13" fill="white" /></clipPath></defs><g clip-path="url(#band-17)"><g transform="translate(210 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><defs><clipPath id="band-18"><rect x="0" y="492" width="1000" height="309" fill="white" /></clipPath></defs><g clip-path="url(#band-18)"><g transform="translate(207 103) scale(2.7)" fill="#f6f3ea">
+    <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>
+    <path fill="#091d70" d="M0 110A100 110 0 0 0 200 110H132A32 35.2 0 0 1 68 110Z"/>
+  </g></g><path d="M780 752h98m16 0h24m16 0h10" fill="none" stroke="#f6f3ea" stroke-width="3" />
+</svg>

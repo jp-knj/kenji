@@ -1,5 +1,6 @@
 ---
 title: 肩書きの、その先に
+listed: false
 date: 2026-11-25
 category: 制作ノート
 description: 自己紹介で何を伝えるか。このサイトの入口を考えた記録。

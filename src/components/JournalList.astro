@@ -15,12 +15,12 @@ interface Props {
 const { cards, headingTag: Heading, labelledBy, variant = 'default', localHover = false } = Astro.props;
 const firstPreview = cards.find(card => card.visual.kind === 'image');
 const firstImage = firstPreview?.visual;
-const previewImage = firstImage?.kind === 'image' ? firstImage.poster ?? firstImage.image : undefined;
+const previewImage = firstImage?.kind === 'image' ? firstImage.thumbnail ?? firstImage.poster ?? firstImage.image : undefined;
 const linkedPreview = variant === 'showcase' && Boolean(firstPreview);
 const hasExternalPreview = linkedPreview && cards.some(card => card.external && card.visual.kind === 'image');
 const Preview = linkedPreview ? 'a' : 'div';
 ---
-<div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-preview-ready={linkedPreview ? 'true' : undefined} data-local-hover={localHover || undefined} data-journal-variant={variant} style={{'--cover-aspect-ratio': firstImage?.kind === 'image' ? firstImage.aspectRatio : '16/9'}}>
+<div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-preview-ready={linkedPreview ? 'true' : undefined} data-local-hover={localHover || undefined} data-journal-variant={variant}>
     <div class="journal-collection">
       <ul class="journal-list" aria-labelledby={labelledBy}>
         {cards.map(card => (
@@ -28,13 +28,12 @@ const Preview = linkedPreview ? 'a' : 'div';
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
               data-journal-entry data-ink-preview-trigger data-ink-title={card.title}
-              data-ink-color={card.href === '/journal/water-field/' ? 'true' : undefined}
-              data-ink-aspect={card.visual.kind === 'image' ? card.visual.aspectRatio : undefined}
+              data-ink-color={card.visual.kind === 'image' && card.visual.color ? 'true' : undefined}
               data-ink-original={card.visual.kind === 'image' && card.visual.poster ? card.visual.image.src : undefined}
-              data-ink-image={card.visual.kind === 'image' ? (card.visual.poster ?? card.visual.image).src : undefined}>
-              {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined} style={{'--cover-aspect-ratio': card.visual.aspectRatio}}>
-                <FluidSurface id={`journal-thumb-${card.id}`} enabled={!localHover} inkRoll>
-                  <img src={(card.visual.poster ?? card.visual.image).src} width={(card.visual.poster ?? card.visual.image).width} height={(card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
+              data-ink-image={card.visual.kind === 'image' ? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src : undefined}>
+              {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
+                <FluidSurface id={`journal-thumb-${card.id}`} enabled={!localHover} inkRoll fill>
+                  <img src={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src} width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
                 </FluidSurface>
               </div>}
               <div class="journal-entry-copy">
@@ -42,6 +41,7 @@ const Preview = linkedPreview ? 'a' : 'div';
                   <p class="journal-meta"><span>{card.source}{card.external && <ExternalLinkIcon />}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
                   <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}><TransitionTitle title={card.title} /></Heading>
                   {card.description && <p class="journal-entry-description">{card.description}</p>}
+                  {card.source === 'Zenn' && <p class="journal-external-label">Zennで読む<ExternalLinkIcon /></p>}
                 </HeadingSurface>
                 {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
               </div>
@@ -57,9 +57,9 @@ const Preview = linkedPreview ? 'a' : 'div';
             target={linkedPreview && firstPreview?.external ? '_blank' : undefined}
             rel={linkedPreview && firstPreview?.external ? 'noopener noreferrer' : undefined}
             aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
-            <FluidSurface id="journal-preview" inkRoll={!localHover} strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'} printInk="ochre"
+            <FluidSurface id="journal-preview" fill inkRoll={!localHover} strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'} printInk="ochre"
               triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
-            {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} data-print-original={firstImage.poster ? firstImage.image.src : undefined} data-print-color={firstPreview?.href === '/journal/water-field/' ? 'true' : undefined} src={previewImage?.src}
+            {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} data-print-original={firstImage.poster ? firstImage.image.src : undefined} data-print-color={firstImage.color ? 'true' : undefined} src={previewImage?.src}
               width={previewImage?.width} height={previewImage?.height} alt="" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
             </FluidSurface>
@@ -91,6 +91,7 @@ const Preview = linkedPreview ? 'a' : 'div';
 .journal-meta { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 12px; color:var(--blue); font:500 var(--text-small)/1.7 var(--sans); }
 .journal-title { margin:0; font:500 clamp(22px,2.05vw,32px)/1.65 var(--sans); letter-spacing:.01em; overflow-wrap:anywhere; }
 .journal-entry-description { margin:16px 0 0; font:400 var(--text-body)/var(--text-leading) var(--sans); }
+.journal-external-label { margin:20px 0 0; color:var(--blue); font-size:var(--text-small); }
 .journal-entry-link:is(:hover,:focus-visible) .journal-title { color:var(--blue); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.24em; }
 .journal-entry-link:focus-visible { outline:2px solid var(--blue); outline-offset:6px; }
 .journal-sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -180,7 +181,8 @@ const Preview = linkedPreview ? 'a' : 'div';
   transition:opacity var(--motion-hover),transform var(--motion-hover) ease;
 }
 .showcase .journal-entry-link:is(:hover,:focus-visible,[data-active='true'])::after { opacity:1; transform:scaleX(1); }
-.showcase .journal-thumbnail img, .showcase .journal-image-reveal img { aspect-ratio:var(--cover-aspect-ratio); object-position:center; }
+.showcase :is(.journal-thumbnail,.journal-image-reveal) { aspect-ratio:var(--thumbnail-aspect-ratio); }
+.showcase .journal-thumbnail img, .showcase .journal-image-reveal img { height:100%; aspect-ratio:var(--thumbnail-aspect-ratio); object-position:center; }
 .showcase[data-local-hover] .journal-image-reveal { transform:none; }
 .showcase[data-local-hover] .journal-entry-link::after {
   opacity:1; background:var(--footer-paper); transform:scaleX(0); transition:transform var(--motion-hover) var(--motion-ease);
@@ -203,15 +205,11 @@ const Preview = linkedPreview ? 'a' : 'div';
   .showcase[data-preview-ready='true'] .journal-entry-link { width:100%; }
   .showcase:not([data-preview-ready='true']) .journal-entry-link { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .showcase .journal-preview-stage {
-    --preview-width:100cqw;
-    --preview-caption-space:calc(30px + var(--text-small) * 3.6);
-    --image-height-limit:max(0px,calc(100svh - var(--header-height) - var(--journal-sticky-height) - 48px - 2 * var(--preview-inset) - var(--preview-caption-space)));
-    --image-width:min(calc(var(--preview-width) - 2 * var(--preview-inset)),calc(var(--image-height-limit) * (var(--cover-aspect-ratio))));
-    --preview-height:calc(var(--image-width) / (var(--cover-aspect-ratio)) + 2 * var(--preview-inset) + var(--preview-caption-space));
-    top:max(calc(var(--header-height) + var(--journal-sticky-height) + 24px),calc((100svh + var(--header-height) + var(--journal-sticky-height) - var(--preview-height)) / 2));
-    width:var(--preview-width); margin-inline-start:calc(100% - var(--preview-width)); padding:var(--preview-inset);
+    position:relative; top:0;
+    width:100%; margin-inline-start:0; padding:var(--preview-inset);
   }
-  .showcase .journal-image-reveal { width:var(--image-width); transform-origin:center; }
+  .showcase .journal-preview-stage[data-preview-sticky='true'] { position:sticky; top:var(--preview-sticky-top); }
+  .showcase .journal-image-reveal { width:100%; transform-origin:center; }
   .showcase[data-paper-motion='true'] .journal-image-reveal {
     transform:perspective(1000px) translate3d(var(--paper-x,0px),var(--paper-y,0px),0)
       rotateX(var(--paper-rotate-x,0deg)) rotateY(var(--paper-rotate-y,0deg)) rotateZ(2deg);

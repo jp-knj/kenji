@@ -99,14 +99,17 @@ for route, destination in redirects.items():
     assert any(anchor.get('href') == destination for anchor in redirect.anchors), 'Redirects need a native fallback link'
     assert (DIST / destination.lstrip('/') / 'index.html') in content_pages
 
-# The archive and feed must include every Journal file exactly once, with the
-# same newest-first order. No content page may link through a retired route.
+# Editorial order includes the external Zenn article. The RSS feed contains
+# listed local articles only, newest first. Archived URLs remain accessible.
 article_urls = {'/' + route.removesuffix('index.html') for route in article_routes}
 archive = pages[DIST / 'journal/index.html']
 archive_urls = [anchor['href'] for anchor in archive.anchors if 'data-journal-entry' in anchor]
-assert len(archive_urls) == len(article_urls) and set(archive_urls) == article_urls
+listed_urls = ['/journal/why-yohaku/', '/journal/astro-rust/', '/journal/logo-motion/', '/journal/next-chapter/']
+zenn_url = 'https://zenn.dev/ignorant_kenji/articles/6f501784ee2812'
+assert archive_urls == listed_urls[:3] + [zenn_url] + listed_urls[3:]
 items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
-assert [urlsplit(item.findtext('link')).path for item in items] == archive_urls
+assert len(items) == len(listed_urls)
+assert {urlsplit(item.findtext('link')).path for item in items} == set(listed_urls)
 assert all(item.findtext('guid') == item.findtext('link') for item in items)
 feed_dates = [parsedate_to_datetime(item.findtext('pubDate')) for item in items]
 assert feed_dates == sorted(feed_dates, reverse=True)
@@ -115,7 +118,8 @@ for route in article_routes:
     assert 'article-topline' not in article.path.read_text(), 'Articles start with the opening directly beneath the shared header'
     assert any(anchor.get('href') == '/journal/' and anchor.get('aria-current') == 'page'
                for anchor in article.anchors)
-assert '/journal/water-field/' in home.refs
+assert '/journal/why-yohaku/' in home.refs
+assert not {'/journal/water-field/', '/journal/beyond-a-title/', '/journal/clouds-and-dots/'} & set(home.refs + archive.refs)
 for page in content_pages.values():
     assert not any(urlsplit(ref).path.startswith('/works/') for ref in page.refs), 'Use Journal URLs directly'
 assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'], home.sections
@@ -123,21 +127,21 @@ assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'],
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch.'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Kenji Wu', '吴 健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
+for text in ('Kenji Wu', '吴 健治', '株式会社プレイド', 'デザイン組織に所属するデザインエンジニア', 'GoやRustを使った開発', 'Astroチームと協力して', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
 # About keeps seven distinct photographs with their own captions and native
-# images. The monochrome portrait and six ink prints use separate render paths.
+# images. All seven photographs use the shared point-print renderer.
 about_html = html.split('id="about"', 1)[1].split('</section>', 1)[0]
 assert about_html.count('<figure ') == 7
 assert about_html.count('<img ') == 7
 assert about_html.count('<figcaption') == 7
 about_sources = re.findall(r'<img\b[^>]*src="([^"]+)"', about_html)
 assert len(set(about_sources)) == 7, 'Each About image should show a different photograph'
-assert about_html.count('data-shared-print="photo"') == 6
+assert about_html.count('data-shared-print="photo"') == 7
 assert 'about-station-person' not in about_html
 for caption in ('上海 安福路', 'FOSDEM', 'ベルギー アントワープ中央駅', 'JSNation', '浙江省 杭州 平海路', '浙江省 杭州 西湖'):
     assert caption in about_html, caption
@@ -149,7 +153,8 @@ hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
 assert 'data-ink-image' not in hero_html
 assert '<button' not in hero_html and 'data-print-replay' not in hero_html
-assert '余白に、' in hero_html and '遊び心' in hero_html and 'をもつ。' in hero_html
+assert '余白に、' in hero_html and '遊びごころを。' in hero_html
+assert 'ウェブで試したこと、旅や暮らしで気づいたこと。' in hero_html
 assert hero_html.count('class="hero-graphic"') == 1
 assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
 assert hero_html.count('data-logo-field') == 1
@@ -162,7 +167,8 @@ assert '<button' not in work_html and 'インクを通す' not in work_html
 assert 'data-print-horizontal' not in work_html and 'work-tools' not in work_html
 assert work_html.count('data-image-hover') == 2 and work_html.count('<svg') == 2
 assert 'data-shared-print' not in work_html and 'data-fluid-surface' not in work_html
-assert about_html.count('data-image-hover') == 1
+assert about_html.count('data-image-hover') == 0
+assert about_html.count('photo-processed') == 2
 assert 'data-ink-roll' not in work_html + about_html, 'Works and About have no automatic ink pass'
 journal_html = html.split('id="journal"', 1)[1].split('</section>', 1)[0]
 assert 'data-local-hover' in journal_html and 'data-journal-tilt' not in journal_html
@@ -170,16 +176,14 @@ assert journal_html.count('data-shared-print="photo"') == 1
 assert journal_html.count('data-image-hover') == journal_html.count('data-journal-entry')
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
 assert [anchor['href'] for anchor in journal_links] == [
-    'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
-    'https://zenn.dev/ignorant_kenji/articles/6f501784ee2812',
-    '/journal/clouds-and-dots/', '/journal/beyond-a-title/', '/journal/water-field/',
+    '/journal/astro-rust/', '/journal/logo-motion/', zenn_url, '/journal/next-chapter/',
 ]
-assert len({anchor['data-ink-image'] for anchor in journal_links}) == 5
+assert len({anchor['data-ink-image'] for anchor in journal_links}) == 4
 preview_links = [anchor for anchor in home.anchors if 'data-journal-preview-link' in anchor]
 assert len(preview_links) == 1, 'The Home preview image must be a native link'
 preview_link = preview_links[0]
 assert all(preview_link.get(name) == journal_links[0].get(name) for name in ('href', 'target', 'rel'))
-assert preview_link['aria-label'] == journal_links[0]['data-ink-title'] + '（新しいタブで開く）'
+assert preview_link['aria-label'] == journal_links[0]['data-ink-title']
 preview_rail = re.search(r'<div\b[^>]*class="journal-preview-rail"[^>]*>', html).group()
 assert 'aria-hidden' not in preview_rail, 'The preview link must be available to assistive technology'
 archive_links = [anchor for anchor in archive.anchors if 'data-journal-entry' in anchor]
@@ -191,12 +195,20 @@ assert archive_previews[0].get('target') is None
 home_journal_images = {anchor['href']: anchor['data-ink-image'] for anchor in journal_links}
 for anchor in archive_links:
     assert anchor.get('data-ink-image'), 'Every archived article needs a preview image'
+    if anchor['href'] == zenn_url:
+        assert anchor.get('target') == '_blank'
+        continue
     assert anchor.get('target') is None, 'Local articles keep native same-tab navigation'
     if anchor['href'] in home_journal_images:
         assert anchor['data-ink-image'] == home_journal_images[anchor['href']]
     article_page = pages[DIST / anchor['href'].lstrip('/') / 'index.html']
     cover = [image for image in article_page.images if 'data-print-source' in image]
-    assert len(cover) == 1 and cover[0]['src'] == anchor['data-ink-image'], 'Article covers must use the same asset as their thumbnails'
+    assert len(cover) == 1
+    assert cover[0].get('data-print-original', cover[0]['src']) == anchor.get('data-ink-original', anchor['data-ink-image']), 'Covers and thumbnails must share the original artwork'
+    thumbnails = [image for image in archive.images if image['src'] == anchor['data-ink-image']]
+    assert thumbnails and all(int(image['width']) * 4 == int(image['height']) * 5 for image in thumbnails), 'List assets must be 5:4 before scripts load'
+    assert cover[0]['src'] == anchor['data-ink-image'], 'One artwork is shared by list and article'
+    assert int(cover[0]['width']) * 4 == int(cover[0]['height']) * 5
 archive_html = archive.path.read_text()
 assert archive_html.count('data-journal-preview-image') == 1
 assert archive_html.count('data-journal-ink-transition') == 1
@@ -212,11 +224,11 @@ assert archive.class_scopes['journal-heading'] == home.class_scopes['journal-hea
 assert all(image.get('alt') is not None and image.get('width') and image.get('height')
            for image in archive.images)
 assert all('aria-expanded' not in anchor for anchor in journal_links)
-assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links[:2])
+assert all(anchor.get('target') == '_blank' and anchor.get('rel') == 'noopener noreferrer' for anchor in journal_links if anchor['href'] == zenn_url)
 assert html.count('data-journal-preview-image') == 1
 assert html.count('data-journal-ink-transition') == 1
 assert 'data-journal-cursor' not in html
-assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 5, 'All five articles select the adjacent preview'
+assert sum('data-ink-preview-trigger' in anchor for anchor in home.anchors) == 4, 'All Home articles select the adjacent preview'
 for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
@@ -254,10 +266,11 @@ assert all(image.get('loading') == 'lazy' for image in photos)
 assert all(int(image[axis]) > 0 for image in home.images for axis in ('width', 'height'))
 preloads = [link for link in home.links if link.get('as') == 'image']
 assert not preloads, 'The inline Hero must not preload a hidden photograph'
-works_cta = [anchor for anchor in home.anchors if anchor.get('href') == '#works']
-assert len(works_cta) == 1 and works_cta[0].get('aria-label') == 'つくったものを見る'
-cta_html = re.search(r'<a\b[^>]*href="#works"[^>]*>(.*?)</a>', hero_html, re.S).group(1)
+journal_cta = [anchor for anchor in home.anchors if anchor.get('href') == '#journal']
+assert len(journal_cta) == 1
+cta_html = re.search(r'<a\b[^>]*href="#journal"[^>]*>(.*?)</a>', hero_html, re.S).group(1)
 assert re.sub(r'<[^>]+>', '', cta_html).strip() == '↓'
+assert journal_cta[0].get('aria-label') == '記事を読む'
 assert re.search(r'<span\b[^>]*aria-hidden="true"[^>]*>↓</span>', cta_html)
 assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
@@ -271,7 +284,8 @@ assert len(common_modules) == 1, 'All routes must share the prefetch entry'
 home_modules = set(home.modules) - common_modules
 assert len(home_modules) == 1
 for page in content_pages.values():
-    assert len(page.modules) == 2 and all(ref and ref.startswith('/_astro/') for ref in page.modules)
+    assert len(page.modules) == (3 if page.path == DIST / 'journal/logo-motion/index.html' else 2)
+    assert all(ref and ref.startswith('/_astro/') for ref in page.modules)
     assert all(anchor.get('data-astro-prefetch') == 'false' for anchor in page.anchors if anchor.get('href') == '/feed.xml')
     if page is not home:
         assert home_modules.isdisjoint(page.modules)

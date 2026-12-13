@@ -52,6 +52,8 @@ function fixture(t, { localHover = false, motion = true, wide = true, brokenImag
     querySelector: selector => ({'[data-ink-reveal]':reveal,'[data-journal-preview-image]':image,'[data-journal-ink-transition]':canvas,'[data-journal-paper-trigger]':stage,
       '[data-journal-preview-link]':variant === 'showcase' ? reveal : null})[selector],
   });
+  // The frame's ratio comes from the stylesheet, independently of each cover.
+  root.style.setProperty('--thumbnail-aspect-ratio', '5/4');
   const document = Object.assign(new EventTarget(), {hidden:false,createElement:makeCanvas}), window = new EventTarget();
   const desktop = Object.assign(new EventTarget(), { matches: wide });
   const fine = Object.assign(new EventTarget(), { matches: true });
@@ -594,33 +596,37 @@ test('history restores the native cover synchronously and rejects a pending hove
   assert.equal(f.reveal.href, '/journal/mist/');
   assert.equal(f.reveal.dataset.vtImage, '/journal/mist/');
   assert.equal(f.image.dataset.printColor, 'true');
-  assert.equal(f.root.style['--cover-aspect-ratio'], '5/4');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'], '5/4');
+  assert.equal(f.root.style['--cover-aspect-ratio'], undefined);
   await f.loaded(0);
   f.elapse(1000);
   assert.equal(f.image.src, '/mist.webp', 'An earlier hover must not replace the restored cover');
-  assert.equal(f.root.style['--cover-aspect-ratio'], '5/4');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'], '5/4');
+  assert.equal(f.root.style['--cover-aspect-ratio'], undefined);
 });
 
-test('the preview frame changes ratio only when the corresponding image is committed', async t => {
+test('the 5:4 preview frame stays fixed through delayed and coalesced image changes', async t => {
   const f=fixture(t,{variant:'showcase',localHover:true});
-  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'],'5/4');
   f.hover(1);
-  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4','Keep the complete graphic while its replacement loads');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'],'5/4');
   await f.loaded(0);
   assert.equal(f.image.src,'/forest.webp');
-  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9');
+  assert.equal(f.root.style['--cover-aspect-ratio'],undefined,'A photograph cannot override the frame');
   f.hover(0); await f.loaded(1);
-  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9','Coalesced hover must keep the photograph’s frame');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'],'5/4');
   f.elapse(400);
   assert.equal(f.image.src,'/water.webp');
-  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'],'5/4');
+  assert.equal(f.root.style['--cover-aspect-ratio'],undefined);
 });
 
 test('initialization retains a cover already selected before the module arrived',t=>{
   const f=fixture(t,{variant:'showcase',localHover:true,initialImage:'forest'});
   assert.equal(f.reveal.href,'/journal/forest/');assert.equal(f.image.src,'/forest.webp');
   assert.equal(f.image.dataset.printOriginal,'/original-forest.webp');
-  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9');
+  assert.equal(f.root.style['--thumbnail-aspect-ratio'],'5/4');
+  assert.equal(f.root.style['--cover-aspect-ratio'],undefined);
 });
 
 test('posters and original GPU inputs stay paired on hover and native history restoration',async t=>{

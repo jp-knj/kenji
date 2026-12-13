@@ -22,12 +22,12 @@ export async function resolveHomeItems(items: readonly HomeItem[]): Promise<Home
     if (!entry) throw new Error(`Homepage references a missing journal entry: ${item.id}`);
     return {
       id: `journal-${entry.id}`,
-      title: entry.data.title,
+      title: item.title ?? entry.data.title,
       href: entryPath(entry),
       source: item.kind === 'journal' ? 'Journal' : entry.data.category,
       description: item.description ?? entry.data.description,
       date: entry.data.date,
-      visual: item.visual ?? (item.kind === 'journal' ? journalVisual(entry.id) : pointFieldVisual),
+      visual: item.visual ?? journalVisual(entry.id),
       external: false,
     };
   }));
