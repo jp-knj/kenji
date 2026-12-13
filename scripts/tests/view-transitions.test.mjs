@@ -6,7 +6,7 @@ import {createContext, runInContext} from 'node:vm';
 const source = readFileSync(new URL('../../public/view-transitions.js', import.meta.url), 'utf8');
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 const water = '/journal/water-field/';
-function fixture({reducedMotion = false, supported = true, path = '/journal/'} = {}) {
+function fixture({reducedMotion = false, supported = true, path = '/journal/', navigation = true, storage = new Map()} = {}) {
   const root = {dataset:{}}, styles = [], nodes = [], localTransitions = [];
   const reduced = Object.assign(new EventTarget(), {matches:reducedMotion});
   const document = Object.assign(new EventTarget(), {
@@ -22,7 +22,8 @@ function fixture({reducedMotion = false, supported = true, path = '/journal/'} =
   });
   const window = Object.assign(new EventTarget(), {
     location:new URL(`https://kenji.example${path}`), scrollY:0, innerHeight:900, innerWidth:1280,
-    matchMedia:()=>reduced, navigation:{activation:null},
+    matchMedia:()=>reduced, navigation:navigation?{activation:null}:undefined,
+    sessionStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
     getComputedStyle:node=>({display:node.hidden?'none':'block',visibility:node.hidden?'hidden':'visible'}),
     scrollTo({top}) { this.scrollY = top; },
   });
@@ -63,7 +64,7 @@ function fixture({reducedMotion = false, supported = true, path = '/journal/'} =
     const link = {href:'https://kenji.example/#top', target:'', hasAttribute:name=>name==='data-vt-brand'};
     return event('click', {button:0, target:{closest:()=>link}, ...properties}, document);
   }
-  return{root,window,document,reduced,styles,nodes,element,event,activation,transition,reveal,localTransitions,clickBrand};
+  return{root,window,document,reduced,styles,nodes,element,event,activation,transition,reveal,localTransitions,clickBrand,storage};
 }
 const named = node => node.style.getPropertyValue('view-transition-name');
 
@@ -80,6 +81,65 @@ test('same-origin routes animate with native history and no interception',async(
     t.ready.resolve();await flush();assert.equal(f.root.dataset.vtState,'active');
     t.finished.resolve();await flush();assert.equal(f.root.dataset.vtState,'complete');
   }
+});
+
+test('native transitions share their title and cover without the Navigation API',async()=>{
+  const storage=new Map();
+  for(const [from,to,type] of [['/journal/',water,'push'],[water,'/journal/','traverse']]) {
+    const outgoing=fixture({path:from,navigation:false,storage});
+    outgoing.event('pageswap',{viewTransition:outgoing.transition().api,activation:outgoing.activation(from,to,type)});
+    const incoming=fixture({path:to,navigation:false,storage});
+    const title=incoming.element({vtKey:water}),cover=incoming.element({vtImage:water});
+    const t=incoming.transition();incoming.event('pagereveal',{viewTransition:t.api});
+    assert.equal(incoming.root.dataset.vtFrom,from);assert.equal(incoming.root.dataset.vtTo,to);
+    assert.equal(named(title),'selected-title');assert.equal(named(cover),'selected-image');
+    assert.equal(storage.size,0,'Consume the handoff before another navigation can reuse it');
+    t.ready.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'active');
+    t.finished.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'complete');
+  }
+});
+
+test('the compatibility handoff distinguishes a Home link from browser back',()=>{
+  for(const type of ['push','traverse']) {
+    const storage=new Map(),outgoing=fixture({path:water,navigation:false,storage});
+    outgoing.event('pageswap',{viewTransition:outgoing.transition().api,activation:outgoing.activation(water,'/',type)});
+    const incoming=fixture({path:'/',navigation:false,storage});
+    const hero=incoming.element({}, {selector:'.hero-graphic'});
+    incoming.event('pagereveal',{viewTransition:incoming.transition().api});
+    assert.equal(incoming.root.dataset.vtAnimation,type==='push'?'home':'shared');
+    assert.equal(named(hero),type==='push'?'hero-mark':'');
+  }
+});
+
+test('missing or restricted storage keeps the native fade when navigation metadata is unavailable',async()=>{
+  for(const blocked of [false,true]) {
+    const f=fixture({path:water,navigation:false}),cover=f.element({vtImage:water});
+    if(blocked)Object.defineProperty(f.window,'sessionStorage',{get(){throw new Error('Storage blocked');}});
+    const t=f.transition();f.event('pagereveal',{viewTransition:t.api});
+    assert.equal(t.api.skips,0);assert.equal(named(cover),'');assert.equal(f.root.dataset.vtAnimation,'shared');
+    t.ready.resolve();await flush();assert.equal(f.root.dataset.vtState,'active');
+    t.finished.resolve();await flush();assert.equal(f.root.dataset.vtState,'complete');
+    assert.doesNotThrow(()=>f.event('pageswap',{viewTransition:f.transition().api,activation:f.activation(water,'/')}));
+  }
+});
+
+test('invalid or stale handoffs cannot select an unrelated cover',()=>{
+  const valid={from:{url:'https://kenji.example/journal/'},entry:{url:`https://kenji.example${water}`},navigationType:'push',at:Date.now()};
+  for(const record of ['not json',JSON.stringify({...valid,at:Date.now()-60000}),JSON.stringify({...valid,entry:{url:'https://kenji.example/journal/other/'}}),JSON.stringify({...valid,from:{url:'https://external.example/'}})]) {
+    const storage=new Map([['yohaku:page-transition',record]]),f=fixture({path:water,navigation:false,storage});
+    const cover=f.element({vtImage:water}),t=f.transition();f.event('pagereveal',{viewTransition:t.api});
+    assert.equal(named(cover),'');assert.equal(storage.size,0);assert.equal(t.api.skips,0);
+  }
+  const storage=new Map([['yohaku:page-transition',JSON.stringify(valid)]]),f=fixture({path:water,storage});
+  f.reveal('/');assert.equal(f.root.dataset.vtFrom,'/');assert.equal(storage.size,0);
+});
+
+test('ordinary navigations and direct page loads clear unused transition handoffs',()=>{
+  const storage=new Map([['yohaku:page-transition','old']]),f=fixture({storage});
+  f.event('pageswap',{viewTransition:null,activation:f.activation('/journal/',water)});
+  assert.equal(storage.size,0);
+  storage.set('yohaku:page-transition','old');
+  f.event('pagereveal',{viewTransition:null});assert.equal(storage.size,0);assert.equal(f.root.dataset.vtState,'initial');
 });
 
 test('Water Field promotes separate words and one visible cover, then releases all names',async()=>{

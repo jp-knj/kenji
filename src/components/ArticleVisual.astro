@@ -4,13 +4,14 @@ import FluidSurface from './FluidSurface.astro';
 interface Props { id: string; href: string; title: string; }
 const { id, href, title } = Astro.props;
 const visual = journalVisual(id);
+const image = visual.kind === 'image' ? visual.poster ?? visual.image : undefined;
 ---
-{visual.kind === 'image' && <figure class="article-visual" data-vt-image={href} aria-label={`${title}の表紙`}>
+{visual.kind === 'image' && <figure class="article-visual" data-vt-image={href} style={{'--cover-aspect-ratio': visual.aspectRatio}} aria-label={`${title}の表紙`}>
   <FluidSurface id="article-cover" print printInk="ochre">
-    <img src={visual.image.src} width={visual.image.width} height={visual.image.height} alt="" data-print-source data-print-color={id === 'water-field' ? 'true' : undefined} fetchpriority="high" />
+    <img src={image?.src} width={image?.width} height={image?.height} alt="" data-print-source data-print-original={visual.poster ? visual.image.src : undefined} data-print-color={id === 'water-field' ? 'true' : undefined} fetchpriority="high" />
   </FluidSurface>
 </figure>}
 <style>
 .article-visual { min-width:0; position:relative; margin:0; }
-.article-visual img { display:block; width:100%; height:auto; }
+.article-visual img { display:block; width:100%; height:auto; aspect-ratio:var(--cover-aspect-ratio); object-fit:cover; object-position:center; }
 </style>

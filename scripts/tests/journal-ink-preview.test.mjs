@@ -16,11 +16,11 @@ class Element extends EventTarget {
 }
 const event = (name, properties = {}) => Object.assign(new Event(name, { cancelable: true }), properties);
 
-function fixture(t, { localHover = false, motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false } = {}) {
+function fixture(t, { localHover = false, motion = true, wide = true, brokenImage = false, canvasAvailable = true, variant = 'default', resizeObserver = true, animationsAvailable = true, reducedMotion = false, initialImage = 'water' } = {}) {
   const pending = [], frames = new Map(), draws = [], operations = [], animations = [], timers = new Map();
   let serial = 0, now = 0;
-  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp`, inkTitle: name }), { href: `/journal/${name}/` }));
-  const image = Object.assign(new Element(), { src: '/water.webp', complete: true, naturalWidth: brokenImage ? 0 : 800, naturalHeight:600, getAttribute(name) { return this[name]; } });
+  const controls = ['water', 'forest', 'mist'].map(name => Object.assign(new Element({ inkImage: `/${name}.webp`, inkOriginal:`/original-${name}.webp`, inkTitle: name, inkAspect:name==='water'?'5/4':'16/9' }), { href: `/journal/${name}/` }));
+  const image = Object.assign(new Element(), { src: `/${initialImage}.webp`, complete: true, naturalWidth: brokenImage ? 0 : 800, naturalHeight:600, getAttribute(name) { return this[name]; } });
   const reveal = new Element();
   if (animationsAvailable) reveal.animate = (keyframes, options) => {
     const animation = {keyframes, options, started:now, canceled:false, cancel() { this.canceled=true; }, finish() { this.onfinish?.(); }};
@@ -586,6 +586,7 @@ test('history restores the native cover synchronously and rejects a pending hove
   const f = fixture(t, { variant:'showcase', localHover:true });
   f.hover(1);
   f.controls[2].dataset.inkColor = 'true';
+  f.controls[2].dataset.inkAspect = '5/4';
   f.window.dispatchEvent(new CustomEvent('siteviewtransitionprepare', {
     detail:{key:'/journal/mist/', section:f.section},
   }));
@@ -593,7 +594,42 @@ test('history restores the native cover synchronously and rejects a pending hove
   assert.equal(f.reveal.href, '/journal/mist/');
   assert.equal(f.reveal.dataset.vtImage, '/journal/mist/');
   assert.equal(f.image.dataset.printColor, 'true');
+  assert.equal(f.root.style['--cover-aspect-ratio'], '5/4');
   await f.loaded(0);
   f.elapse(1000);
   assert.equal(f.image.src, '/mist.webp', 'An earlier hover must not replace the restored cover');
+  assert.equal(f.root.style['--cover-aspect-ratio'], '5/4');
+});
+
+test('the preview frame changes ratio only when the corresponding image is committed', async t => {
+  const f=fixture(t,{variant:'showcase',localHover:true});
+  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4');
+  f.hover(1);
+  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4','Keep the complete graphic while its replacement loads');
+  await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9');
+  f.hover(0); await f.loaded(1);
+  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9','Coalesced hover must keep the photograph’s frame');
+  f.elapse(400);
+  assert.equal(f.image.src,'/water.webp');
+  assert.equal(f.root.style['--cover-aspect-ratio'],'5/4');
+});
+
+test('initialization retains a cover already selected before the module arrived',t=>{
+  const f=fixture(t,{variant:'showcase',localHover:true,initialImage:'forest'});
+  assert.equal(f.reveal.href,'/journal/forest/');assert.equal(f.image.src,'/forest.webp');
+  assert.equal(f.image.dataset.printOriginal,'/original-forest.webp');
+  assert.equal(f.root.style['--cover-aspect-ratio'],'16/9');
+});
+
+test('posters and original GPU inputs stay paired on hover and native history restoration',async t=>{
+  const f=fixture(t,{variant:'showcase',localHover:true});
+  f.hover(1);await f.loaded(0);
+  assert.equal(f.image.src,'/forest.webp');assert.equal(f.image.dataset.printOriginal,'/original-forest.webp');
+  f.window.dispatchEvent(new CustomEvent('siteviewtransitionprepare',{detail:{key:'/journal/mist/',section:f.section}}));
+  assert.equal(f.image.src,'/mist.webp');assert.equal(f.image.dataset.printOriginal,'/original-mist.webp');
+  delete f.controls[0].dataset.inkOriginal;
+  f.window.dispatchEvent(new CustomEvent('siteviewtransitionprepare',{detail:{key:'/journal/water/',section:f.section}}));
+  assert.equal(f.image.src,'/water.webp');assert.equal(f.image.dataset.printOriginal,'');
 });

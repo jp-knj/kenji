@@ -2,14 +2,14 @@
 title: AstroとRustで考えるフロントエンドツールチェーンの今
 date: 2026-10-24
 category: 登壇
-description: AstroとRustで考えるフロントエンドツールチェーンの今。Vue Fes Japan 2026での発表。
+description: AstroのコンパイラとMarkdown・MDXの処理を手がかりに、フロントエンドの開発ツールがどう変わっているのかを考えました。
 visual: orbit
 related: /journal/beyond-a-title/
 relatedTitle: 肩書きの、その先に
 relatedLabel: サイトについての制作ノート
 ---
 
-Vue Fes Japan 2026で、「AstroとRustで考えるフロントエンドツールチェーンの今」を発表しました。AstroのコンパイラとMarkdown / MDXの処理を手がかりに、ウェブをつくるための道具について考えた登壇です。
+Vue Fes Japan 2026での発表をもとに、開発の現場で考えたことをまとめました。
 
 ## 発表のテーマ
 
