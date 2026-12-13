@@ -17,7 +17,6 @@ import { siteIdentity } from '../data/site';
   themeColor="#2f57d8"
 >
   <a class="skip-link" href="#main">本文へスキップ</a>
-  <div class="reading-progress" aria-hidden="true"></div>
   <Header />
   <main id="main" class="portfolio-frame" data-page-frame>
     <InkHero />
@@ -33,10 +32,6 @@ import { siteIdentity } from '../data/site';
 </BaseLayout>
 
 <style>
-.reading-progress {
-  position:fixed; z-index:80; top:0; left:0; height:3px; width:0;
-  background:var(--footer-paper); pointer-events:none;
-}
 .portfolio-frame { border:0; width:var(--frame-width); max-width:var(--frame-max); margin:0 auto; }
 .portfolio-frame :global(.page-width) { width:100%; max-width:none; }
 .portfolio-frame :global(section[id]) { scroll-margin-top:var(--section-scroll-margin,24px); }

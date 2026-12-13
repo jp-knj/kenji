@@ -1,10 +1,11 @@
 import { mountReadingProgress } from './reading-progress.js';
 import { createEventScope } from './event-scope.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
-import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
 import { mountEditorialMotion } from './editorial-motion.js';
 import { mountPaperGrain } from './paper-grain.js';
+import { mountTypeMotion } from './type-motion.js';
+import { mountImageHover } from './logo-hover.js';
 
 mountEditorialMotion(document);
 mountPaperGrain(document);
@@ -15,9 +16,8 @@ events.on(window, 'pagehide', event => { if (!event.persisted) events.dispose();
 let sharedPrint;
 try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Print unavailable.', error); }
-let fluidSurfaces;
-try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
-catch (error) { console.warn('Images are using their static surfaces.', error); }
+mountTypeMotion(document.querySelector('main'));
+for (const image of document.querySelectorAll('[data-image-hover]')) mountImageHover(image);
 let journalPreview;
 try {
   journalPreview = mountJournalPreview(document.querySelector('[data-journal-preview]'), {
@@ -28,7 +28,6 @@ const syncMotion = () => {
   const motion = !reduced.matches;
   sharedPrint?.setMotion(motion);
   journalPreview?.setMotion(motion);
-  fluidSurfaces?.setMotion(motion);
 };
 events.on(reduced, 'change', syncMotion);
 events.on(window, 'pageshow', syncMotion);

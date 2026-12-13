@@ -1,11 +1,40 @@
-/* Page navigation stays immediate. Only the first opening and manual replay animate. */
-@view-transition { navigation: none; }
-
-[data-vt-key] { width: fit-content; max-width: 100%; }
-
-/* An older cached page may still request a transition into this document. */
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation: none !important;
+/* The head controller opts in only when the native lifecycle is available. */
+@view-transition { navigation:none; }
+:root { --page-motion-duration:780ms; --page-motion-ease:cubic-bezier(.22,1,.36,1); }
+[data-vt-key] { width:fit-content; max-width:100%; }
+::view-transition { pointer-events:none; }
+::view-transition-group(*) {
+  animation-duration:var(--page-motion-duration);
+  animation-timing-function:var(--page-motion-ease);
+}
+::view-transition-old(root) { animation:page-out 180ms ease-out both; }
+::view-transition-new(root) { animation:page-in 360ms ease-out 320ms both; }
+::view-transition-group(site-header) { z-index:20; }
+::view-transition-group(selected-image) { z-index:2; overflow:clip; }
+::view-transition-old(selected-image), ::view-transition-new(selected-image) {
+  width:100%; height:100%; object-fit:cover; mix-blend-mode:normal;
+  animation-duration:200ms;
+}
+::view-transition-group(selected-title),
+::view-transition-group(selected-title-0), ::view-transition-group(selected-title-1),
+::view-transition-group(journal-title-0), ::view-transition-group(journal-title-1) { z-index:3; }
+::view-transition-old(selected-title), ::view-transition-new(selected-title),
+::view-transition-old(selected-title-0), ::view-transition-new(selected-title-0),
+::view-transition-old(selected-title-1), ::view-transition-new(selected-title-1),
+::view-transition-old(journal-title-0), ::view-transition-new(journal-title-0),
+::view-transition-old(journal-title-1), ::view-transition-new(journal-title-1) {
+  height:100%; width:100%; mix-blend-mode:normal;
+}
+::view-transition-new(hero-field) { animation:page-field-in 560ms var(--page-motion-ease) both; }
+::view-transition-group(hero-mark) { z-index:4; }
+::view-transition-new(hero-mark) { animation:page-in 380ms ease-out 160ms both; }
+::view-transition-group(hero-byline) { z-index:5; }
+::view-transition-new(hero-byline) { animation:page-field-in 360ms var(--page-motion-ease) 260ms both; }
+::view-transition-group(hero-note) { z-index:6; }
+::view-transition-new(hero-note) { animation:page-field-in 360ms var(--page-motion-ease) 420ms both; }
+@keyframes page-out { to { opacity:0; } }
+@keyframes page-in { from { opacity:0; } to { opacity:1; } }
+@keyframes page-field-in { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+@media(prefers-reduced-motion:reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none!important; }
 }

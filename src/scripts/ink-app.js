@@ -1,12 +1,12 @@
+import { mountWorkSwitch } from './work-switch.js';
+import { mountTypeMotion } from './type-motion.js';
 import { createEventScope } from './event-scope.js';
-import { mountReadingProgress } from './reading-progress.js';
 import { mountEditorialMotion } from './editorial-motion.js';
 import { mountJournalPreview } from './journal-ink-preview.js';
-import { mountFluidSurfaces } from './fluid-surfaces.js';
 import { mountSharedPrint } from './shared-print.js';
 import { mountPaperGrain } from './paper-grain.js';
 import { mountAboutSticky } from './about-sticky.js';
-import { mountLogoHover } from './logo-hover.js';
+import { mountLogoHover, mountImageHover } from './logo-hover.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -18,11 +18,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let sharedPrint;
 try { sharedPrint = mountSharedPrint(document, { motion: !reduced.matches }); }
 catch (error) { console.warn('Print unavailable.', error); }
-let fluidSurfaces;
-try { fluidSurfaces = mountFluidSurfaces(document, { motion: !reduced.matches }); }
-catch (error) { console.warn('Images are using their static surfaces.', error); }
+// Keep the native link boxes still during title and artwork transitions.
 mountEditorialMotion(document);
 mountLogoHover(document);
+mountTypeMotion(document.querySelector('main'));
+mountWorkSwitch(document.querySelector('[data-work-switch]'));
+for (const image of document.querySelectorAll('[data-image-hover]:not(.work-art)')) mountImageHover(image);
 mountPaperGrain(document);
 mountAboutSticky(document);
 let journalPreview;
@@ -32,17 +33,8 @@ catch (error) { console.warn('The Journal is using its static thumbnails.', erro
 function syncMotion() {
   const motion = !reduced.matches;
   sharedPrint?.setMotion(motion);
-  fluidSurfaces?.setMotion(motion);
   journalPreview?.setMotion(motion);
 }
 events.on(reduced, 'change', syncMotion);
 events.on(window, 'pageshow', syncMotion);
 syncMotion();
-
-mountReadingProgress(document.querySelector('.reading-progress'), {
-  measure() {
-    const range = document.documentElement.scrollHeight - innerHeight;
-    return range > 0 ? scrollY / range : 0;
-  },
-  paint(element, fraction) { element.style.width = `${fraction * 100}%`; },
-});

@@ -1,97 +1,67 @@
 ---
 import { LOGO_OPENING as motion } from '../data/motion.js';
 const variables = `:root{${Object.entries(motion).map(([key,value]) => `--opening-${key}:${value}ms`).join(';')}}`;
-type Frame = { at:number; inset:number[]; opacity?:number; shift?:number };
-// WAAPI in the reference eases the whole sequence. Sample that curve once at
-// build time, rather than restarting the easing at each CSS keyframe.
-function ease(x:number) {
-  const curve = (t:number, a:number, b:number) => 3 * (1-t)**2 * t * a + 3 * (1-t) * t*t * b + t**3;
-  let low=0, high=1;
-  for (let i=0; i<24; i++) { const t=(low+high)/2; if (curve(t,.39,.18)<x) low=t; else high=t; }
-  return curve((low+high)/2,.12,1);
-}
-function sequence(name:string, frames:Frame[]) {
-  return `@keyframes ${name}{${Array.from({length:26},(_,index) => {
-    const progress=index===25?1:ease(index/25);
-    const right=frames.findIndex((frame,i) => i>0 && frame.at>=progress);
-    const end=right<0?frames.length-1:right, a=frames[end-1], b=frames[end];
-    const mix=(from:number,to:number) => +(from+(to-from)*(progress-a.at)/(b.at-a.at)).toFixed(4);
-    const clip=a.inset.map((value,i) => `${mix(value,b.inset[i])}%`).join(' ');
-    const opacity=a.opacity===undefined?'':`opacity:${mix(a.opacity,b.opacity!)};`;
-    const shift=a.shift===undefined?'':`translate:0 calc(var(--plate-shift) * ${mix(a.shift,b.shift!)});`;
-    return `${index*4}%{clip-path:inset(${clip});${opacity}${shift}}`;
-  }).join('')}}`;
-}
-const band=[63,100,32,0], spread=[58,3,29,0], full=[0,0,0,0];
-const keyframes = sequence('field-spread',[{at:0,inset:band},{at:.4,inset:spread},{at:1,inset:full}])
-  + sequence('field-underprint',[
-    {at:0,inset:band,opacity:1,shift:1},{at:.4,inset:spread,opacity:1,shift:1},
-    {at:.8,inset:full,opacity:1,shift:.65},{at:1,inset:full,opacity:0,shift:0},
-  ]) + sequence('note-underprint',[
-    {at:0,inset:[0,100,0,0],opacity:1,shift:1},{at:.77,inset:[0,4,0,0],opacity:1,shift:.68},
-    {at:1,inset:full,opacity:0,shift:0},
-  ]);
+// Sample the same quartic in/out curve for each full-height plate at build time.
+const quartic = Array.from({ length:33 }, (_, i) => {
+  const t = i / 32;
+  return +(t < .5 ? 8 * t ** 4 : 1 - 8 * (1 - t) ** 4).toFixed(5);
+}).join(',');
+const easing = `@supports (animation-timing-function:linear(0,1)){:root{--plate-ease:linear(${quartic})}}`;
 ---
-<style is:inline set:html={variables + keyframes}></style>
+<style is:inline set:html={variables + easing}></style>
 <style is:global>
 [data-field-plate], [data-field-material], [data-note-plate], [data-sheet-material] {
   position:absolute; inset:0; pointer-events:none; z-index:0;
 }
-[data-field-plate], [data-note-plate] { opacity:0; --plate-shift:15px; }
+[data-field-plate], [data-note-plate] { display:none; }
 [data-field-plate='navy'] { background:#091d70; }
 [data-field-plate='cream'], [data-note-plate='cream'] { background:var(--paper); }
-[data-field-plate='cream'], [data-note-plate='ochre'] { --plate-shift:-15px; }
 [data-note-plate='ochre'] { background:#b58b4b; }
-[data-field-material] { background:var(--blue); }
+[data-field-material] { background:var(--blue); isolation:isolate; }
+/* The same paper continues underneath the opener and the settled logo. */
+[data-field-material]::before {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:url('/assets/textures/natural-paper.png') repeat; background-size:380px;
+  filter:brightness(.55) contrast(8); mix-blend-mode:overlay; opacity:.46;
+}
 [data-sheet-material] { background:var(--footer-paper); }
 [data-field-material]::after, [data-sheet-material]::after {
   content:''; position:absolute; inset:0; pointer-events:none; opacity:.1;
   background:url('/assets/textures/natural-paper.png') repeat; background-size:580px;
   mix-blend-mode:multiply;
 }
-[data-sheet-scan] {
-  position:absolute; z-index:4; pointer-events:none; opacity:0;
-  width:90%; height:2px; left:5%; bottom:26%; transform-origin:left;
-  background:linear-gradient(90deg,transparent,#091d70 13%,#091d70 86%,transparent);
-}
 @media(prefers-reduced-motion:no-preference) {
-  html[data-hero-entrance='waiting'] .ink-hero-field [data-field-material],
   html[data-hero-entrance='waiting'] .ink-hero-note:not([data-sheet-settled]) :is([data-sheet-material],[data-sheet-content]) { opacity:0; }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-plate],
-  [data-loading-state='assembling'] [data-field-plate] {
-    animation:field-underprint var(--opening-plateDuration) linear var(--opening-plateDelay) both;
+
+  /* Each opaque plate takes seven stagger intervals to cover its predecessor.
+     The loader zooms the stack alone, preserving the logo's FLIP measurements. */
+  [data-loading-state='assembling'] .loading-plates {
+    --pass:calc(7 * var(--opening-plateStagger));
+    --start:var(--opening-plateDelay);
+    --step:var(--opening-plateStagger);
+    animation:plate-zoom calc(var(--opening-fieldDelay) + var(--pass)) linear both;
   }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-plate='cream'],
-  [data-loading-state='assembling'] [data-field-plate='cream'] {
-    animation-delay:calc(var(--opening-plateDelay) + var(--opening-plateStagger));
+  [data-loading-state='assembling'] [data-field-material] { --at:var(--opening-fieldDelay); }
+
+  /* Let the two underprints enter as the logo docks. The vermilion sheet
+     reaches the left text margin just before the first line is legible. */
+  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) {
+    --pass:calc(7 * var(--opening-notePlateStagger));
+    --start:calc(var(--opening-notePlateDelay) - 2 * var(--opening-notePlateStagger));
+    --step:var(--opening-notePlateStagger);
   }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-field-material],
-  [data-loading-state='assembling'] [data-field-material] {
-    animation:field-spread var(--opening-fieldDuration) linear var(--opening-fieldDelay) backwards;
+  [data-sheet-material] { --at:var(--opening-notePlateDelay); }
+  [data-field-plate='cream'], [data-note-plate='ochre'] { --at:calc(var(--start) + var(--step)); }
+
+  [data-loading-state='assembling'] .loading-plates > *,
+  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) :is([data-note-plate],[data-sheet-material]) {
+    display:block;
+    animation:plate-cover var(--pass) var(--plate-ease,cubic-bezier(.76,0,.24,1)) var(--at,var(--start)) backwards;
   }
-  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) [data-note-plate] {
-    animation:note-underprint var(--opening-notePlateDuration) linear var(--opening-notePlateDelay) both;
-  }
-  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) [data-note-plate='ochre'] {
-    animation-delay:calc(var(--opening-notePlateDelay) + var(--opening-notePlateStagger));
-  }
-  html[data-hero-entrance='ready'] .ink-hero-note:not([data-sheet-settled]) :is([data-sheet-material],[data-sheet-content]) {
-    animation:note-spread var(--opening-noteDuration) cubic-bezier(.39,.12,.18,1) var(--opening-noteDelay) backwards;
-  }
-  html[data-hero-entrance='ready'] .ink-hero-field [data-sheet-scan],
-  [data-loading-state='assembling'] [data-sheet-scan] { animation:opening-scan 930ms ease-out 40ms; }
 }
-@keyframes note-spread {
-  from { clip-path:inset(0 100% 0 0); transform:translate(-12px,6px); }
-  to { clip-path:inset(0); transform:translate(0,0); }
+@keyframes plate-cover {
+  from { clip-path:inset(0 0 0 100%); }
+  to { clip-path:inset(0); }
 }
-@keyframes opening-scan {
-  0% { opacity:0; transform:translateY(-42px) scaleX(.08); }
-  28% { opacity:.75; transform:translateY(-22px) scaleX(1); }
-  100% { opacity:0; transform:translateY(28px) scaleX(1); }
-}
-@media(max-width:740px) {
-  [data-field-plate], [data-note-plate] { --plate-shift:8px; }
-  [data-field-plate='cream'], [data-note-plate='ochre'] { --plate-shift:-8px; }
-}
+@keyframes plate-zoom { from { transform:scale(.9); } to { transform:scale(1.1); } }
 </style>

@@ -112,8 +112,7 @@ feed_dates = [parsedate_to_datetime(item.findtext('pubDate')) for item in items]
 assert feed_dates == sorted(feed_dates, reverse=True)
 for route in article_routes:
     article = pages[DIST / route]
-    assert any(anchor.get('href') == '/journal/' and 'back-link' in anchor.get('class', '').split()
-               for anchor in article.anchors)
+    assert 'article-topline' not in article.path.read_text(), 'Articles start with the opening directly beneath the shared header'
     assert any(anchor.get('href') == '/journal/' and anchor.get('aria-current') == 'page'
                for anchor in article.anchors)
 assert '/journal/water-field/' in home.refs
@@ -124,14 +123,14 @@ assert home.sections == ['top', 'works-section', 'about', 'journal', 'contact'],
 html = home.path.read_text()
 assert {'Things made.', 'A little about me.', 'In the making.', 'Keep in touch.'} <= set(home.headings)
 assert {'top', 'works', 'about', 'journal', 'contact'} <= home.ids
-for text in ('Wu Kenji', '吴健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
+for text in ('Wu Kenji', '吴 健治', 'PLAID, Inc.', 'のデザイン組織に所属するデザインエンジニアです。', 'アントワープ中央駅', 'GitHub', '新しいタブで開く'):
     assert text in html, text
 for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 '01 — HELLO', 'A place for curiosity.', 'SELECTED WORKS',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
 # About keeps seven distinct photographs with their own captions and native
-# images; monochrome/print windows do not duplicate source images in the DOM.
+# images. The monochrome portrait and six ink prints use separate render paths.
 about_html = html.split('id="about"', 1)[1].split('</section>', 1)[0]
 assert about_html.count('<figure ') == 7
 assert about_html.count('<img ') == 7
@@ -153,17 +152,22 @@ assert '<button' not in hero_html and 'data-print-replay' not in hero_html
 assert '余白に、' in hero_html and '遊び心' in hero_html and 'をもつ。' in hero_html
 assert hero_html.count('class="hero-graphic"') == 1
 assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
-assert {'hero-thought', 'hero-thought-second', 'works-heading', 'about-heading', 'journal-heading', 'closing-heading'} <= {item.get('data-fluid-surface') for item in home.heading_surfaces}
+assert hero_html.count('data-logo-field') == 1
+assert not home.heading_surfaces and not archive.heading_surfaces, 'Home and archive headings must stay still during local image gestures'
 for page in content_pages.values():
-    assert page.heading_surfaces, 'Page headings use the shared water response'
-    assert all(item.get('data-fluid-strength') == '0.65' and 'data-fluid-text' in item for item in page.heading_surfaces)
+    assert not page.heading_surfaces, 'Native headings remain readable during shared artwork transitions'
 
 work_html = html.split('id="works-section"', 1)[1].split('</section>', 1)[0]
 assert '<button' not in work_html and 'インクを通す' not in work_html
 assert 'data-print-horizontal' not in work_html and 'work-tools' not in work_html
-assert work_html.count('data-shared-print="art"') == 2
-assert work_html.count('data-ink-roll="none"') == 2, 'Works images stay complete on entry'
-assert about_html.count('data-ink-roll="none"') == 7, 'About photos have no automatic ink pass'
+assert work_html.count('data-image-hover') == 2 and work_html.count('<svg') == 2
+assert 'data-shared-print' not in work_html and 'data-fluid-surface' not in work_html
+assert about_html.count('data-image-hover') == 1
+assert 'data-ink-roll' not in work_html + about_html, 'Works and About have no automatic ink pass'
+journal_html = html.split('id="journal"', 1)[1].split('</section>', 1)[0]
+assert 'data-local-hover' in journal_html and 'data-journal-tilt' not in journal_html
+assert journal_html.count('data-shared-print="photo"') == 1
+assert journal_html.count('data-image-hover') == journal_html.count('data-journal-entry')
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
 assert [anchor['href'] for anchor in journal_links] == [
     'https://speakerdeck.com/knj/astro-to-rust-de-kangaeru-no-ima',
@@ -190,10 +194,16 @@ for anchor in archive_links:
     assert anchor.get('target') is None, 'Local articles keep native same-tab navigation'
     if anchor['href'] in home_journal_images:
         assert anchor['data-ink-image'] == home_journal_images[anchor['href']]
+    article_page = pages[DIST / anchor['href'].lstrip('/') / 'index.html']
+    cover = [image for image in article_page.images if 'data-print-source' in image]
+    assert len(cover) == 1 and cover[0]['src'] == anchor['data-ink-image'], 'Article covers must use the same asset as their thumbnails'
 archive_html = archive.path.read_text()
 assert archive_html.count('data-journal-preview-image') == 1
 assert archive_html.count('data-journal-ink-transition') == 1
 assert 'data-journal-variant="showcase"' in archive_html
+assert 'data-local-hover' in archive_html and 'data-journal-tilt' not in archive_html
+assert archive_html.count('data-image-hover') == len(archive_links)
+assert 'data-article-progress' not in archive_html
 assert re.search(r'<h1\b[^>]*id="journal-heading"', archive_html)
 assert archive_html.count('data-shared-print="photo"') == 1
 assert archive_html.count('data-shared-print="paper"') == 1
@@ -211,15 +221,15 @@ for page in content_pages.values():
     assert {'/view-transitions.css', '/view-transitions.js'} <= set(page.refs)
     assert 'interaction-notice' not in page.ids, 'Article navigation must not open an interaction dialog'
     page_html = page.path.read_text()
-    header = re.search(r'<header\b[^>]*data-site-header[^>]*>.*?</header>', page_html, re.S).group()
+    headers = re.findall(r'<header\b[^>]*\bdata-site-header\b[^>]*>.*?</header>', page_html, re.S)
+    assert len(headers) == 1, 'Each document has one fixed header snapshot'
+    header = headers[0]
     assert re.findall(r'href="([^"]+)"', header) == ['#top' if page is home else '/', '/journal/'], 'The shared header contains the brand and Journal link'
-    assert page_html.count('data-site-header') == 1, 'Each document has one fixed header snapshot'
     assert page.class_scopes['site-header'] == home.class_scopes['site-header']
     assert page.class_scopes['site-footer'] == home.class_scopes['site-footer']
     footer = re.search(r'<footer\b[^>]*>.*?</footer>', page_html, re.S).group()
-    assert '© 2026 Wu Kenji' in footer and 'ローディングをもう一度見る' in footer
-    replay = [button for button in page.buttons if 'data-loading-replay' in button]
-    assert len(replay) == 1 and replay[0].get('type') == 'button' and 'hidden' in replay[0], 'Replay is enhanced only when JavaScript and motion are available'
+    assert '© 2026 Wu Kenji' in footer
+    assert not any('data-loading-replay' in button for button in page.buttons), 'The loading replay control is retired'
     loading = re.findall(r'<div\b[^>]*data-loading-screen\b[^>]*>', page_html)
     assert len(loading) == 1 and f'data-loading-auto="{str(page is home).lower()}"' in loading[0]
     if page is not home:

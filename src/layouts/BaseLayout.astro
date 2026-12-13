@@ -26,6 +26,7 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
   <link rel="preload" href="/assets/fonts/syne-variable.woff2" as="font" type="font/woff2" crossorigin />
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
+  <link rel="expect" href="#page-transition-ready" blocking="render" />
   <SheetMotion />
   <!-- Native navigation policy is set before first paint. -->
   <script is:inline src="/view-transitions.js"></script>
@@ -33,6 +34,7 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
 <body class={bodyClass}>
   <LoadingScreen automatic={bodyClass.split(' ').includes('ink-home')} />
   <slot />
+  <span id="page-transition-ready" hidden></span>
 </body>
 </html>
 
@@ -45,6 +47,7 @@ html:root {
   --grid-line:#3e3d3f38; --frame-width:calc(100% - 48px); --frame-max:1800px;
   --section-inset:clamp(24px,3.2vw,56px); --gutter:var(--section-inset);
   --section-space:clamp(220px,20vw,360px); --section-gap:clamp(28px,3vw,48px); --content-gap:clamp(12px,1.5vw,24px);
+  --editorial-section-space:clamp(96px,10vw,180px); --sticky-heading-inset:16px;
   --section-heading-size:clamp(32px,5vw,80px); --closing-heading-size:clamp(40px,5.5vw,88px);
   --content-max-width:1800px; --display-weight:650; --header-height:76px;
   --home-hero-height:min(1000px,105svh);

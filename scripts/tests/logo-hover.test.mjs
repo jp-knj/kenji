@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
-async function fixture(t, { deferred = false, gpu = true, entrance = 'skipped' } = {}) {
+async function fixture(t, { deferred = false, gpu = true, entrance = 'skipped', image = false } = {}) {
   let now = 0, serial = 0, intersect, resize;
   const frames = new Map(), timers = new Map(), renderers = [], attached = new Set();
   const box = { left:100, top:200, width:1000, height:175 };
-  const source = { getBoundingClientRect:() => box };
-  const mark = { dataset:{}, querySelector:() => source, append:canvas => attached.add(canvas) };
+  const source = { getBoundingClientRect:() => image ? { ...box, width:box.width * 2 } : box };
+  const mark = Object.assign(new EventTarget(), { dataset:{}, querySelector:() => source,
+    getBoundingClientRect:() => box, append:canvas => attached.add(canvas) });
   const field = Object.assign(new EventTarget(), { querySelector:() => mark });
   const loader = { dataset:{ loadingState:'complete' } };
   const reduced = Object.assign(new EventTarget(), { matches:false });
@@ -38,7 +39,7 @@ async function fixture(t, { deferred = false, gpu = true, entrance = 'skipped' }
       renderers.push(renderer); return renderer;
     } },
   });
-  const controller = module.namespace.mountLogoHover(document);
+  const controller = image ? module.namespace.mountImageHover(mark) : module.namespace.mountLogoHover(document);
   t.after(() => controller.destroy());
   const send = (target, type, props = {}) => {
     const event = Object.assign(new Event(type, { cancelable:true }), props);
@@ -52,9 +53,29 @@ async function fixture(t, { deferred = false, gpu = true, entrance = 'skipped' }
   const show = async (visible = true) => { intersect([{ isIntersecting:visible }]); await Promise.resolve(); };
   return { mark, field, loader, document, window, reduced, frames, timers, renderers, attached, box, controller,
     show, send, advance, resize:() => resize(),
-    move:(x, y, type = 'mouse') => send(field, 'pointermove', { clientX:x, clientY:y, pointerType:type }),
+    move:(x, y, type = 'mouse') => send(image ? mark : field, 'pointermove', { clientX:x, clientY:y, pointerType:type }),
   };
 }
+
+test('image covers allocate on first contact and follow the logo trail within the visible crop', async t => {
+  const logo = await fixture(t), image = await fixture(t, { image:true });
+  Object.assign(image.box, { width:400, height:300 });
+  await logo.show(); await image.show();
+  image.move(550,350);
+  assert.equal(image.renderers.length,0,'The cropped-out part of a photograph is not interactive');
+  logo.move(350,287.5); image.move(200,350);
+  await Promise.resolve();
+  for (const f of [logo,image]) { f.advance(16); f.advance(100); }
+  logo.move(850,287.5); image.move(400,350);
+  for (const f of [logo,image]) f.advance(116);
+  assert.equal(image.mark.dataset.logoHover,'');
+  assert.deepEqual(image.renderers[0].draws,logo.renderers[0].draws);
+  image.advance(999); assert.equal(image.frames.size,1);
+  image.advance(1000); assert.equal(image.frames.size,0);
+  assert.equal(image.mark.dataset.logoHover,undefined);
+  await image.show(false); assert.equal(image.attached.size,0);
+  await image.show(); assert.equal(image.renderers.length,1,'Re-entry leaves the cover native');
+});
 
 test('only logo coordinates create pulses; Y and U supply distinct local positions', async t => {
   const f = await fixture(t); await f.show();

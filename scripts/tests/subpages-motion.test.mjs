@@ -4,16 +4,19 @@ import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
-async function fixture({ reducedMotion = false, choice = 'on', articleBounds = null, scrollY = 0, progress = null, failedPrint = false } = {}) {
+async function fixture({ reducedMotion = false, choice = 'on', articleBounds = null, scrollY = 0, progress = null, failedPrint = false, archive = false } = {}) {
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
   const windowEvents = new EventTarget();
   const journalPreviews = [], surfaces = [], prints = [];
+  const main = {}, images = [{}, {}], mountedImages = [], mountedType = [];
   function controller(list, options) {
     const instance = { motion: options.motion, setMotion(enabled) { this.motion = enabled; } };
     list.push(instance);
     return instance;
   }
   const dependencies = {
+    './type-motion.js': { mountTypeMotion: root => mountedType.push(root) },
+    './logo-hover.js': { mountImageHover: image => mountedImages.push(image) },
     './shared-print.js': {
       mountSharedPrint: (_root, options) => {
         if (failedPrint) throw new Error('Print unavailable');
@@ -31,10 +34,12 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
     window: windowEvents,
     sessionStorage: { getItem: () => choice },
     document: {
+      body: { classList: { contains: name => archive && name === 'journal-list-page' } },
       documentElement: { scrollHeight: 3000 },
       querySelector: selector => selector === '[data-article-progress]' ? progress
+        : selector === 'main' ? main
         : selector === '.article-copy' && articleBounds ? { getBoundingClientRect: () => articleBounds } : null,
-      querySelectorAll: () => [],
+      querySelectorAll: selector => selector === '[data-image-hover]' ? images : [],
     },
     innerHeight: 800, scrollY,
     requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
@@ -43,19 +48,38 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
   });
   await loadModule(new URL('../../src/scripts/subpages.js', import.meta.url), context, dependencies);
   return {
-    reduced, windowEvents, journalPreviews, surfaces, prints,
+    reduced, windowEvents, journalPreviews, surfaces, prints, main, images, mountedImages, mountedType,
     assertMotion(expected) {
       assert.deepEqual(journalPreviews.map(item => item.motion), [expected]);
-      assert.deepEqual(surfaces.map(item => item.motion), [expected]);
+      assert.deepEqual(surfaces.map(item => item.motion), []);
       assert.deepEqual(prints.map(item => item.motion), failedPrint ? [] : [expected]);
     },
   };
 }
 
-test('Journal opens with a single preview regardless of the retired stored preference', async () => {
+test('reading pages open with a single preview regardless of the retired stored preference', async () => {
   for (const choice of [null, 'on', 'off']) {
     const reading = await fixture({ choice });
     reading.assertMotion(true);
+    assert.deepEqual(reading.mountedType, [reading.main]);
+    assert.deepEqual(reading.mountedImages, reading.images);
+  }
+});
+
+test('the archive shares home image and type motion without mounting the fluid controller', async () => {
+  for (const failedPrint of [false, true]) {
+    const archive = await fixture({ archive: true, reducedMotion: true, failedPrint });
+    assert.deepEqual(archive.mountedType, [archive.main]);
+    assert.deepEqual(archive.mountedImages, archive.images);
+    archive.assertMotion(false);
+    archive.reduced.matches = false;
+    archive.reduced.dispatchEvent(new Event('change'));
+    archive.assertMotion(true);
+    archive.reduced.matches = true;
+    archive.windowEvents.dispatchEvent(new Event('pageshow'));
+    archive.assertMotion(false);
+    assert.equal(archive.mountedType.length, 1);
+    assert.equal(archive.mountedImages.length, 2);
   }
 });
 
