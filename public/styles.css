@@ -42,6 +42,7 @@
   --motion-reveal:650ms;
   --font-latin:'Syne';
   --font-japanese:'Zen Kaku Gothic New';
+  --font-date:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
   --font-family:var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;
   --display:var(--font-family);
   --sans:var(--font-family);
