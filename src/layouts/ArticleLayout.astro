@@ -85,6 +85,12 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-copy :global(pre) { max-width:100%; overflow-x:auto; padding:20px; margin:24px 0; }
 .article-copy :global(pre code) { padding:0; background:transparent; }
 .article-copy :global(img) { max-width:100%; height:auto; }
+.article-copy :global(.article-photo) { margin:48px 0; }
+.article-copy :global(.article-photo img) { display:block; width:100%; height:auto; }
+.article-copy :global(.article-photo-portrait) { max-width:560px; margin-inline:auto; }
+.article-copy :global(.article-photo figcaption) {
+  margin-top:12px; font:400 var(--text-small)/1.7 var(--sans);
+}
 .article-toc {
   min-width:0; position:sticky; top:calc(var(--header-height) + 24px);
   border-top:1px solid var(--ink); padding-top:8px;

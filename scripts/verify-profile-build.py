@@ -85,6 +85,7 @@ article_routes = {f'journal/{path.stem}/index.html' for path in (ROOT / 'content
 redirects = {
     'works/water-field/index.html': '/journal/water-field/',
     'works/astro-rust/index.html': '/journal/astro-rust/',
+    'journal/next-chapter/index.html': '/journal/pujiang-life/',
 }
 expected_routes = {'index.html', 'journal/index.html'} | article_routes | redirects.keys()
 assert {str(path.relative_to(DIST)) for path in pages} == expected_routes
@@ -104,9 +105,17 @@ for route, destination in redirects.items():
 article_urls = {'/' + route.removesuffix('index.html') for route in article_routes}
 archive = pages[DIST / 'journal/index.html']
 archive_urls = [anchor['href'] for anchor in archive.anchors if 'data-journal-entry' in anchor]
-listed_urls = ['/journal/why-yohaku/', '/journal/astro-rust/', '/journal/logo-motion/', '/journal/next-chapter/']
+listed_urls = ['/journal/why-yohaku/', '/journal/astro-rust/', '/journal/logo-motion/', '/journal/pujiang-life/']
 zenn_url = 'https://zenn.dev/ignorant_kenji/articles/6f501784ee2812'
 assert archive_urls == listed_urls[:3] + [zenn_url] + listed_urls[3:]
+assert '/journal/next-chapter/' not in home.refs + archive.refs
+pujiang = pages[DIST / 'journal/pujiang-life/index.html']
+article_photos = [image for image in pujiang.images if image['src'].startswith('/assets/journal/pujiang-life/')]
+assert len(article_photos) == 5
+assert all(image.get('alt') and image.get('srcset') and image.get('sizes') for image in article_photos)
+assert all(image.get('loading') == 'lazy' and image.get('decoding') == 'async' for image in article_photos)
+assert all(int(image['width']) > 0 and int(image['height']) > 0 for image in article_photos)
+assert len(pujiang.headings) == 4
 items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
 assert len(items) == len(listed_urls)
 assert {urlsplit(item.findtext('link')).path for item in items} == set(listed_urls)
@@ -176,7 +185,7 @@ assert journal_html.count('data-shared-print="photo"') == 1
 assert journal_html.count('data-image-hover') == journal_html.count('data-journal-entry')
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
 assert [anchor['href'] for anchor in journal_links] == [
-    '/journal/astro-rust/', '/journal/logo-motion/', zenn_url, '/journal/next-chapter/',
+    '/journal/astro-rust/', '/journal/logo-motion/', zenn_url, '/journal/pujiang-life/',
 ]
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 4
 preview_links = [anchor for anchor in home.anchors if 'data-journal-preview-link' in anchor]

@@ -2,6 +2,33 @@
 
 The four supplied covers come from Yohaku-journal-kit.zip (2026-12-13). The fifth, next-chapter.svg, extends the same five-color geometric system. SVGs in src/assets/journal are the editable sources; their *-print.webp siblings are exported resting frames from the existing print renderer. All covers are 5:4.
 
+## Pujiang article — 2026-12-15
+
+The user's supplied manuscript is published at `/journal/pujiang-life/`, replacing
+the former future-plans article in Home, Journal and RSS. `/journal/next-chapter/`
+redirects to the new article. The existing `next-chapter` geometric cover is reused.
+
+Five user-supplied JPGs from Downloads were selected for the article. The user
+confirmed IMG_3618 was taken in the new family home and that all five photographs
+were taken in Pujiang:
+
+| Source | Scene |
+| --- | --- |
+| IMG_3618.JPG | People around the table in the new home |
+| IMG_3569.JPG | Tree-lined street |
+| IMG_3585.JPG | Dried-food shop |
+| IMG_3598.JPG | Tea and cake |
+| IMG_3586.JPG | Street at night |
+
+Their WebP derivatives live in `public/assets/journal/pujiang-life/`. They retain
+the full frame and color, with EXIF orientation applied, sRGB color conversion,
+and no retained metadata. Sharp settings: `resize({width:edge,height:edge,
+fit:'inside',withoutEnlargement:true})`, `webp({quality:82,effort:6,
+smartSubsample:true})`; edge is 1600 or 800. The smaller filename has `-800` before
+the extension. The larger IMG_3618 stays at its original 1477 × 1108 dimensions;
+IMG_3586 is upright at 1200 × 1600 (600 × 800 for the smaller version).
+The original JPGs are not modified or included in the build.
+
 Regenerate the five printed covers against the development server:
 
 ```sh

@@ -59,7 +59,7 @@ const journalVisuals: Record<string, HomeVisual> = {
   'astro-rust': cover(astroRust, astroRustPrint),
   'logo-motion': cover(logoMotion, logoMotionPrint),
   'view-transition': cover(viewTransition, viewTransitionPrint),
-  'next-chapter': cover(nextChapter, nextChapterPrint),
+  'pujiang-life': cover(nextChapter, nextChapterPrint),
   'clouds-and-dots': { kind: 'image', image: mist, poster: mistThumbnail, aspectRatio: '5/4' },
   'beyond-a-title': { kind: 'image', image: study, poster: studyThumbnail, aspectRatio: '5/4' },
   'water-field': { kind: 'image', image: water, poster: waterPrint, aspectRatio: '5/4', color: true },
@@ -96,5 +96,5 @@ export const inTheMaking = [
   { kind: 'journal', id: 'astro-rust' },
   { kind: 'journal', id: 'logo-motion' },
   viewTransitionArticle,
-  { kind: 'journal', id: 'next-chapter' },
+  { kind: 'journal', id: 'pujiang-life' },
 ] as const satisfies readonly HomeItem[];

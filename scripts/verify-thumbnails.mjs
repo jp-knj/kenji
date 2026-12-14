@@ -89,7 +89,7 @@ try {
   if (values['review-only']) {
     for (const width of [390, 936, 1440]) {
       const {context, page} = await open(width, 1000, {reducedMotion:'reduce'});
-      for (const path of ['/', '/journal/', '/journal/why-yohaku/', '/journal/astro-rust/', '/journal/logo-motion/', '/journal/next-chapter/']) {
+      for (const path of ['/', '/journal/', '/journal/why-yohaku/', '/journal/astro-rust/', '/journal/logo-motion/', '/journal/pujiang-life/']) {
         await visit(page, path);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow on ${path} at ${width}`);
         if (path.startsWith('/journal/') && path !== '/journal/') fixedRatio(await dimensions(page, '.article-visual'));
@@ -111,6 +111,36 @@ try {
           assert.ok(journal.y >= -1 && journal.y < 250, JSON.stringify(journal));
         }
         if (path === '/journal/') assert.equal(await page.locator('[data-journal-entry]').count(), 5);
+        if (path === '/journal/pujiang-life/') {
+          assert.equal(await page.locator('h1').innerText(), '中国・浦江での暮らし');
+          assert.equal(await page.locator('.article-toc a').count(), 4);
+          const photos = page.locator('.article-photo');
+          assert.equal(await photos.count(), 5);
+          for (let index = 0; index < await photos.count(); index++) {
+            const photo = photos.nth(index);
+            await photo.scrollIntoViewIfNeeded();
+            await photo.locator('img').evaluate(image => image.decode());
+            const image = await photo.locator('img').evaluate(image => {
+              const rect = image.getBoundingClientRect();
+              return {width:rect.width,height:rect.height,left:rect.left,right:rect.right,
+                ratio:Number(image.getAttribute('width')) / Number(image.getAttribute('height')),
+                naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,
+                src:image.currentSrc,filter:getComputedStyle(image).filter};
+            });
+            assert.ok(Math.abs(image.width / image.height - image.ratio) < .002, 'Preserve the full photograph');
+            // srcset density correction rounds natural dimensions to whole CSS pixels.
+            assert.ok(Math.abs(image.naturalWidth - image.naturalHeight * image.ratio) <= 1.5, JSON.stringify(image));
+            assert.ok(image.left >= 0 && image.right <= width);
+            assert.ok(image.src.endsWith('.webp'));
+            assert.equal(image.filter, 'none');
+            if (index === 4) {
+              assert.ok(image.height > image.width, 'The night photograph must be upright');
+              assert.ok(image.width <= 560);
+            }
+            await photo.screenshot({path:`${values.output}/review-pujiang-photo-${index}-${width}.png`});
+          }
+          await page.screenshot({path:`${values.output}/review-pujiang-full-${width}.png`,fullPage:true});
+        }
         if (path === '/journal/logo-motion/') {
           for (const mode of ['always', 'still', 'touch']) {
             await page.locator(`[data-mode-button="${mode}"]`).click();
@@ -171,6 +201,11 @@ try {
       await checkNavigation('Things made to Why Yohaku', () => page.locator('.work-link[href="/journal/why-yohaku/"]').click(), '/journal/why-yohaku/');
       await page.mouse.move(5,5);
       await checkNavigation('Back to Things made', () => page.goBack({waitUntil:'commit'}), '/');
+      await checkNavigation('Home to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
+      await checkNavigation('Pujiang back to Home', () => page.goBack({waitUntil:'commit'}), '/');
+      await checkNavigation('Home to Journal for Pujiang', () => page.locator('[data-site-header] a[href="/journal/"]').click(), '/journal/');
+      await checkNavigation('Journal to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
+      await checkNavigation('Pujiang back to Journal', () => page.goBack({waitUntil:'commit'}), '/journal/');
       await context.close();
     }
   }
@@ -274,7 +309,7 @@ try {
       await selected(page, 3);
       assert.deepEqual((await dimensions(page, '.journal-image-reveal'))[0], frame);
       await page.keyboard.press('Enter');
-      await page.waitForURL('**/journal/next-chapter/');
+      await page.waitForURL('**/journal/pujiang-life/');
       fixedRatio(await dimensions(page, '.article-visual'));
       await page.goBack({ waitUntil:'commit' });
       await selected(page, 3);

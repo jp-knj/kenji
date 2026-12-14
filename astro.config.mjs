@@ -9,6 +9,7 @@ export default defineConfig({
   redirects: {
     '/works/water-field/': '/journal/water-field/',
     '/works/astro-rust/': '/journal/astro-rust/',
+    '/journal/next-chapter/': '/journal/pujiang-life/',
   },
   // Preserve the whitespace of the existing typography and inline elements.
   compressHTML: false,
