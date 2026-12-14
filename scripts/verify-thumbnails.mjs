@@ -112,7 +112,7 @@ try {
         }
         if (path === '/journal/') assert.equal(await page.locator('[data-journal-entry]').count(), 5);
         if (path === '/journal/pujiang-life/') {
-          assert.equal(await page.locator('h1').innerText(), '中国・浦江での暮らし');
+          assert.equal(await page.locator('h1').innerText(), '中国、浦江での暮らし');
           assert.equal(await page.locator('.article-toc a').count(), 4);
           const photos = page.locator('.article-photo');
           assert.equal(await photos.count(), 5);
