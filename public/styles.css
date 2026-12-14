@@ -82,7 +82,7 @@ a {
 .external-link-icon {
   display:inline-block;
   flex-shrink:0;
-  margin-inline-start:.25em;
+  margin-inline:.25em;
   font-size:.85em;
   font-weight:500;
   line-height:1;
