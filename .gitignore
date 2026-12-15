@@ -3,6 +3,7 @@ node_modules/
 dist/
 /yohaku-preview
 .astro/
+.wrangler/
 .sites-runtime/
 .env
 .env.*
