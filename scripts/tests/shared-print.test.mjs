@@ -647,3 +647,68 @@ test('offscreen native capture is cancelled and can be rebuilt on re-entry',asyn
   assert.equal(f.attached[0].dataset.rasterSource,'html-in-canvas');
   f.instance.destroy();
 });
+
+for (const native of ['unsupported', 'success']) test(`initial loading prepares offscreen photo prints and retains their completed frames (${native})`, async () => {
+  const f = await fixture({count:2, home:true, native});
+  const progress = [];
+  const preload = f.instance.preloadPhotos(value => progress.push(value));
+  let settled = false; preload.ready.then(() => {settled = true;});
+  f.advance(0); await new Promise(setImmediate);
+  assert.equal(settled, false, 'A decoded/uploaded texture is not a painted frame');
+  assert.equal(f.attached.length, 0);
+  f.advance(16); await preload.ready;
+  assert.equal(settled, true);
+  assert.equal(f.attached.length, 2);
+  assert.ok(f.elements.every(element => element.dataset.printReady === 'true'));
+  assert.ok(f.elements.every(element => element.querySelector().loading === 'eager'));
+  assert.equal(progress.at(-1), 1);
+  assert.equal(f.frames.size, 0);
+  const draws = f.draws.length;
+  f.visibility(f.elements[0], false); f.advance(32);
+  f.visibility(f.elements[0], true); f.advance(48);
+  assert.equal(f.draws.length, draws, 'Scrolling into a prepared print reuses its bitmap');
+  f.instance.destroy();
+});
+
+test('prewarming survives the initial offscreen observer event and can be cancelled before capture completes', async () => {
+  const f = await fixture({count:1, home:true, native:'pending'});
+  const preload = f.instance.preloadPhotos();
+  f.advance(0);
+  const capture = f.nativeCaptures[0];
+  f.visibility(f.elements[0], false);
+  assert.equal(capture.destroyed, false);
+  preload.cancel(); await preload.ready;
+  assert.equal(capture.destroyed, true);
+  f.advance(16); await new Promise(setImmediate);
+  assert.equal(f.attached.length, 0);
+  assert.equal(f.frames.size, 0);
+  f.visibility(f.elements[0], true); f.advance(32);
+  f.nativeCaptures.at(-1).resolve(true); await new Promise(setImmediate); f.advance(48);
+  assert.equal(f.elements[0].dataset.printReady, 'true', 'Cancelled prewarming does not disable later rendering');
+  f.instance.destroy();
+});
+
+test('failed photos and responsive hidden prints settle without blocking the loading screen', async () => {
+  const f = await fixture({count:2, home:true, originalFailure:true, poster:true});
+  f.elements[1].getBoundingClientRect = () => ({left:0,top:0,width:0,height:0});
+  const preload = f.instance.preloadPhotos();
+  f.advance(0); await new Promise(setImmediate); await preload.ready;
+  assert.equal(f.attached.length, 0);
+  assert.equal(f.decodes(), 1, 'The hidden variant is not decoded');
+  assert.equal(f.elements[0].querySelector().src, '/image-0.webp');
+  f.instance.destroy();
+});
+
+test('page lifecycle releases an unfinished prewarm', async () => {
+  for (const event of ['visibilitychange','pagehide','destroy']) {
+    const f = await fixture({count:1, home:true, native:'pending'});
+    const preload = f.instance.preloadPhotos(); f.advance(0);
+    if (event === 'visibilitychange') {f.document.hidden = true; f.document.dispatchEvent(new Event(event));}
+    else if (event === 'pagehide') f.window.dispatchEvent(Object.assign(new Event(event),{persisted:true}));
+    else f.instance.destroy();
+    await preload.ready;
+    assert.equal(f.nativeCaptures[0].destroyed, true);
+    assert.equal(f.frames.size, 0);
+    f.instance.destroy();
+  }
+});

@@ -2,7 +2,7 @@
 export const WATER_TIME_SCALE = .65;
 export const IMAGE_TRANSITION_MS = 900;
 export const PREVIEW_MOVE_MS = 680;
-export const LOADING_ENTRANCE = Object.freeze({ reveal: 1920, wipe: 680, failsafe: 4200 });
+export const LOADING_ENTRANCE = Object.freeze({ reveal: 1920, wipe: 680, maxWait: 10000, failsafe: 12000 });
 /** The field and mark share the loader clock. The note follows the move into the Hero. */
 export const LOGO_OPENING = Object.freeze({
   duration: 1760, fieldDelay: 174,

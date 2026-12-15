@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { LOADING_ENTRANCE, LOGO_OPENING, WORD_ASSEMBLY } from '../../src/data/motion.js';
 
-const { reveal, wipe } = LOADING_ENTRANCE;
+const { reveal, wipe, maxWait } = LOADING_ENTRANCE;
 const total = reveal + wipe;
 const script = readFileSync(new URL('../../src/scripts/loading-screen.js', import.meta.url), 'utf8');
-function fixture({ automatic = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '', referrer = '', from = '' } = {}) {
-  const screen = { hidden:true, querySelector:() => null, dataset:{loadingAuto:String(automatic),loadingReveal:String(reveal),loadingWipe:String(wipe)} };
+function fixture({ automatic = true, assetsReady = true, readyState = 'complete', reduce = false, hidden = false, hash = '', scroll = 0, type = 'navigate', transition = 'initial', storage = new Map(), storageError = '', referrer = '', from = '' } = {}) {
+  const screen = { hidden:true, querySelector:() => null, dataset:{loadingAuto:String(automatic),loadingReveal:String(reveal),loadingWipe:String(wipe),loadingMaxWait:String(maxWait)} };
   const button = Object.assign(new EventTarget(), {hidden:true, closest:() => button});
   const reduced = Object.assign(new EventTarget(), { matches:reduce });
   const window = Object.assign(new EventTarget(), { scrollY:scroll, navigation:{activation:{from:{url:from}}}, matchMedia:() => reduced, localStorage:{
@@ -22,6 +22,11 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
     setTimeout(callback, delay) { timers.set(++id, { callback, at:clock + delay }); return id; },
     clearTimeout(timer) { timers.delete(timer); },
   });
+  function readyAssets() {
+    screen.dataset.loadingAssets = 'ready';
+    window.dispatchEvent(new Event('siteloadingready'));
+  }
+  if (assetsReady) readyAssets();
   function advance(to) {
     while (true) {
       const next = [...timers].sort((a,b) => a[1].at - b[1].at)[0];
@@ -30,12 +35,13 @@ function fixture({ automatic = true, readyState = 'complete', reduce = false, hi
     }
     clock = to;
   }
-  return { screen, button, reduced, window, document, timers, advance, storage };
+  return { screen, button, reduced, window, document, timers, advance, storage, readyAssets };
 }
 
 test('the logo settles before the move and copy follows the note', () => {
   const timing = LOGO_OPENING;
   assert.ok(total < LOADING_ENTRANCE.failsafe);
+  assert.ok(maxWait + wipe < LOADING_ENTRANCE.failsafe);
   const { count, start, stagger, durationStep, settle } = WORD_ASSEMBLY;
   assert.ok(timing.fieldDelay < start);
   assert.ok(start + (count - 1) * (stagger + durationStep) < settle);
@@ -225,4 +231,44 @@ test('replay respects live motion, visibility, transitions, history, and permane
   f.window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted:false}));
   assert.equal(f.button.hidden, true); f.button.dispatchEvent(new Event('click'));
   assert.equal(f.screen.hidden, true); assert.equal(f.timers.size, 0);
+});
+
+test('the first reveal waits for completed print frames after the minimum opening duration', () => {
+  const f = fixture({assetsReady:false});
+  f.advance(reveal);
+  assert.equal(f.screen.dataset.loadingState, 'assembling');
+  assert.equal(f.screen.hidden, false);
+  assert.equal(f.document.documentElement.dataset.heroEntrance, 'waiting');
+  f.advance(4500); f.readyAssets();
+  assert.equal(f.screen.dataset.loadingState, 'revealing');
+  assert.equal(f.document.documentElement.dataset.heroEntranceStart, '4500');
+  f.advance(4500 + wipe);
+  assert.equal(f.screen.hidden, true);
+  assert.equal(f.timers.size, 0);
+});
+
+test('a stalled image, renderer or entry module cannot hold the opening indefinitely', () => {
+  const f = fixture({assetsReady:false});
+  f.advance(maxWait - 1);
+  assert.equal(f.screen.dataset.loadingState, 'assembling');
+  f.advance(maxWait);
+  assert.equal(f.screen.dataset.loadingAssets, 'timeout');
+  assert.equal(f.screen.dataset.loadingState, 'revealing');
+  f.advance(maxWait + wipe);
+  assert.equal(f.screen.hidden, true);
+  assert.equal(f.timers.size, 0);
+});
+
+test('late resource completion cannot reopen an interrupted loader or restart the Hero', () => {
+  const f = fixture({assetsReady:false});
+  let changes = 0;
+  f.window.addEventListener('siteloadingstatechange', () => changes++);
+  f.advance(reveal + 100);
+  f.window.dispatchEvent(new Event('pointerdown'));
+  assert.equal(changes, 1);
+  f.readyAssets(); f.advance(maxWait + wipe);
+  assert.equal(f.screen.hidden, true);
+  assert.equal(f.screen.dataset.loadingState, 'complete');
+  assert.equal(f.document.documentElement.dataset.heroEntrance, 'skipped');
+  assert.equal(f.timers.size, 0);
 });

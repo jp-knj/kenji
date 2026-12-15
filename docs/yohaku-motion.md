@@ -1,5 +1,23 @@
 # Yohaku: typography and motion
 
+## First-visit print readiness
+
+The automatic Home opening now waits for native image decoding, fonts, and the
+first completed point-print frames. During that opening, the shared renderer
+prepares photo surfaces below the viewport as well as visible photographs.
+Readiness is reported after copying a successful WebGL frame to each persistent
+canvas, so scrolling to an About photograph can reuse its completed print.
+Responsive variants without drawable dimensions are skipped. Subsequent visits
+retain lazy loading and rendering on demand.
+
+The opening keeps its 1,920 ms minimum before the 680 ms reveal. The progress
+rail follows asset and print completion. A 10-second deadline allows entry if a
+resource or module stalls; the independent CSS failsafe is 12 seconds. Input,
+hidden tabs, navigation and reduced motion still dismiss or bypass the opening.
+Cancellation stops offscreen preparation, releases temporary capture DOM, and
+prevents late resource completion from reopening the loader. Unavailable WebGL
+or failed images use the existing native fallback instead of blocking entry.
+
 ## Cleanup — 2026-12-15
 
 The unused page-liquid, fluid-surface and Works water controllers and their

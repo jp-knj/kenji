@@ -7,6 +7,7 @@ import { mountSharedPrint } from './shared-print.js';
 import { mountPaperGrain } from './paper-grain.js';
 import { mountAboutSticky } from './about-sticky.js';
 import { mountLogoHover, mountImageHover } from './logo-hover.js';
+import { prepareLoadingScreen } from './loading-readiness.js';
 
 const events = createEventScope();
 events.on(window, 'pagehide', event => {
@@ -38,3 +39,4 @@ function syncMotion() {
 events.on(reduced, 'change', syncMotion);
 events.on(window, 'pageshow', syncMotion);
 syncMotion();
+prepareLoadingScreen(document, sharedPrint);
