@@ -10,6 +10,7 @@ const date = z.union([z.string(), z.date()])
 
 const schema = z.object({
   title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
   date,
   category: z.string().min(1),
   description: z.string().min(1),

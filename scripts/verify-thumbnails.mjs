@@ -141,33 +141,10 @@ try {
           }
           await page.screenshot({path:`${values.output}/review-pujiang-full-${width}.png`,fullPage:true});
         }
-        if (path === '/journal/logo-motion/') {
-          for (const mode of ['always', 'still', 'touch']) {
-            await page.locator(`[data-mode-button="${mode}"]`).click();
-            assert.equal(await page.locator('[data-motion-demo]').getAttribute('data-mode'), mode);
-            assert.equal(await page.locator('[data-mode-button][aria-pressed="true"]').count(),1);
-            assert.equal(await page.locator('.motion-letter').evaluate(e=>getComputedStyle(e).animationName),'none');
-          }
-        }
       }
-      console.log(`Content, covers, CTA, photographs and demo: ${width}px`);
+      console.log(`Content, covers, CTA and photographs: ${width}px`);
       await context.close();
     }
-    const {context,page} = await open(1440, 1000, {reducedMotion:'no-preference'});
-    await visit(page, '/journal/logo-motion/');
-    await scrollTo(page, '[data-motion-demo]');
-    await page.locator('[data-mode-button="always"]').click();
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.motion-letter')).animationName !== 'none');
-    await page.locator('[data-mode-button="still"]').click();
-    assert.equal(await page.locator('.motion-letter').evaluate(e => getComputedStyle(e).animationName), 'none');
-    await page.locator('[data-mode-button="touch"]').click();
-    const field = await page.locator('[data-motion-field]').boundingBox();
-    await page.mouse.move(field.x + field.width * .25, field.y + field.height * .5);
-    await page.mouse.move(field.x + field.width * .75, field.y + field.height * .5, {steps:10});
-    await page.waitForSelector('[data-motion-field][data-logo-hover]');
-    await page.screenshot({path:`${values.output}/review-demo-1440.png`});
-    console.log('Comparison demo: continuous, static and local hover modes');
-    await context.close();
   }
   if (values['transitions-only'] && !values['review-only']) {
     for (const [width,height] of [[1440,900], [1440,650], [390,844]]) {

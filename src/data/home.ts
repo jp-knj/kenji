@@ -71,7 +71,7 @@ export function journalVisual(id: string): HomeVisual {
 }
 
 export const thingsMade = [
-  { kind: 'work', id: 'why-yohaku', title: 'Why Yohaku?' },
+  { kind: 'work', id: 'why-yohaku' },
   { kind: 'work', id: 'pujiang-life' },
 ] as const satisfies readonly HomeItem[];
 

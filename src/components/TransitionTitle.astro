@@ -2,10 +2,7 @@
 interface Props { title: string; stacked?: boolean; dot?: boolean; }
 const { title, stacked = false, dot = false } = Astro.props;
 const phrases: Record<string, string[]> = {
-  'なぜこのブログをつくったのか': ['なぜこのブログを', 'つくったのか'],
-  'Astroでコンパイラを試作して見直したこと': ['Astroで', 'コンパイラを試作して', '見直したこと'],
-  'ロゴをずっと揺らすのをやめた理由': ['ロゴをずっと', '揺らすのを', 'やめた理由'],
-  '中国、浦江での暮らし': ['中国、浦江での', '暮らし'],
+  'CanvasとWebGLで考える文字の動き': ['CanvasとWebGLで', '考える文字の動き'],
   'View TransitionでわかるNext.jsとAstroの設計思想': ['View Transitionでわかる', 'Next.jsとAstroの', '設計思想'],
 };
 ---

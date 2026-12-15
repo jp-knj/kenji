@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="1000" viewBox="0 0 1000 800" role="img"><title>ロゴをずっと揺らすのをやめた理由</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="1000" viewBox="0 0 1000 800" role="img"><title>CanvasとWebGLで考える文字の動き</title>
 <rect x="0" y="0" width="1000" height="800" fill="#f0522b" />
 <defs><pattern id="motion-dots" patternUnits="userSpaceOnUse" width="10" height="10"><circle cx="5" cy="5" r="2.1" fill="#f6f3ea" /></pattern></defs><path d="M0 800V592A208 208 0 0 1 208 800Z" fill="url(#motion-dots)" /><path d="M1000 0H815A185 185 0 0 0 1000 185Z" fill="#2f57d8" /><defs><clipPath id="band-0"><rect x="0" y="0" width="1000" height="289" fill="white" /></clipPath></defs><g clip-path="url(#band-0)"><g transform="translate(207 103) scale(2.7)" fill="#f6f3ea">
     <path fill-rule="evenodd" d="M200 110A100 110 0 1 0 0 110A100 110 0 1 0 200 110ZM132 110A32 35.2 0 1 0 68 110A32 35.2 0 1 0 132 110Z"/>

@@ -114,10 +114,10 @@
     const returningHome = homeAnchor || (to === '/' && activation?.navigationType !== 'traverse'
       && !(phase === 'entering' ? window.location.hash : new URL(activation.entry.url).hash));
     root.dataset.vtAnimation = returningHome ? 'home' : 'shared';
-    const key = returningHome ? '' : article(to) && !article(from) ? to : article(from) && !article(to) ? from : '';
+    const key = returningHome ? '' : article(to) ? to : article(from) ? from : '';
     if (key) {
       const scope = phase === 'leaving' && pathname(clicked?.href) === key
-        ? clicked?.closest('[data-work-switch], [data-journal-section]') : null;
+        ? clicked?.closest('[data-work-switch], [data-journal-section], .related-link') : null;
       const title = pick('[data-vt-key]', key, 'vtKey', scope);
       const section = title?.closest('[data-work-switch], [data-journal-section]');
       // Commit the selected cover before either snapshot, even if a fast click

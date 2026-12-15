@@ -161,7 +161,7 @@ export function mountWorkSwitch(root) {
     } else {
       links.forEach((link, i) => {
         link.removeAttribute('data-selected');
-        link.querySelector('.work-title').after(frames[i]);
+        (link.querySelector('.work-subtitle') ?? link.querySelector('.work-title')).after(frames[i]);
         narrow.push(mountImageHover(frames[i].querySelector('.work-art')));
       });
     }

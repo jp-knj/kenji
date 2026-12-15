@@ -1,11 +1,12 @@
 ---
-title: 中国、浦江での暮らし
+title: Life in China
+subtitle: 中国、浦江での暮らし
 date: 2026-12-15
 category: 暮らし
 order: 5
 description: 日本を拠点に、家族で購入した家がある中国、浦江を定期的に訪れています。街での過ごし方やアプリ、これからの家づくりについて綴ります。
 related: /journal/why-yohaku/
-relatedTitle: なぜこのブログをつくったのか
+relatedTitle: Why Yohaku?
 relatedLabel: このブログについて
 ---
 

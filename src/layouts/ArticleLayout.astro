@@ -3,14 +3,14 @@ import { render } from 'astro:content';
 import ReadingLayout from './ReadingLayout.astro';
 import TransitionTitle from '../components/TransitionTitle.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
-import LogoMotionDemo from '../components/LogoMotionDemo.astro';
 import ExternalLinkIcon from '../components/ExternalLinkIcon.astro';
 import tocScript from '../scripts/article-toc.js?raw';
-import { dateLabel, entryPath, type JournalEntry } from '../lib/content';
+import { categoryLabel, dateLabel, entryPath, type JournalEntry } from '../lib/content';
 interface Props { entry: JournalEntry; }
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
-const { title, description, intro, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
+const { title, subtitle, description, intro, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
+const displayCategory = categoryLabel(category);
 const relatedExternal = /^https?:\/\//.test(related ?? '');
 ---
 <ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'}>
@@ -18,8 +18,9 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
     <article>
       <div class="article-opening">
       <header class="article-header">
-        <p class="article-kicker">{category}</p>
+        {displayCategory && <p class="article-kicker">{displayCategory}</p>}
         <h1 class="article-title" data-vt-key={entryPath(entry)}><TransitionTitle title={title} /></h1>
+        {subtitle && <p class="article-subtitle">{subtitle}</p>}
         {(intro ?? [description]).map(paragraph => <p class="article-description">{paragraph}</p>)}
         <div class="article-meta">
           <time datetime={date}>{dateLabel(date)}</time>
@@ -28,7 +29,7 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
       <ArticleVisual id={entry.id} href={entryPath(entry)} title={title} />
       </div>
       <div class="article-layout">
-        <div class="article-copy"><Content />{entry.id === 'logo-motion' && <LogoMotionDemo />}</div>
+        <div class="article-copy"><Content /></div>
         <aside class="article-toc" aria-label="記事の目次">
           <details>
             <summary class="toc-heading">目次</summary>
@@ -42,7 +43,7 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
         {related && relatedTitle && <a class="related-link" href={related}
           target={relatedExternal ? '_blank' : undefined} rel={relatedExternal ? 'noopener noreferrer' : undefined}
           aria-label={relatedExternal ? `${relatedTitle}（新しいタブで開く）` : undefined}>
-          <span><small>{relatedLabel || 'あわせて読む'}</small><strong>{relatedTitle}</strong></span>
+          <span><small>{relatedLabel || 'あわせて読む'}</small><strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
           {relatedExternal && <ExternalLinkIcon />}
         </a>}
       </div>
@@ -64,6 +65,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
   letter-spacing:-.025em; max-width:100%; overflow-wrap:break-word; line-break:strict; word-break:auto-phrase; text-wrap:balance;
 }
 .article-description { max-width:680px; font-size:var(--text-body); line-height:2; margin-top:32px; }
+.article-subtitle { margin-top:16px; font:500 clamp(18px,1.8vw,22px)/1.7 var(--sans); }
 .article-description + .article-description { margin-top:24px; }
 .article-meta { display:flex; gap:12px 24px; flex-wrap:wrap; font:500 var(--text-small)/1.4 var(--sans); margin-top:24px; }
 .article-meta time { font-family:var(--font-date); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -86,6 +88,9 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-copy :global(code) { font-family:var(--font-mono); font-size:.9em; background:var(--mist); padding:2px 5px; }
 .article-copy :global(pre) { max-width:100%; overflow-x:auto; padding:20px; margin:24px 0; }
 .article-copy :global(pre code) { padding:0; background:transparent; }
+.article-copy :global(table) { width:100%; table-layout:fixed; border-collapse:collapse; margin:32px 0; font-size:var(--text-small); line-height:1.8; }
+.article-copy :global(th), .article-copy :global(td) { padding:14px 12px; border-bottom:1px solid var(--grid-line); text-align:left; vertical-align:top; }
+.article-copy :global(th) { color:var(--blue); font-weight:600; border-top:1px solid var(--ink); }
 .article-copy :global(img) { max-width:100%; height:auto; }
 .article-copy :global(.article-photo) { width:100%; margin:48px 0; }
 .article-copy :global(.article-photo img) {
@@ -110,7 +115,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-end>span { font-size:var(--text-small); }
 .related-link { display:flex; align-items:center; justify-content:space-between; gap:32px; width:min(450px,100%); padding:24px 0; }
 .related-link small { display:block; font-size:var(--text-small); margin-bottom:12px; }
-.related-link strong { color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }
+.related-link strong { display:block; color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }
 .related-link :global(.external-link-icon) { font-size:24px; }
 .related-link:hover strong { text-decoration:underline; text-underline-offset:7px; }
 @media(max-width:900px) {
