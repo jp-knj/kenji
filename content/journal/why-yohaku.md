@@ -1,5 +1,6 @@
 ---
-title: なぜこのブログをつくったのか
+title: Why Yohaku?
+subtitle: なぜこのブログをつくったのか
 date: 2026-12-13
 category: 制作記録
 order: 1

@@ -5,7 +5,7 @@ category: インタラクション
 order: 3
 description: Codropsの作例を手がかりに、文字の動きを分解し、CanvasやWebGLでどう組み立てるかを考えます。見た目の印象と実装の選び方、入力や時間の扱いについて整理しました。
 related: /journal/why-yohaku/
-relatedTitle: なぜこのブログをつくったのか
+relatedTitle: Why Yohaku?
 relatedLabel: このサイトの制作理由
 ---
 
