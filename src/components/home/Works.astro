@@ -2,6 +2,7 @@
 import WorkArtwork from './WorkArtwork.astro';
 import PaperGrain from '../PaperGrain.astro';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
+import TransitionTitle from '../TransitionTitle.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
@@ -15,7 +16,7 @@ const cards = await resolveHomeItems(thingsMade);
   <div class="works-composition" data-work-switch>
     <ul class="works-grid" aria-labelledby="works">
       {cards.map(card => {
-        const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'why';
+        const variant = card.id === 'journal-why-yohaku' ? 'why' : 'pujiang';
         return (
           <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
             <a class="work-link" data-stage-copy href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
@@ -25,7 +26,7 @@ const cards = await resolveHomeItems(thingsMade);
               </span>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
                 {card.id === 'journal-why-yohaku' ? <>Why<br />Yohaku<span class="work-title-dot">?</span></>
-                  : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
+                  : <TransitionTitle title={card.title} />}
               </h3>
               <div class="work-visual" data-vt-image={!card.external ? card.href : undefined} aria-hidden="true">
                 <WorkArtwork variant={variant} />
@@ -101,6 +102,10 @@ const cards = await resolveHomeItems(thingsMade);
   transition:color var(--motion-hover);
 }
 .work-item--why .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
+.work-item--pujiang .work-title {
+  width:auto; margin:0 0 24px; font-size:clamp(28px,4vw,52px); line-height:1.4;
+  letter-spacing:.015em; overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
+}
 .work-title-dot { color:var(--work-orange); }
 .work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:var(--thumbnail-aspect-ratio); overflow:hidden; background:transparent; }
 .work-caption { padding-top:20px; }
@@ -146,6 +151,7 @@ const cards = await resolveHomeItems(thingsMade);
 [data-paired] .work-link { padding:clamp(24px,2.6vw,48px) var(--section-inset) clamp(32px,3vw,56px); }
 [data-paired] .work-meta { margin-bottom:16px; }
 [data-paired] .work-title { font-size:min(12.6cqw,6rem); line-height:1.01; margin:0 0 0 -.045em; }
+[data-paired] .work-item--pujiang .work-title { font-size:clamp(28px,3vw,44px); line-height:1.4; margin:0; }
 [data-paired] .work-caption { padding-top:16px; }
 [data-paired] .work-caption p { font-size:clamp(1rem,1.2vw,1.22rem); line-height:1.75; }
 [data-paired] .work-link::after { top:auto; bottom:-1px; height:3px; width:100%; transition-duration:600ms; }

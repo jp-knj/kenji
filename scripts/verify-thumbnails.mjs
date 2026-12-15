@@ -201,7 +201,7 @@ try {
       await checkNavigation('Things made to Why Yohaku', () => page.locator('.work-link[href="/journal/why-yohaku/"]').click(), '/journal/why-yohaku/');
       await page.mouse.move(5,5);
       await checkNavigation('Back to Things made', () => page.goBack({waitUntil:'commit'}), '/');
-      await checkNavigation('Home to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
+      await checkNavigation('Home to Pujiang article', () => page.locator('.work-link[href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
       await checkNavigation('Pujiang back to Home', () => page.goBack({waitUntil:'commit'}), '/');
       await checkNavigation('Home to Journal for Pujiang', () => page.locator('[data-site-header] a[href="/journal/"]').click(), '/journal/');
       await checkNavigation('Journal to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
@@ -305,14 +305,14 @@ try {
       }
       await page.mouse.move(10, 10);
       await page.keyboard.press('Tab');
-      await page.locator('[data-ink-preview-trigger]').nth(3).focus();
-      await selected(page, 3);
+      await page.locator('[data-ink-preview-trigger]').nth(1).focus();
+      await selected(page, 1);
       assert.deepEqual((await dimensions(page, '.journal-image-reveal'))[0], frame);
       await page.keyboard.press('Enter');
-      await page.waitForURL('**/journal/pujiang-life/');
+      await page.waitForURL('**/journal/logo-motion/');
       fixedRatio(await dimensions(page, '.article-visual'));
       await page.goBack({ waitUntil:'commit' });
-      await selected(page, 3);
+      await selected(page, 1);
       assert.deepEqual((await dimensions(page, '.journal-image-reveal'))[0], frame);
 
       await visit(page, '/journal/');

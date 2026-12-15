@@ -1,66 +1,14 @@
 ---
 import whyArtwork from '../../assets/journal/why-yohaku.svg?raw';
-interface Props { variant: 'why' | 'diagnostics' }
+import pujiangArtwork from '../../assets/journal/next-chapter.svg?raw';
+interface Props { variant: 'why' | 'pujiang' }
 const { variant } = Astro.props;
-// The artwork follows the same five-color geometry as the hero lettering.
 ---
 <div class="work-art" data-image-hover aria-hidden="true">
-  {variant === 'why' ? (
-    <Fragment set:html={whyArtwork} />
-  ) : (
-    <svg class="work-art-image" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <path class="ochre" d="M0 0h1000v760H0Z" />
-      <path class="paper" d="M0 0h510A510 510 0 0 1 0 510Z" />
-      <path class="navy" d="M1000 760H715a285 285 0 0 1 285-285Z" />
-      <g class="navy-stroke" fill="none" stroke-width="4">
-        <path d="M174 270v126h326v94" />
-        <path d="M500 280v210" />
-        <path d="M826 245v151H500" />
-      </g>
-      <g>
-        <circle class="blue" cx="174" cy="180" r="98" />
-        <path class="navy" d="M76 180a98 98 0 0 0 196 0Z" />
-        <text class="paper source-label" x="174" y="180">.astro</text>
-      </g>
-      <g>
-        <path class="navy" d="M412 104h88a88 88 0 0 1 88 88v88H412Z" />
-        <text class="paper source-label" x="500" y="192">.md</text>
-      </g>
-      <g>
-        <path class="paper" d="M728 245V147a98 98 0 0 1 196 0v98Z" />
-        <path class="blue" d="M826 49a98 98 0 0 1 98 98h-98Z" />
-        <text class="navy source-label" x="826" y="186">.mdx</text>
-      </g>
-      <circle class="orange" cx="337" cy="396" r="15" />
-      <circle class="orange" cx="663" cy="396" r="15" />
-      <circle class="paper" cx="500" cy="396" r="9" />
-      <g>
-        <path class="blue" d="M300 490h400v96a104 104 0 0 1-104 104H300Z" />
-        <path class="orange" d="M300 490h104A104 104 0 0 1 300 594Z" />
-        <text class="paper core-label" x="517" y="603">diagnostics</text>
-        <path class="paper-stroke" d="M353 632h76m17 0h18" fill="none" stroke-width="3" />
-      </g>
-      <g>
-        <path class="orange" d="M104 568a64 64 0 0 1 64 64h-64Z" />
-        <path class="paper" d="M104 632h64a64 64 0 0 1-64 64Z" />
-      </g>
-    </svg>
-  )}
+  <Fragment set:html={variant === 'why' ? whyArtwork : pujiangArtwork} />
 </div>
 
 <style>
-.work-art,.work-art-image { display:block; width:100%; height:100%; }
-.work-art { position:relative; overflow:hidden; }
+.work-art { display:block; width:100%; height:100%; position:relative; overflow:hidden; }
 .work-art > :global(svg) { display:block; width:100%; height:100%; }
-.blue { fill:var(--blue); }
-.paper { fill:var(--paper); }
-.navy { fill:var(--work-navy); }
-.orange { fill:var(--work-orange); }
-.ochre { fill:var(--work-ochre); }
-.paper-stroke { stroke:var(--paper); }
-.navy-stroke { stroke:var(--work-navy); }
-.ripple { opacity:.65; }
-.source-label,.core-label { font-family:var(--display); letter-spacing:-.035em; text-anchor:middle; dominant-baseline:central; font-weight:600; }
-.source-label { font-size:40px; }
-.core-label { font-size:48px; }
 </style>

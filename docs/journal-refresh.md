@@ -2,6 +2,12 @@
 
 The four supplied covers come from Yohaku-journal-kit.zip (2026-12-13). The fifth, next-chapter.svg, extends the same five-color geometric system. SVGs in src/assets/journal are the editable sources; their *-print.webp siblings are exported resting frames from the existing print renderer. All covers are 5:4.
 
+Home places Why Yohaku? and the Pujiang article in Things made. The
+astro-diagnostics project takes the former Pujiang slot in In the making;
+Journal and RSS keep their article lineup. `astro-diagnostics.svg` preserves
+the former inline Works illustration and its centered 5:4 crop, with the
+existing self-hosted Syne font embedded so its labels render in image previews.
+
 ## Pujiang article — 2026-12-15
 
 The user's supplied manuscript is published at `/journal/pujiang-life/`, replacing
