@@ -33,7 +33,7 @@
 ## HTML-in-Canvas and fallback
 
 The active logo/image hover, Works switch, shared photo prints, About text halo,
-Journal previews, article covers and comparison demo now prefer native
+Journal previews and article covers now prefer native
 HTML-in-Canvas snapshots. The optional 2D Journal transition uses the same source
 capture for both images. CSS/WAAPI typography and loading animations stay native;
 the older fluid-heading controller is not enabled by this change.

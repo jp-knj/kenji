@@ -3,7 +3,6 @@ import { render } from 'astro:content';
 import ReadingLayout from './ReadingLayout.astro';
 import TransitionTitle from '../components/TransitionTitle.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
-import LogoMotionDemo from '../components/LogoMotionDemo.astro';
 import ExternalLinkIcon from '../components/ExternalLinkIcon.astro';
 import tocScript from '../scripts/article-toc.js?raw';
 import { dateLabel, entryPath, type JournalEntry } from '../lib/content';
@@ -28,7 +27,7 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
       <ArticleVisual id={entry.id} href={entryPath(entry)} title={title} />
       </div>
       <div class="article-layout">
-        <div class="article-copy"><Content />{entry.id === 'logo-motion' && <LogoMotionDemo />}</div>
+        <div class="article-copy"><Content /></div>
         <aside class="article-toc" aria-label="記事の目次">
           <details>
             <summary class="toc-heading">目次</summary>

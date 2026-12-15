@@ -306,7 +306,7 @@ assert len(common_modules) == 1, 'All routes must share the prefetch entry'
 home_modules = set(home.modules) - common_modules
 assert len(home_modules) == 1
 for page in content_pages.values():
-    assert len(page.modules) == (3 if page.path == DIST / 'journal/logo-motion/index.html' else 2)
+    assert len(page.modules) == 2
     assert all(ref and ref.startswith('/_astro/') for ref in page.modules)
     assert all(anchor.get('data-astro-prefetch') == 'false' for anchor in page.anchors if anchor.get('href') == '/feed.xml')
     if page is not home:

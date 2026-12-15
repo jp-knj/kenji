@@ -118,9 +118,6 @@ try {
   const page = await open(1440, 'native', '/journal/logo-motion/');
   await scroll(page, '[data-fluid-surface="article-cover"]');
   await marker(page, '.article-cover .shared-print-layer, [data-fluid-surface="article-cover"] .shared-print-layer', 'html-in-canvas');
-  await scroll(page, '[data-motion-field]'); await page.waitForTimeout(100);
-  await page.locator('[data-motion-field]').evaluate(el => {const b=el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:b.x+b.width/2,clientY:b.y+b.height/2}));});
-  await marker(page, '[data-motion-field] [data-logo-hover-canvas]', 'html-in-canvas');
   await idle(page);
   // Exercise the capture service and the 2D transition with real browser APIs.
   const result = await page.evaluate(async () => {
