@@ -1,6 +1,6 @@
 import { getEntry } from 'astro:content';
 import { journalVisual, pointFieldVisual, type HomeItem, type HomeVisual } from '../data/home';
-import { categoryLabel, entryPath } from './content';
+import { entryPath } from './content';
 
 export interface HomeCard {
   id: string;
@@ -26,7 +26,7 @@ export async function resolveHomeItems(items: readonly HomeItem[]): Promise<Home
       title: item.title ?? entry.data.title,
       subtitle: entry.data.subtitle,
       href: entryPath(entry),
-      source: item.kind === 'journal' ? 'Journal' : categoryLabel(entry.data.category),
+      source: '',
       description: item.description ?? entry.data.description,
       date: entry.data.date,
       visual: item.visual ?? journalVisual(entry.id),
