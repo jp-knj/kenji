@@ -39,7 +39,7 @@ export function assembleType(title, brief = false) {
   } catch { finish(); }
 }
 
-/** Reveal the image after the heading starts, then bring in the supporting text.
+/** Animate later sections without hiding headings or replaying visible content.
  * Each element has its own observer threshold, so a slow scroll never runs
  * the second half of a spread below the fold. No content depends on JS to show. */
 export function mountTypeMotion(root) {
@@ -51,11 +51,14 @@ export function mountTypeMotion(root) {
     entrances.delete(node);
   }
   function enter(node) {
-    if (node.matches('h1,h2')) { assembleType(node); return; }
     if (!node.animate || node.matches(':focus-within,:hover')) return;
     const media = node.matches('[data-stage-media],.journal-image-reveal');
-    const delay = media ? (node.matches('.about-detail') ? 280 : 145) : 235;
-    const frames = media
+    const heading = node.matches('h1,h2,h3') || Boolean(node.querySelector('h1,h2,h3'));
+    const delay = heading ? 0 : media ? (node.matches('.about-detail') ? 280 : 145) : 235;
+    // Keep real headings readable throughout entry, including titles inside cards.
+    const frames = heading
+      ? [{ translate:'8px 0' }, { translate:'0 0' }]
+      : media
       ? [{ clipPath:'inset(0 0 0 100%)' }, { clipPath:'inset(0)' }]
       : [{ opacity:.08, translate:'14px 0' }, { opacity:1, translate:'0 0' }];
     const animation = node.animate(frames, {
@@ -73,14 +76,11 @@ export function mountTypeMotion(root) {
         && !['entering','active','leaving'].includes(document.documentElement.dataset.vtState)) enter(node);
     }
   }, { rootMargin:'0px 0px -5% 0px' });
-  const revealedByNavigation = ['entering','active','complete'].includes(document.documentElement.dataset.vtState);
   for (const node of root.querySelectorAll('h2:not(.journal-title), h1.journal-heading, [data-stage-media], [data-stage-copy], .journal-image-reveal')) {
-    if (revealedByNavigation) {
-      const rect = node.getBoundingClientRect();
-      // A delayed module must not replay the opening after the native transition.
-      // Sections below the viewport still reveal when the reader reaches them.
-      if (rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) continue;
-    }
+    const rect = node.getBoundingClientRect();
+    // Direct visits, restored scroll positions and delayed modules keep what is
+    // already on screen. Later sections still animate when the reader reaches them.
+    if (rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) continue;
     observer.observe(node);
   }
   function revealTarget(event) {

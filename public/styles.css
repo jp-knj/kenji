@@ -1,4 +1,21 @@
 /* Shared document foundations; section styles live with their Astro components. */
+/* The same glyphs are used for dates, code, and digits inside ordinary text. */
+@font-face {
+  font-family:'Roboto Mono';
+  src:url('./assets/fonts/roboto-mono-latin.woff2') format('woff2');
+  font-style:normal;
+  font-weight:100 700;
+  font-display:swap;
+  unicode-range:U+0020-007E;
+}
+@font-face {
+  font-family:'Yohaku Numerals';
+  src:url('./assets/fonts/roboto-mono-latin.woff2') format('woff2');
+  font-style:normal;
+  font-weight:100 700;
+  font-display:swap;
+  unicode-range:U+0030-0039;
+}
 @font-face {
   font-family:Syne;
   src:url('./assets/fonts/syne-variable.woff2') format('woff2');
@@ -42,8 +59,10 @@
   --motion-reveal:650ms;
   --font-latin:'Syne';
   --font-japanese:'Zen Kaku Gothic New';
-  --font-date:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
-  --font-family:var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;
+  --font-numerals:'Yohaku Numerals';
+  --font-mono:'Roboto Mono',ui-monospace,monospace;
+  --font-date:var(--font-mono);
+  --font-family:var(--font-numerals),var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;
   --display:var(--font-family);
   --sans:var(--font-family);
   --label:var(--font-family);

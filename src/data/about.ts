@@ -34,7 +34,7 @@ export const aboutPhotos: readonly AboutPhoto[] = [
     alt: '上海の安福路で、本の壁画を背景に座るKenji Wu。' },
   { id: 'station', image: station, ratio: '4/5', x: .77, y: .5, ink: 'blue', processed: true,
     personMask: '56.5,60 57.5,57.5 60,56 62.5,57.5 63.8,61 63.8,64 62.8,65.5 65,67 67.2,69 67.5,73 68.7,76 68.7,82 68,85 66,85 65.8,89 64.5,94.5 64.5,100 58.2,100 58,96 57.8,92 55.5,86 56,77 56.8,69 58,65 56.7,63',
-    caption: 'ベルギー アントワープ中央駅', note: 'カンファレンスやOSSを通じて知り合った方からランチに招かれ、ベルギーに。',
+    caption: 'ベルギー アントワープ中央駅', note: 'カンファレンスやOSSを通じて、ベルギーに。',
     href: 'https://www.google.com/maps/search/?api=1&query=Antwerpen-Centraal+Belgium',
     alt: 'ベルギーのアントワープ中央駅で、リュックを背負って立つKenji Wu。' },
   { id: 'conference', image: conference, ratio: '16/9', y: .5, ink: 'red',

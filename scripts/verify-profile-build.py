@@ -111,7 +111,7 @@ assert archive_urls == listed_urls[:3] + [zenn_url] + listed_urls[3:]
 assert '/journal/next-chapter/' not in home.refs + archive.refs
 pujiang = pages[DIST / 'journal/pujiang-life/index.html']
 article_photos = [image for image in pujiang.images if image['src'].startswith('/assets/journal/pujiang-life/')]
-assert len(article_photos) == 5
+assert len(article_photos) == 6
 assert all(image.get('alt') and image.get('srcset') and image.get('sizes') for image in article_photos)
 assert all(image.get('loading') == 'lazy' and image.get('decoding') == 'async' for image in article_photos)
 assert all(int(image['width']) > 0 and int(image['height']) > 0 for image in article_photos)
@@ -176,6 +176,12 @@ assert '<button' not in work_html and 'インクを通す' not in work_html
 assert 'data-print-horizontal' not in work_html and 'work-tools' not in work_html
 assert work_html.count('data-image-hover') == 2 and work_html.count('<svg') == 2
 assert 'data-shared-print' not in work_html and 'data-fluid-surface' not in work_html
+work_links = [anchor for anchor in home.anchors if 'work-link' in anchor.get('class', '').split()]
+assert [anchor['href'] for anchor in work_links] == ['/journal/why-yohaku/', '/journal/pujiang-life/']
+assert all(anchor.get('target') is None for anchor in work_links)
+assert '中国、浦江での暮らし' in home.headings
+assert '日本を拠点に、家族で購入した家がある中国、浦江を定期的に訪れています。' in work_html
+assert 'datetime="2026-12-15"' in work_html
 assert about_html.count('data-image-hover') == 0
 assert about_html.count('photo-processed') == 2
 assert 'data-ink-roll' not in work_html + about_html, 'Works and About have no automatic ink pass'
@@ -184,9 +190,16 @@ assert 'data-local-hover' in journal_html and 'data-journal-tilt' not in journal
 assert journal_html.count('data-shared-print="photo"') == 1
 assert journal_html.count('data-image-hover') == journal_html.count('data-journal-entry')
 journal_links = [anchor for anchor in home.anchors if 'data-journal-entry' in anchor]
+diagnostics_url = 'https://github.com/jp-knj/astro-diagnostics'
 assert [anchor['href'] for anchor in journal_links] == [
-    '/journal/astro-rust/', '/journal/logo-motion/', zenn_url, '/journal/pujiang-life/',
+    '/journal/astro-rust/', '/journal/logo-motion/', zenn_url, diagnostics_url,
 ]
+diagnostics = journal_links[-1]
+assert diagnostics['data-ink-title'] == 'astro-diagnostics'
+assert diagnostics.get('target') == '_blank' and diagnostics.get('rel') == 'noopener noreferrer'
+assert 'Astroのサイトを検査する開発ツール。' in journal_html
+diagnostics_image = next(image for image in home.images if image['src'] == diagnostics['data-ink-image'])
+assert int(diagnostics_image['width']) * 4 == int(diagnostics_image['height']) * 5
 assert len({anchor['data-ink-image'] for anchor in journal_links}) == 4
 preview_links = [anchor for anchor in home.anchors if 'data-journal-preview-link' in anchor]
 assert len(preview_links) == 1, 'The Home preview image must be a native link'

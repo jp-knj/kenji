@@ -1,5 +1,5 @@
 /* Native multi-page transitions. Links, history and scroll restoration stay
- * browser-owned; only the visible title and artwork receive snapshot names. */
+ * browser-owned; article titles stay with the page while artwork can transition. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -125,7 +125,8 @@
       if (section) window.dispatchEvent(new CustomEvent('siteviewtransitionprepare', {
         detail: {key, section},
       }));
-      nameTitle(title, 'selected-title');
+      // Article titles stay in the native page snapshot, so a delayed font or
+      // a different card title cannot leave an empty shared-title snapshot.
       // The preview link contains the actual selected canvas; mobile uses the thumbnail.
       const image = pick('[data-work-preview][data-vt-image], [data-journal-preview-link][data-vt-image]', key, 'vtImage', section)
         || pick('[data-vt-image]', key, 'vtImage', section);

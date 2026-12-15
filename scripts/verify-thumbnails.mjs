@@ -115,7 +115,7 @@ try {
           assert.equal(await page.locator('h1').innerText(), '中国、浦江での暮らし');
           assert.equal(await page.locator('.article-toc a').count(), 4);
           const photos = page.locator('.article-photo');
-          assert.equal(await photos.count(), 5);
+          assert.equal(await photos.count(), 6);
           for (let index = 0; index < await photos.count(); index++) {
             const photo = photos.nth(index);
             await photo.scrollIntoViewIfNeeded();
@@ -125,18 +125,18 @@ try {
               return {width:rect.width,height:rect.height,left:rect.left,right:rect.right,
                 ratio:Number(image.getAttribute('width')) / Number(image.getAttribute('height')),
                 naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,
-                src:image.currentSrc,filter:getComputedStyle(image).filter};
+                src:image.currentSrc,filter:getComputedStyle(image).filter,
+                fit:getComputedStyle(image).objectFit,
+                columnWidth:image.closest('.article-copy').getBoundingClientRect().width};
             });
-            assert.ok(Math.abs(image.width / image.height - image.ratio) < .002, 'Preserve the full photograph');
+            assert.ok(Math.abs(image.width - image.columnWidth) <= 1, 'Every photograph fills the text column');
+            assert.ok(Math.abs(image.height - Math.min(image.width / 2.5, 320)) <= 1, 'Keep every photograph shallow');
+            assert.equal(image.fit, 'cover');
             // srcset density correction rounds natural dimensions to whole CSS pixels.
             assert.ok(Math.abs(image.naturalWidth - image.naturalHeight * image.ratio) <= 1.5, JSON.stringify(image));
             assert.ok(image.left >= 0 && image.right <= width);
             assert.ok(image.src.endsWith('.webp'));
             assert.equal(image.filter, 'none');
-            if (index === 4) {
-              assert.ok(image.height > image.width, 'The night photograph must be upright');
-              assert.ok(image.width <= 560);
-            }
             await photo.screenshot({path:`${values.output}/review-pujiang-photo-${index}-${width}.png`});
           }
           await page.screenshot({path:`${values.output}/review-pujiang-full-${width}.png`,fullPage:true});
@@ -201,7 +201,7 @@ try {
       await checkNavigation('Things made to Why Yohaku', () => page.locator('.work-link[href="/journal/why-yohaku/"]').click(), '/journal/why-yohaku/');
       await page.mouse.move(5,5);
       await checkNavigation('Back to Things made', () => page.goBack({waitUntil:'commit'}), '/');
-      await checkNavigation('Home to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
+      await checkNavigation('Home to Pujiang article', () => page.locator('.work-link[href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
       await checkNavigation('Pujiang back to Home', () => page.goBack({waitUntil:'commit'}), '/');
       await checkNavigation('Home to Journal for Pujiang', () => page.locator('[data-site-header] a[href="/journal/"]').click(), '/journal/');
       await checkNavigation('Journal to Pujiang article', () => page.locator('[data-journal-entry][href="/journal/pujiang-life/"]').click(), '/journal/pujiang-life/');
@@ -305,14 +305,14 @@ try {
       }
       await page.mouse.move(10, 10);
       await page.keyboard.press('Tab');
-      await page.locator('[data-ink-preview-trigger]').nth(3).focus();
-      await selected(page, 3);
+      await page.locator('[data-ink-preview-trigger]').nth(1).focus();
+      await selected(page, 1);
       assert.deepEqual((await dimensions(page, '.journal-image-reveal'))[0], frame);
       await page.keyboard.press('Enter');
-      await page.waitForURL('**/journal/pujiang-life/');
+      await page.waitForURL('**/journal/logo-motion/');
       fixedRatio(await dimensions(page, '.article-visual'));
       await page.goBack({ waitUntil:'commit' });
-      await selected(page, 3);
+      await selected(page, 1);
       assert.deepEqual((await dimensions(page, '.journal-image-reveal'))[0], frame);
 
       await visit(page, '/journal/');

@@ -83,7 +83,7 @@ test('same-origin routes animate with native history and no interception',async(
   }
 });
 
-test('native transitions share their title and cover without the Navigation API',async()=>{
+test('native transitions share their cover and keep article titles native without the Navigation API',async()=>{
   const storage=new Map();
   for(const [from,to,type] of [['/journal/',water,'push'],[water,'/journal/','traverse']]) {
     const outgoing=fixture({path:from,navigation:false,storage});
@@ -92,7 +92,7 @@ test('native transitions share their title and cover without the Navigation API'
     const title=incoming.element({vtKey:water}),cover=incoming.element({vtImage:water});
     const t=incoming.transition();incoming.event('pagereveal',{viewTransition:t.api});
     assert.equal(incoming.root.dataset.vtFrom,from);assert.equal(incoming.root.dataset.vtTo,to);
-    assert.equal(named(title),'selected-title');assert.equal(named(cover),'selected-image');
+    assert.equal(named(title),'');assert.equal(named(cover),'selected-image');
     assert.equal(storage.size,0,'Consume the handoff before another navigation can reuse it');
     t.ready.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'active');
     t.finished.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'complete');
@@ -142,16 +142,16 @@ test('ordinary navigations and direct page loads clear unused transition handoff
   f.event('pagereveal',{viewTransition:null});assert.equal(storage.size,0);assert.equal(f.root.dataset.vtState,'initial');
 });
 
-test('Water Field promotes separate words and one visible cover, then releases all names',async()=>{
+test('article headings stay in the native page while the visible cover transitions',async()=>{
   const f=fixture({path:water}),title=f.element({vtKey:water},{words:2}),cover=f.element({vtImage:water});
   const t=f.reveal('/');
-  assert.equal(named(title),'');assert.deepEqual(title.words.map(named),['selected-title-0','selected-title-1']);
+  assert.equal(named(title),'');assert.deepEqual(title.words.map(named),['','']);
   assert.equal(named(cover),'selected-image');
   t.ready.resolve();await flush();t.finished.resolve();await flush();
   assert.deepEqual(title.words.map(named),['','']);assert.equal(named(cover),'');
 });
 
-test('a clicked Journal row wins over the same work title elsewhere on Home',()=>{
+test('a clicked Journal row selects its cover without promoting either title',()=>{
   const f=fixture({path:'/'}),works=f.element(),journal=f.element();
   const a=f.element({vtKey:water},{scope:works}),b=f.element({vtKey:water},{scope:journal});
   const oldImage=f.element({vtImage:water},{scope:works,preview:true});
@@ -160,7 +160,7 @@ test('a clicked Journal row wins over the same work title elsewhere on Home',()=
   const click=f.event('click',{button:0,target:{closest:()=>link}},f.document);
   assert.equal(click.defaultPrevented,false);
   f.event('pageswap',{viewTransition:f.transition().api,activation:f.activation('/',water)});
-  assert.equal(named(a),'');assert.equal(named(b),'selected-title');
+  assert.equal(named(a),'');assert.equal(named(b),'');
   assert.equal(named(oldImage),'');assert.equal(named(selectedImage),'selected-image');
 });
 
@@ -168,7 +168,7 @@ test('mobile selects its visible thumbnail; hidden desktop covers never duplicat
   const f=fixture({path:'/journal/'}),title=f.element({vtKey:water}),thumb=f.element({vtImage:water});
   const desktop=f.element({vtImage:water},{preview:true,hidden:true});
   f.event('pageswap',{viewTransition:f.transition().api,activation:f.activation('/journal/',water)});
-  assert.equal(named(title),'selected-title');assert.equal(named(thumb),'selected-image');assert.equal(named(desktop),'');
+  assert.equal(named(title),'');assert.equal(named(thumb),'selected-image');assert.equal(named(desktop),'');
 });
 
 test('offscreen entries cannot fly in from another part of the document',()=>{
@@ -198,7 +198,7 @@ test('a fast article click commits the selected preview before the outgoing snap
   });
   const t=f.transition();
   f.event('pageswap',{viewTransition:t.api,activation:f.activation('/journal/',key)});
-  assert.equal(prepared,1); assert.equal(named(title),'selected-title');
+  assert.equal(prepared,1); assert.equal(named(title),'');
   assert.equal(named(cover),'selected-image'); assert.equal(t.api.skips,0);
 });
 
@@ -320,7 +320,7 @@ test('modifier clicks and new tabs cannot select a stale shared title',()=>{
   const link={href:`https://kenji.example${water}`,target:'_blank',hasAttribute:()=>false,closest:()=>second};
   const click=f.event('click',{button:0,metaKey:true,target:{closest:()=>link}},f.document);
   f.event('pageswap',{viewTransition:f.transition().api,activation:f.activation('/',water)});
-  assert.equal(click.defaultPrevented,false);assert.equal(named(a),'selected-title');assert.equal(named(b),'');
+  assert.equal(click.defaultPrevented,false);assert.equal(named(a),'');assert.equal(named(b),'');
 });
 
 test('a forward return to Home fades the old content instead of carrying article or Journal titles over the Hero',()=>{

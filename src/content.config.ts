@@ -13,6 +13,7 @@ const schema = z.object({
   date,
   category: z.string().min(1),
   description: z.string().min(1),
+  intro: z.array(z.string().min(1)).min(1).optional(),
   listed: z.boolean().default(true),
   order: z.number().default(100),
   visual: z.enum(['none', 'layers', 'orbit']).default('none'),

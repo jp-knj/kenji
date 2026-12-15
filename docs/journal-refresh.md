@@ -2,6 +2,12 @@
 
 The four supplied covers come from Yohaku-journal-kit.zip (2026-12-13). The fifth, next-chapter.svg, extends the same five-color geometric system. SVGs in src/assets/journal are the editable sources; their *-print.webp siblings are exported resting frames from the existing print renderer. All covers are 5:4.
 
+Home places Why Yohaku? and the Pujiang article in Things made. The
+astro-diagnostics project takes the former Pujiang slot in In the making;
+Journal and RSS keep their article lineup. `astro-diagnostics.svg` preserves
+the former inline Works illustration and its centered 5:4 crop, with the
+existing self-hosted Syne font embedded so its labels render in image previews.
+
 ## Pujiang article — 2026-12-15
 
 The user's supplied manuscript is published at `/journal/pujiang-life/`, replacing
@@ -17,17 +23,64 @@ were taken in Pujiang:
 | IMG_3618.JPG | People around the table in the new home |
 | IMG_3569.JPG | Tree-lined street |
 | IMG_3585.JPG | Dried-food shop |
-| IMG_3598.JPG | Tea and cake |
+| IMG_3598.JPG | Tea and cake (removed from the article at the user's request) |
 | IMG_3586.JPG | Street at night |
 
-Their WebP derivatives live in `public/assets/journal/pujiang-life/`. They retain
-the full frame and color, with EXIF orientation applied, sRGB color conversion,
-and no retained metadata. Sharp settings: `resize({width:edge,height:edge,
-fit:'inside',withoutEnlargement:true})`, `webp({quality:82,effort:6,
-smartSubsample:true})`; edge is 1600 or 800. The smaller filename has `-800` before
-the extension. The larger IMG_3618 stays at its original 1477 × 1108 dimensions;
-IMG_3586 is upright at 1200 × 1600 (600 × 800 for the smaller version).
-The original JPGs are not modified or included in the build.
+WebP assets live in `public/assets/journal/pujiang-life/`. All six article
+photos fill 100% of the text column, with a 5:2 display ratio and a maximum
+height of 320px. `object-fit:cover` uses an individual `--photo-position`
+on each figure to keep its subject in view. The original aspect ratio stays
+in the image's width and height attributes; cropping is presentation-only.
+
+The three unchanged photographs (IMG_3569, IMG_3585 and IMG_3586)
+retain their existing sRGB WebP derivatives, encoded at quality 82, effort 6,
+with smart subsampling and no metadata. The landscape files are 1600 × 1200
+and 800 × 600; the night photograph is 1200 × 1600 and 600 × 800.
+The `-800` suffix denotes the smaller derivative. Their source JPGs in Downloads
+were inaccessible during the latest quality update, so these assets were not
+recompressed or artificially enlarged.
+
+The current assets for the three user attachments are listed below. WebP
+encoding uses sRGB, effort 6 and no metadata. IMG_3618 and waterside are encoded
+directly from their sources without enlargement, with smart subsampling.
+The cafe photograph uses the restoration described below.
+
+| Asset | Source | Main image | Smaller image | WebP quality |
+| --- | --- | --- | --- | --- |
+| IMG_3618 | codex-clipboard-0xIV85.png | 1447 × 1087 | 800 × 601 | 94 |
+| cafe-table-restored | Built-in imagegen restoration of codex-clipboard-13rdci.jpg | 1448 × 1086 | none | lossless |
+| waterside | codex-clipboard-HXOL4R.JPG | 2048 × 1536 | 800 × 600 | 90 |
+
+IMG_3618 uses the user's latest replacement at its full native resolution:
+the heads and faces are stippled, while the room, clothing and table remain
+photographic. Both responsive sources use this replacement.
+
+The cafe image is placed at the opening of 「少しずつ覚えていく街」.
+The 1206 × 928 source was cropped with
+`extract({left:0,top:4,width:1206,height:904})` to remove the black borders.
+That cropped original is preserved at `src/assets/journal/cafe-table-original.webp`.
+The site uses a built-in imagegen restoration, encoded as lossless WebP without
+further resizing. This is an AI-enhanced derivative, not pixel-identical to the
+original photograph. The original caption and crop position are retained.
+
+The tea-and-cake figure, its Liusen Dessert caption and address link were removed
+at the user's request. Its two former public assets are retained under
+`src/assets/journal/archive/` and are no longer included in the published site.
+
+The waterside source is 5712 × 4284. It is placed between the paragraph
+beginning 「窓の外には住宅が並び」 and the paragraph beginning
+「将来、家族が増えたら」, with the caption 「水辺の風景。」.
+The original uploads are not modified or included in the build.
+
+### Cafe restoration prompt
+
+Mode: built-in `image_gen` edit. Input: the borderless original, now preserved
+at `src/assets/journal/cafe-table-original.webp`. Selected output:
+`public/assets/journal/pujiang-life/cafe-table-restored.webp`.
+
+```text
+Use case: precise-object-edit. Asset type: restoration of the exact supplied personal photograph for a website. Input image 1 is the edit target, NOT inspiration for a new photograph. Primary request: improve this low-resolution image's visibly blocky, jagged and smeared JPEG detail so it looks clean and natural at web article size. Apply restrained photo restoration: reduce block artifacts, smooth jagged edges, gently recover edge clarity and upscale to about 2400 x 1800. Preserve the original photographic softness where detail is uncertain. Lock the entire composition to the reference: keep the identical framing, camera perspective, exact positions and scale of the two seated people, table, chairs, window, wall lamp, trees, sign and foreground pillar. The bottom edge MUST stay at the exact same point through the subjects and chair legs as the original. Do not zoom out, extend the frame, reveal more of the chairs, or move or straighten objects. Keep each person's exact pose, bowed head, hair silhouette, visible face shapes, clothes, hands and utensils unchanged. Their eyes are hidden by their downward gaze and hair: keep them hidden, never reconstruct a face or invent facial features. Preserve all original colors, warm interior light, cool blue exterior, text on the shirt and sign, and the green bag and pink strap. Do not beautify skin, add hairs or texture, change expressions, sharpen with halos, stylize or apply dot patterns. Do not add black borders. Return a single carefully restored version of THIS photograph only, at its original approximately 4:3 aspect ratio and exact field of view.
+```
 
 Regenerate the five printed covers against the development server:
 
