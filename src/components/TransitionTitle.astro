@@ -7,7 +7,7 @@ const phrases: Record<string, string[]> = {
   'View TransitionでわかるNext.jsとAstroの設計思想': ['View Transitionでわかる', 'Next.jsとAstroの', '設計思想'],
 };
 ---
-{title === 'Water Field' ? <><span data-vt-word="water">Water</span>{stacked ? <br /> : ' '}<span data-vt-word="field">Field{dot && <span class="title-dot" aria-hidden="true">.</span>}</span></> : title === 'Life in China' && stacked ? <>Life in <br />China</> : phrases[title] ? phrases[title].map(phrase => <span class="title-phrase">{phrase}</span>) : title}
+{title === 'Water Field' ? <><span data-vt-word="water">Water</span>{stacked ? <br /> : ' '}<span data-vt-word="field">Field{dot && <span class="title-dot" aria-hidden="true">.</span>}</span></> : phrases[title] ? phrases[title].map(phrase => <span class="title-phrase">{phrase}</span>) : title}
 <style>
 [data-vt-word] { display:inline-block; }
 .title-dot { color:var(--footer-paper); }
