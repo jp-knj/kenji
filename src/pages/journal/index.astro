@@ -10,6 +10,7 @@ const entries = await getJournal();
 const cards: HomeCard[] = entries.map(entry => ({
   id: `journal-${entry.id}`,
   title: entry.data.title,
+  subtitle: entry.data.subtitle,
   href: entryPath(entry),
   source: entry.data.category,
   description: entry.data.description,

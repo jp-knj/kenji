@@ -5,6 +5,7 @@ import { entryPath } from './content';
 export interface HomeCard {
   id: string;
   title: string;
+  subtitle?: string;
   href: string;
   source: string;
   description?: string;
@@ -23,6 +24,7 @@ export async function resolveHomeItems(items: readonly HomeItem[]): Promise<Home
     return {
       id: `journal-${entry.id}`,
       title: item.title ?? entry.data.title,
+      subtitle: entry.data.subtitle,
       href: entryPath(entry),
       source: item.kind === 'journal' ? 'Journal' : entry.data.category,
       description: item.description ?? entry.data.description,

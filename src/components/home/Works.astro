@@ -28,6 +28,7 @@ const cards = await resolveHomeItems(thingsMade);
                 {card.id === 'journal-why-yohaku' ? <>Why<br />Yohaku<span class="work-title-dot">?</span></>
                   : <TransitionTitle title={card.title} />}
               </h3>
+              {card.subtitle && <p class="work-subtitle">{card.subtitle}</p>}
               <div class="work-visual" data-vt-image={!card.external ? card.href : undefined} aria-hidden="true">
                 <WorkArtwork variant={variant} />
               </div>
@@ -107,6 +108,8 @@ const cards = await resolveHomeItems(thingsMade);
   letter-spacing:.015em; overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
 }
 .work-title-dot { color:var(--work-orange); }
+.work-title:has(+ .work-subtitle) { margin-bottom:0; }
+.work-subtitle { margin:12px 0 24px; font:500 var(--text-small)/1.7 var(--sans); }
 .work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:var(--thumbnail-aspect-ratio); overflow:hidden; background:transparent; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
@@ -153,6 +156,7 @@ const cards = await resolveHomeItems(thingsMade);
 [data-paired] .work-title { font-size:min(12.6cqw,6rem); line-height:1.01; margin:0 0 0 -.045em; }
 [data-paired] .work-item--pujiang .work-title { font-size:clamp(28px,3vw,44px); line-height:1.4; margin:0; }
 [data-paired] .work-caption { padding-top:16px; }
+[data-paired] .work-subtitle { margin-bottom:0; }
 [data-paired] .work-caption p { font-size:clamp(1rem,1.2vw,1.22rem); line-height:1.75; }
 [data-paired] .work-link::after { top:auto; bottom:-1px; height:3px; width:100%; transition-duration:600ms; }
 [data-paired] .work-link[data-selected]::after { transform:scaleX(1); }
