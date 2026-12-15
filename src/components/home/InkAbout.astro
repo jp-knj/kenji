@@ -6,7 +6,7 @@ import AboutPhoto from './AboutPhoto.astro';
 import PaperGrain from '../PaperGrain.astro';
 const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
 ---
-<section class="ink-about" id="about" aria-labelledby="about-heading" data-liquid-theme="paper" data-liquid-bleed="0" data-liquid-strength=".45" data-paper-surface>
+<section class="ink-about" id="about" aria-labelledby="about-heading" data-paper-surface>
   <PaperGrain />
   <span id="study" class="about-anchor" aria-hidden="true"></span>
   <div class="about-sheet">

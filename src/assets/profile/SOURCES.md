@@ -1,9 +1,11 @@
-The five `gallery-*.webp` images were provided by the user's reference Site:
+The `gallery-mist.webp` and `gallery-study.webp` images were provided by the user's reference Site:
 https://kenji-water-grid.fueledcove1.chatgpt.site/
 
 Retrieved from version 13 on 2026-11-29 for the requested About implementation.
-The original image bytes are preserved. These are the reference's illustrative
-landscape and workspace images, not documentary photographs of the author.
+The original image bytes are preserved for the archived articles. These are the
+reference's illustrative landscape and workspace images, not documentary
+photographs of the author. Unused gallery images and earlier print exports have
+been removed; the two `*-thumbnail.webp` files remain the published 5:4 prints.
 
 ## Hangzhou photographs
 

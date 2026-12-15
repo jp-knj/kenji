@@ -1,5 +1,14 @@
 # Yohaku: typography and motion
 
+## Cleanup — 2026-12-15
+
+The unused page-liquid, fluid-surface and Works water controllers and their
+dedicated tests have been removed. Current logo/image hover and shared-print
+renderers still use HTML-in-Canvas with the existing rasterization fallbacks.
+`PrintSurface.astro` supplies the photo wrapper for Journal previews and article
+covers, without the old hidden fluid canvas or heading wrapper. The sections
+below include notes from earlier visual iterations.
+
 ## Implementation
 
 - Headings stay readable from their first paint. Automatic section entrances animate native headings and heading-containing cards by 8 px without opacity or clipping masks; the strip assembly is reserved for explicit Works selection. Content already in the viewport when the module mounts skips entrance animation on direct visits as well as navigation.

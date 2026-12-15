@@ -491,7 +491,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         request();
       });
     }
-    const owner = item.element.closest('[data-fluid-surface]');
+    const owner = item.element.closest('[data-print-surface]');
     // Only the photo itself accepts band input. Journal rows still select images.
     if (item.bands) {
       const target = owner || item.element;
@@ -508,7 +508,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     }
     // Keep the footer paper and the type halo still beside local image gestures.
     if (localMotion && (item.mode === 'paper' || item.mode === 'halo')) continue;
-    const triggerSelector = item.element.dataset.printTriggers || owner?.dataset.fluidTriggers;
+    const triggerSelector = item.element.dataset.printTriggers;
     const triggers = triggerSelector
       ? [...root.querySelectorAll(triggerSelector)]
       : [owner || item.element];

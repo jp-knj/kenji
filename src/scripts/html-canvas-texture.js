@@ -8,7 +8,7 @@ export function supportsHTMLCanvas() {
 }
 
 let serial = 0;
-const generated = '[data-html-canvas-texture], [data-logo-hover-canvas], .shared-print-layer, [data-fluid-canvas], [data-journal-ink-transition]';
+const generated = '[data-html-canvas-texture], [data-logo-hover-canvas], .shared-print-layer, [data-journal-ink-transition]';
 
 /** A finite capture, not an animation loop. Destroy also resolves pending readiness. */
 export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {}, options = {}) {

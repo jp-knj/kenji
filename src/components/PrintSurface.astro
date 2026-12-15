@@ -1,0 +1,15 @@
+---
+interface Props { id: string; fill?: boolean; ink?: 'blue' | 'ochre' | 'red'; }
+const { id, fill = false, ink = 'ochre' } = Astro.props;
+---
+<div class:list={['print-surface', { fill }]} data-print-surface={id}>
+  <div class:list={['print-content', `ink-${ink}`]} data-shared-print="photo" data-print-spacing="1.8"><slot /></div>
+</div>
+
+<style>
+.print-surface { display:block; position:relative; width:100%; isolation:isolate; }
+.fill, .fill .print-content { height:100%; }
+.print-content { display:block; position:relative; }
+.print-content[data-print-ready='true'] > :global([data-print-source]) { opacity:0; }
+.print-content:not([data-print-ready='true']) > :global(.shared-print-layer) { visibility:hidden; }
+</style>

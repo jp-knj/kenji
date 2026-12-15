@@ -20,23 +20,17 @@ class Page(HTMLParser):
         self.panels = []
         self.buttons = []
         self.headings = []
-        self.heading_surfaces = []
         self.images = []
         self.links = []
         self.anchors = []
         self.modules = []
         self.metas = []
-        self.liquid_regions = []
         self.class_scopes = {}
         self.in_heading = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
-        if 'data-liquid-theme' in attrs:
-            self.liquid_regions.append(attrs)
-        if 'data-fluid-heading' in attrs:
-            self.heading_surfaces.append(attrs)
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
@@ -167,9 +161,8 @@ assert 'ウェブで試したこと、旅や暮らしで気づいたこと。' i
 assert hero_html.count('class="hero-graphic"') == 1
 assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
 assert hero_html.count('data-logo-field') == 1
-assert not home.heading_surfaces and not archive.heading_surfaces, 'Home and archive headings must stay still during local image gestures'
 for page in content_pages.values():
-    assert not page.heading_surfaces, 'Native headings remain readable during shared artwork transitions'
+    assert 'data-fluid-heading' not in page.path.read_text(), 'Native headings remain readable during shared artwork transitions'
 
 work_html = html.split('id="works-section"', 1)[1].split('</section>', 1)[0]
 assert '<button' not in work_html and 'インクを通す' not in work_html
@@ -273,8 +266,9 @@ for page in content_pages.values():
         assert '/subpages.css' not in page.refs, 'Reading styles are scoped to Astro components'
 assert 'data-ink-motion' not in html
 assert 'data-page-liquid' not in html
-assert [region['id'] for region in home.liquid_regions if 'id' in region] == ['about']
-assert len(home.liquid_regions) == 1
+assert 'data-liquid-theme' not in html
+assert 'data-fluid-surface' not in html
+assert 'data-fluid-canvas' not in html
 assert 'data-about-stipple' not in html and 'about-stipple-canvas' not in html
 assert 'data-paper-cloth ' not in html
 assert all(image.get('alt') is not None for image in home.images)

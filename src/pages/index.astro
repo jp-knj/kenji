@@ -10,7 +10,7 @@ import Footer from '../components/home/Footer.astro';
 import { siteIdentity } from '../data/site';
 ---
 <BaseLayout
-  title={`${siteIdentity.name} — ${siteIdentity.author}の個人ブログ`}
+  title={siteIdentity.name}
   description={`デザインエンジニアの${siteIdentity.author}が、ウェブサイトの制作やAstroの開発で試したこと、実装で迷ったことを書くブログです。`}
   bodyClass="portfolio-home ink-home"
   styles={['/styles.css']}

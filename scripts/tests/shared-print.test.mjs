@@ -18,12 +18,12 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
     drawArrays:()=>draws.push(1)}, {get:(obj,key)=>obj[key]??(/^[A-Z_0-9]+$/.test(key)?key:()=>{})});
   const elements=Array.from({length:count},(_,i)=>{
     const source=Object.assign(new EventTarget(),{tagName:'IMG',src:`/image-${i}.webp`,naturalWidth:1600,naturalHeight:1200,dataset:poster?{printOriginal:`/original-${i}.webp`}:{},getBoundingClientRect:()=>({left:20,top:50,width:280,height:48}),decode:async()=>{decodes++;}});
-    const owner=Object.assign(new EventTarget(),{dataset:remote?{fluidTriggers:'[data-test-print-trigger]'}:{},
+    const owner=Object.assign(new EventTarget(),{dataset:{},
       getBoundingClientRect:()=>({left:20,top:20+i*100,width:280,height:80})});
     if(inkRoll)owner.dataset.inkRoll=inkRoll===true?'':inkRoll;
     owners.push(owner);
     triggers.push(Object.assign(new EventTarget(),{getBoundingClientRect:()=>({left:0,top:0,width:200,height:100})}));
-    return Object.assign(new EventTarget(),{dataset:{sharedPrint:mode,printSpacing:'1.8',...(mode==='paper'?{printTriggers:'[data-test-print-trigger]'}:{})},
+    return Object.assign(new EventTarget(),{dataset:{sharedPrint:mode,printSpacing:'1.8',...(mode==='paper'||remote?{printTriggers:'[data-test-print-trigger]'}:{})},
       classList:{contains:name=>mode==='paper'&&name==='ink-paper'},
       closest:selector=>selector==='[data-ink-roll]'?(inkRoll?owner:null):mode!=='paper'&&(wrapped||remote)?owner:null,
       append(c){c.parentElement=this;attached.push(c);},

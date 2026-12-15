@@ -116,8 +116,8 @@ try {
     }
   }
   const page = await open(1440, 'native', '/journal/logo-motion/');
-  await scroll(page, '[data-fluid-surface="article-cover"]');
-  await marker(page, '.article-cover .shared-print-layer, [data-fluid-surface="article-cover"] .shared-print-layer', 'html-in-canvas');
+  await scroll(page, '[data-print-surface="article-cover"]');
+  await marker(page, '.article-cover .shared-print-layer, [data-print-surface="article-cover"] .shared-print-layer', 'html-in-canvas');
   await idle(page);
   // Exercise the capture service and the 2D transition with real browser APIs.
   const result = await page.evaluate(async () => {
@@ -151,7 +151,7 @@ try {
     const timeout = !(await timer.ready);
     HTMLCanvasElement.prototype.requestPaint = request;
     source.remove();
-    const image = document.querySelector('[data-fluid-surface="article-cover"] img');
+    const image = document.querySelector('[data-print-surface="article-cover"] img');
     const canvas = document.createElement('canvas'); canvas.style.cssText='width:300px;height:240px'; document.body.append(canvas);
     const transition = createJournalInkTransition(canvas);
     const transitionReady = await transition.start(image,image,1);
