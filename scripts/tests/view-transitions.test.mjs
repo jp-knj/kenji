@@ -85,7 +85,7 @@ test('same-origin routes animate with native history and no interception',async(
 
 test('native transitions share titles and covers without the Navigation API',async()=>{
   const storage=new Map();
-  for(const [from,to,type] of [['/journal/',water,'push'],[water,'/journal/','traverse']]) {
+  for(const [from,to,type] of [['/journal/',water,'push'],[water,'/journal/','traverse'],['/journal/clouds-and-dots/',water,'push']]) {
     const outgoing=fixture({path:from,navigation:false,storage});
     outgoing.event('pageswap',{viewTransition:outgoing.transition().api,activation:outgoing.activation(from,to,type)});
     const incoming=fixture({path:to,navigation:false,storage});
@@ -169,6 +169,34 @@ test('mobile selects its visible thumbnail; hidden desktop covers never duplicat
   const desktop=f.element({vtImage:water},{preview:true,hidden:true});
   f.event('pageswap',{viewTransition:f.transition().api,activation:f.activation('/journal/',water)});
   assert.equal(named(title),'selected-title');assert.equal(named(thumb),'selected-image');assert.equal(named(desktop),'');
+});
+
+test('an article footer shares the clicked related title with the destination heading',async()=>{
+  const from='/journal/why-yohaku/',to='/journal/logo-motion/';
+  const outgoing=fixture({path:from});
+  const original=outgoing.element({vtKey:from}),other=outgoing.element({vtKey:to});
+  const cover=outgoing.element({vtImage:from});
+  const link={href:`https://kenji.example${to}`,target:'',hasAttribute:()=>false,
+    contains:node=>node.scope===link,closest:selector=>selector.includes('.related-link')?link:null};
+  const related=outgoing.element({vtKey:to},{scope:link});
+  related.closest=()=>null;
+  const click=outgoing.event('click',{button:0,target:{closest:()=>link}},outgoing.document);
+  const leaving=outgoing.transition();
+  outgoing.event('pageswap',{viewTransition:leaving.api,activation:outgoing.activation(from,to)});
+  assert.equal(click.defaultPrevented,false);
+  assert.equal(named(related),'selected-title');
+  assert.equal(named(original),'');assert.equal(named(other),'');assert.equal(named(cover),'');
+  assert.equal(outgoing.root.dataset.vtShared,to);
+  leaving.ready.resolve();await flush();assert.equal(named(related),'');
+
+  const incoming=fixture({path:to}),heading=incoming.element({vtKey:to});
+  const returningLink=incoming.element({vtKey:from});
+  const entering=incoming.reveal(from);
+  assert.equal(named(heading),'selected-title');assert.equal(named(returningLink),'');
+  assert.equal(incoming.root.dataset.vtShared,to);
+  entering.ready.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'active');
+  entering.finished.resolve();await flush();assert.equal(incoming.root.dataset.vtState,'complete');
+  assert.equal(named(heading),'');
 });
 
 test('offscreen entries cannot fly in from another part of the document',()=>{

@@ -43,7 +43,7 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
         {related && relatedTitle && <a class="related-link" href={related}
           target={relatedExternal ? '_blank' : undefined} rel={relatedExternal ? 'noopener noreferrer' : undefined}
           aria-label={relatedExternal ? `${relatedTitle}（新しいタブで開く）` : undefined}>
-          <span><small>{relatedLabel || 'あわせて読む'}</small><strong>{relatedTitle}</strong></span>
+          <span><small>{relatedLabel || 'あわせて読む'}</small><strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
           {relatedExternal && <ExternalLinkIcon />}
         </a>}
       </div>
@@ -115,7 +115,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-end>span { font-size:var(--text-small); }
 .related-link { display:flex; align-items:center; justify-content:space-between; gap:32px; width:min(450px,100%); padding:24px 0; }
 .related-link small { display:block; font-size:var(--text-small); margin-bottom:12px; }
-.related-link strong { color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }
+.related-link strong { display:block; color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }
 .related-link :global(.external-link-icon) { font-size:24px; }
 .related-link:hover strong { text-decoration:underline; text-underline-offset:7px; }
 @media(max-width:900px) {
