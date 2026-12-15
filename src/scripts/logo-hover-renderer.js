@@ -1,4 +1,5 @@
 import { createProgram, createLinearTexture } from './webgl-resources.js';
+import { createHTMLCanvasTexture } from './html-canvas-texture.js';
 import { embeddedFont } from './svg-font.js';
 import { logoVertex, logoFragment } from './logo-hover-shaders.js';
 
@@ -75,10 +76,11 @@ export function createLogoHoverRenderer(source, onFailure, imageFrame = null) {
     alpha: true, premultipliedAlpha: false, antialias: false, depth: false, powerPreference: 'low-power',
   });
   if (!gl) return null;
-  let program, texture, destroyed = false;
+  let program, texture, capture, destroyed = false;
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    capture?.destroy();
     canvas.removeEventListener('webglcontextlost', lost);
     if (texture) gl.deleteTexture(texture);
     if (program) gl.deleteProgram(program);
@@ -101,14 +103,22 @@ export function createLogoHoverRenderer(source, onFailure, imageFrame = null) {
     canvas.width = Math.max(1, Math.round(box.width * scale));
     canvas.height = Math.max(1, Math.round(box.height * scale));
     canvas.addEventListener('webglcontextlost', lost);
-    const artwork = source.localName === 'img'
+    capture = createHTMLCanvasTexture(source, box, scale, undefined, { fill:true, stripFilter:true });
+    let backend = 'legacy';
+    const legacy = () => source.localName === 'img'
       ? loadPhoto(source, imageFrame, scale) : loadLogoArtwork(source, box.width, box.height, scale);
+    const artwork = capture ? capture.ready.then(success => {
+      if (destroyed) return null;
+      if (success) { backend = 'html-in-canvas'; return capture.image; }
+      return legacy();
+    }) : legacy();
     const ready = artwork.then(image => {
       if (destroyed) return false;
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       if (gl.getError() !== gl.NO_ERROR) throw new Error('Logo upload failed');
+      canvas.dataset.rasterSource = backend;
       return true;
     }).catch(() => { destroy(); return false; });
     return {

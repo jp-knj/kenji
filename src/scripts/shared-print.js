@@ -1,3 +1,4 @@
+import { createHTMLCanvasTexture, supportsHTMLCanvas, observeRasterSource } from './html-canvas-texture.js';
 import { createBandTrail } from './band-trail.js';
 import { PLATE_DURATION, easePlate } from './plate-motion.js';
 import { createEventScope } from './event-scope.js';
@@ -145,6 +146,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   function release(item) {
     item.version++;
+    item.capture?.destroy(); item.capture = null;
     item.loading = false;
     if (item.texture) gl.deleteTexture(item.texture);
     if (item.previousTexture) gl.deleteTexture(item.previousTexture);
@@ -155,6 +157,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     delete item.element.dataset.printReady;
   }
   function invalidate(item) {
+    if (item.capture && item.loading) { item.capture.destroy(); item.capture = null; item.version++; item.loading = false; }
     item.dirty = true;
     item.layout = null;
     // Crossing the mobile breakpoint changes the SVG's two-row glyph placement.
@@ -183,7 +186,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     const swapDirection = Math.sign(Number(item.source.dataset.printRevealDirection) || 0);
     try {
       if (item.mode === 'text' || item.mode === 'halo') await document.fonts?.ready;
-      else if (item.mode !== 'paper' && !item.artwork) {
+      else if (item.mode !== 'paper' && !item.artwork && !supportsHTMLCanvas()) {
         const artwork = await loadArtwork(item.source);
         if (destroyed || version !== item.version) return;
         item.artwork = artwork;
@@ -197,8 +200,32 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       rect = measure(item);
       if (rect.width < 1 || rect.height < 1) return;
       const scale = Math.min(item.mode === 'text' ? 2 : 1.5, 1600 / rect.width);
-      let raster;
-      if (item.mode === 'paper') {
+      let raster, backend = 'legacy';
+      if (item.mode !== 'paper') {
+        item.capture?.destroy();
+        item.capture = createHTMLCanvasTexture(item.mode === 'halo' ? item.element : item.source, rect, scale, undefined, {
+          fill:true, stripFilter:true,
+          imageURL:item.source.dataset?.printOriginal,
+          fit:['photo', 'art'].includes(item.mode) ? 'cover' : undefined,
+          position:`${Number(item.source.dataset?.objectX || .5) * 100}% ${Number(item.source.dataset?.objectY || .5) * 100}%`,
+        });
+        if (item.capture) {
+          const capture = item.capture;
+          const success = await capture.ready;
+          if (destroyed || version !== item.version) return;
+          if (success) { raster = capture.image; backend = 'html-in-canvas'; }
+          item.capture = null;
+        }
+        if (!item.visible || document.hidden || !active) return;
+        if (!raster && !['text', 'halo'].includes(item.mode) && !item.artwork) {
+          item.artwork = await loadArtwork(item.source);
+          if (destroyed || version !== item.version) return;
+        }
+        if (!['text', 'halo'].includes(item.mode)) item.sourceURL = item.source.currentSrc || item.source.src || '';
+      }
+      if (raster) {
+        // The native snapshot already contains the exact cropped DOM pixels.
+      } else if (item.mode === 'paper') {
         // Decorative paper uses the same point shader without loading a photograph.
         raster = document.createElement('canvas');
         raster.width = raster.height = 1;
@@ -262,6 +289,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
           item.field.data,
         );
       }
+      item.rasterSource = backend;
       item.width = rect.width;
       item.height = rect.height;
       item.dirty = false;
@@ -407,6 +435,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       // The complete print scrolls with its element even when the main thread is busy.
       item.presentation.clearRect(0, 0, width, height);
       item.presentation.drawImage(canvas, 0, 0);
+      if (item.mode !== 'paper') item.surface.dataset.rasterSource = item.rasterSource;
       item.surface.dataset.printRevision = String(++item.revision);
       item.dpr = dpr;
       item.painted = true;
@@ -427,6 +456,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         item.visible = entry.isIntersecting;
         item.entrance.observe(item.visible, entry.intersectionRatio ?? 1);
         if (!item.visible) {
+          if (item.capture) invalidate(item);
           clearBands(item);
           if (item.sweeping) item.painted = false;
           item.sweeping = false;
@@ -445,6 +475,9 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   for (const item of items) {
     observer.observe(item.element);
     resize.observe(item.element);
+    events.add(observeRasterSource(item.source, () => {
+      invalidate(item); item.failed = false; item.artwork = null; request();
+    }));
     if (item.mode === 'photo') {
       events.on(item.source, 'load', () => {
         clearBands(item);
@@ -531,7 +564,8 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }, { passive: true });
   events.on(document, 'visibilitychange', () => {
     stop();
-    if (!document.hidden) request();
+    if (document.hidden) items.forEach(item => { if (item.capture) invalidate(item); });
+    else request();
   });
   events.on(window, 'siteviewtransitionstatechange', () => {
     // A page transition can cover the Hero. Start its clock only when it is revealed.
@@ -552,6 +586,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   events.on(window, 'pagehide', (event) => {
     if (event.persisted) {
       active = false;
+      items.forEach(item => { if (item.capture) invalidate(item); });
       stop();
     } else destroy();
   });

@@ -3,7 +3,7 @@
 ## Implementation
 
 - Headings stay readable from their first paint. Automatic section entrances animate native headings and heading-containing cards by 8 px without opacity or clipping masks; the strip assembly is reserved for explicit Works selection. Content already in the viewport when the module mounts skips entrance animation on direct visits as well as navigation.
-- Article titles stay in the normal page snapshot during navigation, including multi-line titles and cards with different display titles. The incoming article snapshot is visible immediately, without the general 320 ms page-fade delay; only the cover receives a separate shared snapshot. Home-to-Journal heading transitions are unchanged.
+- Visible article titles and covers share snapshots between lists and articles. Each complete title uses one name, including multi-line titles and cards with different display titles; its old and new representations crossfade immediately over 240 ms while their bounds move over 780 ms. Article copy appears immediately without the general 320 ms page-fade delay. Home-to-Journal heading transitions keep their two word groups.
 - The first direct Home visit opens with navy and cream underprints spreading from a thin horizontal band into the blue field. The six solid Yohaku letters unfold from narrow strips with alternating horizontal offsets. The whole opening settles within 1,760 ms, then holds until 2,800 ms. The existing 480 ms left-to-right loading wipe completes at 3,280 ms. Input dismisses the overlay immediately; a 4,200 ms CSS timeout remains a second exit.
 - The entrance is remembered in localStorage (`yohaku-loading-seen-v1`) as soon as it is shown, including when interrupted. Reloads and later visits on the same origin show the completed Hero and skip the loading screen. Internal navigation skips the opening even on the first Home visit from Journal, using the navigation activation or same-origin referrer. If storage is unavailable, content is shown immediately. Merely opening a deep link or an internal destination does not mark the entrance as seen.
 - Every page's footer offers “ローディングをもう一度見る”. Manual playback runs in place, keeps the current focus and scroll position, and neither changes the remembered first visit nor restarts Hero. Click, Enter and Space can replay it after each completion; repeated presses do not queue additional playback. Escape, scrolling, navigation, hidden tabs and reduced motion dismiss it. The button is hidden without JavaScript or when reduced motion is enabled. Reading pages never start the loader automatically.
@@ -32,11 +32,43 @@
 
 ## HTML-in-Canvas and fallback
 
-`html-canvas-texture.js` checks `HTMLCanvasElement.prototype.content`, `requestPaint`, and `CanvasRenderingContext2D.prototype.drawElementImage`. Supported browsers capture a styled, inert copy of the actual text subtree inside `<canvas content="drawable">`, with `drawable` on the captured child. Drawing happens in the `paint` event. The resulting 2D canvas is a texture for the existing WebGL mesh.
+The active logo/image hover, Works switch, shared photo prints, About text halo,
+Journal previews, article covers and comparison demo now prefer native
+HTML-in-Canvas snapshots. The optional 2D Journal transition uses the same source
+capture for both images. CSS/WAAPI typography and loading animations stay native;
+the older fluid-heading controller is not enabled by this change.
 
-The original HTML stays in place for reading, focus, text selection and navigation. No semantic content depends on the copied subtree. Without the native API, the measured Canvas 2D text raster supplies the texture. Without WebGL, the HTML/SVG/image remains visible. No polyfill or new runtime dependency is required.
+`html-canvas-texture.js` checks `content`, `requestPaint` and `drawElementImage`.
+It creates an inert, aria-hidden drawable copy, freezes computed styles, remaps
+internal SVG IDs, resolves responsive image sources and waits for fonts/images.
+The `paint` event draws the bounded 2D snapshot; that bitmap feeds the existing
+WebGL shaders. The capture DOM, listeners and timer are released after the single
+capture. The original DOM continues to own links, selection and semantics.
 
-Reference: [Chrome's HTML-in-Canvas overview](https://developer.chrome.com/docs/web-platform/html-in-canvas/) and [2D rendering guide](https://developer.chrome.com/docs/web-platform/html-in-canvas/2d).
+`createHTMLCanvasTexture(source, bounds, scale, onReady, options)` returns
+`ready: Promise<boolean>`, `image` and `destroy()`, or null when unsupported.
+Options preserve source cropping, raw `data-print-original` artwork and the
+existing division between input pixels and output CSS filters. It never captures
+its own output canvases. Unsupported APIs, failures and a one-second capture
+deadline use the previous rasterizer. Cancellation resolves pending readiness;
+version checks reject stale results after resize, image changes or teardown.
+No new WebGL context or idle animation loop is introduced.
+
+Successful output surfaces record `data-raster-source="html-in-canvas"` or
+`"legacy"`. Procedural paper/flow textures and copies of completed GPU frames
+are not DOM captures and have no such marker. Source mutation, image load,
+font completion and existing resize hooks invalidate affected snapshots.
+
+Run `node scripts/verify-html-canvas.mjs --playwright-module /path/to/playwright/package`
+against the development server (default `http://127.0.0.1:4321`). The browser
+suite verifies actual native API calls and pixels, all active consumers, failure
+and unsupported paths, SVG references, pending cancellation, timeouts, 2D
+transitions, responsive layouts and idle rendering. Screenshots default to
+`/private/tmp/yohaku-html-canvas-qa`. Chrome 159 is the validated native browser;
+Safari/Firefox are represented by forced API fallback, not physical-browser tests.
+
+Reference: [Chrome's HTML-in-Canvas overview](https://developer.chrome.com/docs/web-platform/html-in-canvas/)
+and [2D rendering guide](https://developer.chrome.com/docs/web-platform/html-in-canvas/2d).
 
 ## Rendering budget
 
@@ -58,6 +90,24 @@ Reference: [Chrome's HTML-in-Canvas overview](https://developer.chrome.com/docs/
 The layouts, artwork, colors and timings are implemented for Yohaku; no reference-site assets were copied.
 
 ## Verification
+
+The restored shared article-title transition passes all 257 unit tests, Astro
+checking, the production build and profile verification. Chrome checks at 390
+and 1440 px cover Works and Journal links, different card/article wording,
+multi-line headings, delayed fonts, snapshot cleanup and reduced motion.
+Back navigation was checked with and without BFCache: cached visible titles
+share the return snapshot; titles still offscreen before native scroll
+restoration stay in the page snapshot. No browser errors were observed.
+
+The HTML-in-Canvas migration passes all 257 unit tests, Astro checking of 109
+files with no diagnostics, the production build and profile verification.
+Chrome 159 passes native capture at 390, 740, 1024 and 1440 px, forced unsupported
+and throwing-API fallback, actual pixels in selected and hidden Works artwork,
+all seven About photographs, native SVG references, timeout/cancellation cleanup,
+article covers and the comparison demo, the 2D transition, keyboard navigation
+and history restoration, reduced motion, and WebGL/JavaScript-disabled content.
+The browser suite confirms no capture DOM or GPU animation remains at rest.
+The entries below describe earlier revisions.
 
 Run `pnpm check`, `pnpm test`, `pnpm build`, and `pnpm profile:verify`.
 

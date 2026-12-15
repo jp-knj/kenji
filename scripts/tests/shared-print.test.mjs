@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
-async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false,poster=false,originalFailure=false}={}) {
+async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false,poster=false,originalFailure=false,native='unsupported'}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
   const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0;
   const measurements=Array(count).fill(0);
-  const bandTimes=[],pulses=[];
+  const bandTimes=[],pulses=[],nativeCaptures=[];
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
@@ -41,6 +41,18 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
     Image:class {constructor(){this.naturalWidth=1600;this.naturalHeight=1200;}async decode(){decodes++;if(originalFailure)throw new Error('Original unavailable');}},
     IntersectionObserver:class {constructor(fn){observer=fn;}observe(){}disconnect(){}},ResizeObserver:class{constructor(fn){resizeObserver=fn;}observe(){}disconnect(){}}});
   const module=await loadModule(new URL('../../src/scripts/shared-print.js',import.meta.url),context,{
+    './html-canvas-texture.js': {
+      supportsHTMLCanvas: () => native !== 'unsupported', observeRasterSource: () => () => {},
+      createHTMLCanvasTexture(source, _bounds, _scale, _callback, options) {
+        if (native === 'unsupported') return null;
+        let resolve;
+        const capture = {source, options, image:{native:true, url:source.src}, destroyed:false,
+          ready:native === 'pending' ? new Promise(r => {resolve=r;}) : Promise.resolve(native === 'success'),
+          resolve:value => resolve(value), destroy() {this.destroyed=true;resolve?.(false);},
+        };
+        nativeCaptures.push(capture); return capture;
+      },
+    },
     './fluid-text-texture.js':{createFluidTextTexture(_element,rect,scale){
       const raster={width:Math.ceil(rect.width*scale),height:Math.ceil(rect.height*scale)};
       textRasters.push(raster);return raster;
@@ -49,7 +61,7 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,owners,triggers,fields,sources,modes,intros,mixes,sweeps,directions,bandTimes,pulses,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
+  return {instance,elements,owners,triggers,fields,nativeCaptures,sources,modes,intros,mixes,sweeps,directions,bandTimes,pulses,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
     visibility(target,isIntersecting,intersectionRatio=1){observer([{target,isIntersecting,intersectionRatio}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
 }
@@ -592,5 +604,46 @@ test('Water Field retains its source colors while photographs use the shared ink
   source.dataset.printColor='false';source.src='/photo.webp';source.dispatchEvent(new Event('load'));
   f.advance(30);await new Promise(setImmediate);f.advance(46);
   assert.equal(f.modes.at(-1),1);
+  f.instance.destroy();
+});
+
+
+for (const mode of ['photo','halo']) test(`native ${mode} pixels bypass the legacy rasterizer and preserve source semantics`, async () => {
+  const f=await fixture({count:1,mode,poster:true,native:'success'});await f.ready();
+  assert.equal(f.sources[0],f.nativeCaptures[0].image);
+  assert.equal(f.attached[0].dataset.rasterSource,'html-in-canvas');
+  assert.equal(f.textRasters.length,0);assert.equal(f.decodes(),0);
+  assert.equal(f.elements[0].querySelector('[data-print-source]').src,'/image-0.webp');
+  if(mode==='photo')assert.equal(f.nativeCaptures[0].options.imageURL,'/original-0.webp');
+  f.instance.destroy();
+});
+
+test('native capture failure retains the legacy print path',async()=>{
+  const f=await fixture({count:1,native:'failure'});await f.ready();
+  assert.equal(f.attached[0].dataset.rasterSource,'legacy');assert.equal(f.decodes(),1);
+  f.instance.destroy();
+});
+
+test('an image change cancels an older DOM snapshot before it can replace the current texture',async()=>{
+  const f=await fixture({count:1,native:'pending'});
+  f.visibility(f.elements[0],true);f.advance(0);
+  const source=f.elements[0].querySelector('[data-print-source]');
+  source.src='/second.webp';source.dispatchEvent(new Event('load'));f.advance(16);
+  assert.equal(f.nativeCaptures[0].destroyed,true);
+  f.nativeCaptures[0].resolve(true);await new Promise(setImmediate);
+  assert.equal(f.sources.length,0);
+  f.nativeCaptures[1].resolve(true);await new Promise(setImmediate);f.advance(32);
+  assert.equal(f.sources.length,1);assert.equal(f.sources[0].url,'/second.webp');
+  f.instance.destroy();
+});
+
+test('offscreen native capture is cancelled and can be rebuilt on re-entry',async()=>{
+  const f=await fixture({count:1,native:'pending'});
+  f.visibility(f.elements[0],true);f.advance(0);
+  f.visibility(f.elements[0],false);await new Promise(setImmediate);
+  assert.equal(f.nativeCaptures[0].destroyed,true);assert.equal(f.sources.length,0);
+  f.visibility(f.elements[0],true);f.advance(16);
+  f.nativeCaptures[1].resolve(true);await new Promise(setImmediate);f.advance(32);
+  assert.equal(f.attached[0].dataset.rasterSource,'html-in-canvas');
   f.instance.destroy();
 });

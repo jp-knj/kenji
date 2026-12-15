@@ -7,7 +7,7 @@ async function fixture(t, { deferred = false, gpu = true, entrance = 'skipped', 
   let now = 0, serial = 0, intersect, resize;
   const frames = new Map(), timers = new Map(), renderers = [], attached = new Set();
   const box = { left:100, top:200, width:1000, height:175 };
-  const source = { getBoundingClientRect:() => image ? { ...box, width:box.width * 2 } : box };
+  const source = Object.assign(new EventTarget(), { getBoundingClientRect:() => image ? { ...box, width:box.width * 2 } : box });
   const mark = Object.assign(new EventTarget(), { dataset:{}, querySelector:() => source,
     getBoundingClientRect:() => box, append:canvas => attached.add(canvas) });
   const field = Object.assign(new EventTarget(), { querySelector:() => mark });
