@@ -1,8 +1,21 @@
 Production fonts for Kenji
 
 Syne for Latin text and headings; Zen Kaku Gothic New for Japanese text.
+Roboto Mono for every ASCII digit, publication dates, and code.
 A three-glyph Noto Sans JP face is used only for the Chinese name in About.
 All fonts are self-hosted. Original SIL Open Font License 1.1 files are included.
+
+Roboto Mono — numerals and code
+Version: Version 3.001
+Pinned source: https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/robotomono/RobotoMono%5Bwght%5D.ttf
+Source TTF SHA256: 66a80e79d17e4c7cabd162e2916578a4cc08fd19eef6e2a643305eae9c567b2b
+Output: roboto-mono-latin.woff2
+License: OFL-Roboto-Mono.txt
+Variable weight range: 100–700
+Subset: U+0020–007E, retaining the variation axis and layout features.
+CSS family Roboto Mono is used for dates and code. The Yohaku Numerals alias
+uses the same file with unicode-range U+0030–0039, so digits throughout headings,
+body text and the footer share those glyphs while other letters retain their fonts.
 
 Syne
 Version: Version 2.200

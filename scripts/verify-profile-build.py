@@ -111,7 +111,7 @@ assert archive_urls == listed_urls[:3] + [zenn_url] + listed_urls[3:]
 assert '/journal/next-chapter/' not in home.refs + archive.refs
 pujiang = pages[DIST / 'journal/pujiang-life/index.html']
 article_photos = [image for image in pujiang.images if image['src'].startswith('/assets/journal/pujiang-life/')]
-assert len(article_photos) == 5
+assert len(article_photos) == 6
 assert all(image.get('alt') and image.get('srcset') and image.get('sizes') for image in article_photos)
 assert all(image.get('loading') == 'lazy' and image.get('decoding') == 'async' for image in article_photos)
 assert all(int(image['width']) > 0 and int(image['height']) > 0 for image in article_photos)

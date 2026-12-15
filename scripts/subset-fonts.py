@@ -20,7 +20,14 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "public" / "assets" / "fonts"
 NAME_CODEPOINTS = {ord(character) for character in "吴健治"}
+MONO_CODEPOINTS = set(range(0x20, 0x7F))
 SOURCES = {
+    "roboto-mono": {
+        "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/robotomono/RobotoMono%5Bwght%5D.ttf",
+        "sha256": "66a80e79d17e4c7cabd162e2916578a4cc08fd19eef6e2a643305eae9c567b2b",
+        "cache": "roboto-mono-variable.ttf",
+        "output": "roboto-mono-latin.woff2",
+    },
     "syne": {
         "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/syne/Syne%5Bwght%5D.ttf",
         "sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a",
@@ -91,7 +98,7 @@ def main() -> None:
         font = TTFont(original_font(spec, args.cache), recalcTimestamp=False)
         if family == "chinese-name":
             instantiateVariableFont(font, {"wght": 400}, inplace=True)
-        if family.startswith("zen-kaku-") or family == "chinese-name":
+        if family.startswith("zen-kaku-") or family in {"chinese-name", "roboto-mono"}:
             options = subset.Options()
             options.layout_features = ["*"]
             options.name_IDs = ["*"]
@@ -100,11 +107,14 @@ def main() -> None:
             options.notdef_glyph = True
             options.notdef_outline = True
             subsetter = subset.Subsetter(options=options)
-            subsetter.populate(unicodes=NAME_CODEPOINTS if family == "chinese-name" else codepoints)
+            selected = NAME_CODEPOINTS if family == "chinese-name" else (
+                MONO_CODEPOINTS if family == "roboto-mono" else codepoints
+            )
+            subsetter.populate(unicodes=selected)
             subsetter.subset(font)
             cmap = font.getBestCmap()
             # The explicitly marked Chinese name uses its own three-glyph face.
-            required = NAME_CODEPOINTS if family == "chinese-name" else {
+            required = selected if family in {"chinese-name", "roboto-mono"} else {
                 ord(character) for character in characters
                 if is_japanese(ord(character)) and ord(character) not in NAME_CODEPOINTS
             }
@@ -116,7 +126,7 @@ def main() -> None:
         font.save(output)
         font.close()
         print(f"{output.relative_to(ROOT)}: {output.stat().st_size:,} bytes")
-    print(f"Japanese subsets and the Chinese name face cover CJK text from {len(inputs)} source files.")
+    print(f"Font subsets cover site text from {len(inputs)} source files, including shared tabular numerals.")
 
 
 if __name__ == "__main__":

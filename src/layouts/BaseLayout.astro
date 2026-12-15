@@ -24,6 +24,7 @@ const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.
   <link rel="icon" href="/favicon.svg?v=yohaku-geometric-y" type="image/svg+xml" sizes="any" />
   <link rel="alternate" type="application/rss+xml" title={`${siteIdentity.name} — Journal`} href="/feed.xml" />
   <link rel="preload" href="/assets/fonts/syne-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/roboto-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   {styles.map(href => <link rel="stylesheet" href={href} />)}
   <link rel="stylesheet" href="/view-transitions.css" />
   <link rel="expect" href="#page-transition-ready" blocking="render" />

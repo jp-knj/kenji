@@ -9,18 +9,17 @@
 }
 ::view-transition-old(root) { animation:page-out 180ms ease-out both; }
 ::view-transition-new(root) { animation:page-in 360ms ease-out 320ms both; }
+/* Reading pages show their native heading and copy from the first frame.
+   The independently named cover can still move between the list and article. */
+:root:has(.article-header)::view-transition-old(root) { animation:none; opacity:0; }
+:root:has(.article-header)::view-transition-new(root) { animation:none; opacity:1; }
 ::view-transition-group(site-header) { z-index:20; }
 ::view-transition-group(selected-image) { z-index:2; overflow:clip; }
 ::view-transition-old(selected-image), ::view-transition-new(selected-image) {
   width:100%; height:100%; object-fit:cover; mix-blend-mode:normal;
   animation-duration:200ms;
 }
-::view-transition-group(selected-title),
-::view-transition-group(selected-title-0), ::view-transition-group(selected-title-1),
 ::view-transition-group(journal-title-0), ::view-transition-group(journal-title-1) { z-index:3; }
-::view-transition-old(selected-title), ::view-transition-new(selected-title),
-::view-transition-old(selected-title-0), ::view-transition-new(selected-title-0),
-::view-transition-old(selected-title-1), ::view-transition-new(selected-title-1),
 ::view-transition-old(journal-title-0), ::view-transition-new(journal-title-0),
 ::view-transition-old(journal-title-1), ::view-transition-new(journal-title-1) {
   height:100%; width:100%; mix-blend-mode:normal;

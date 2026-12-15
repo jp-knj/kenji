@@ -115,7 +115,7 @@ try {
           assert.equal(await page.locator('h1').innerText(), '中国、浦江での暮らし');
           assert.equal(await page.locator('.article-toc a').count(), 4);
           const photos = page.locator('.article-photo');
-          assert.equal(await photos.count(), 5);
+          assert.equal(await photos.count(), 6);
           for (let index = 0; index < await photos.count(); index++) {
             const photo = photos.nth(index);
             await photo.scrollIntoViewIfNeeded();
@@ -125,18 +125,18 @@ try {
               return {width:rect.width,height:rect.height,left:rect.left,right:rect.right,
                 ratio:Number(image.getAttribute('width')) / Number(image.getAttribute('height')),
                 naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,
-                src:image.currentSrc,filter:getComputedStyle(image).filter};
+                src:image.currentSrc,filter:getComputedStyle(image).filter,
+                fit:getComputedStyle(image).objectFit,
+                columnWidth:image.closest('.article-copy').getBoundingClientRect().width};
             });
-            assert.ok(Math.abs(image.width / image.height - image.ratio) < .002, 'Preserve the full photograph');
+            assert.ok(Math.abs(image.width - image.columnWidth) <= 1, 'Every photograph fills the text column');
+            assert.ok(Math.abs(image.height - Math.min(image.width / 2.5, 320)) <= 1, 'Keep every photograph shallow');
+            assert.equal(image.fit, 'cover');
             // srcset density correction rounds natural dimensions to whole CSS pixels.
             assert.ok(Math.abs(image.naturalWidth - image.naturalHeight * image.ratio) <= 1.5, JSON.stringify(image));
             assert.ok(image.left >= 0 && image.right <= width);
             assert.ok(image.src.endsWith('.webp'));
             assert.equal(image.filter, 'none');
-            if (index === 4) {
-              assert.ok(image.height > image.width, 'The night photograph must be upright');
-              assert.ok(image.width <= 560);
-            }
             await photo.screenshot({path:`${values.output}/review-pujiang-photo-${index}-${width}.png`});
           }
           await page.screenshot({path:`${values.output}/review-pujiang-full-${width}.png`,fullPage:true});

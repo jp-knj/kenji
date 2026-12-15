@@ -70,7 +70,7 @@ export function journalVisual(id: string): HomeVisual {
 }
 
 export const thingsMade = [
-  { kind: 'work', id: 'why-yohaku', title: 'Why Yohaku?', description: 'つくったものやOSSでの活動、記事や登壇資料をひとつのURLで紹介したくて、このブログを始めました。' },
+  { kind: 'work', id: 'why-yohaku', title: 'Why Yohaku?' },
   {
     kind: 'external',
     id: 'astro-diagnostics',
