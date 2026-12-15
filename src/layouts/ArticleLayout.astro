@@ -5,12 +5,11 @@ import TransitionTitle from '../components/TransitionTitle.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
 import ExternalLinkIcon from '../components/ExternalLinkIcon.astro';
 import tocScript from '../scripts/article-toc.js?raw';
-import { categoryLabel, dateLabel, entryPath, type JournalEntry } from '../lib/content';
+import { dateLabel, entryPath, type JournalEntry } from '../lib/content';
 interface Props { entry: JournalEntry; }
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
-const { title, subtitle, description, intro, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
-const displayCategory = categoryLabel(category);
+const { title, subtitle, description, intro, date, visual, related, relatedTitle, relatedLabel } = entry.data;
 const relatedExternal = /^https?:\/\//.test(related ?? '');
 ---
 <ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'}>
@@ -18,7 +17,6 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
     <article>
       <div class="article-opening">
       <header class="article-header">
-        {displayCategory && <p class="article-kicker">{displayCategory}</p>}
         <h1 class="article-title" data-vt-key={entryPath(entry)}><TransitionTitle title={title} /></h1>
         {subtitle && <p class="article-subtitle">{subtitle}</p>}
         {(intro ?? [description]).map(paragraph => <p class="article-description">{paragraph}</p>)}
@@ -59,7 +57,6 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
   border-bottom:1px solid var(--grid-line); margin-bottom:40px;
 }
 .article-header { min-width:0; align-self:center; padding-block:clamp(24px,3vw,44px); }
-.article-kicker { font:500 var(--text-small)/1.7 var(--sans); letter-spacing:.08em; margin-bottom:20px; }
 .article-title {
   position:relative; color:var(--blue); font:700 clamp(32px,4vw,52px)/1.3 var(--display);
   letter-spacing:-.025em; max-width:100%; overflow-wrap:break-word; line-break:strict; word-break:auto-phrase; text-wrap:balance;
@@ -127,7 +124,6 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 @media(max-width:740px) {
   .article-opening { gap:24px; }
   .article-header { padding-top:20px; }
-  .article-kicker { margin-bottom:12px; }
   .article-title { font-size:clamp(28px,7vw,43px); line-height:1.4; }
   .article-description { margin-top:24px; line-height:1.8; }
   .article-meta { margin-top:16px; }
