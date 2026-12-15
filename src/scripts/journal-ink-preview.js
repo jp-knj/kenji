@@ -159,13 +159,17 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     try {
       const nextImage = await loadImage(url);
       if (destroyed || !desktop.matches || version !== request) return;
-      const commit = () => {
+      const commit = async () => {
         swapTimer = 0;
         if (destroyed || !desktop.matches || version !== request) return;
         const direction = controls.indexOf(control) >= controls.indexOf(selected) ? 1 : -1;
         if (!showcase && motionAllowed() && !document.hidden) {
           if (!attemptedTransition) { transition = createJournalInkTransition(canvas); attemptedTransition = true; }
-          transition?.start(image, nextImage, direction);
+          const started = transition?.start(image, nextImage, direction, () => !destroyed && desktop.matches && version === request);
+          if (started && typeof started.then === 'function') {
+            await started;
+            if (destroyed || !desktop.matches || version !== request) return;
+          }
         } else transition?.finish();
         if (showcase) image.dataset.printRevealDirection = String(fixedFrame ? 0 : direction);
         image.dataset.printColor = control.dataset.inkColor || 'false';

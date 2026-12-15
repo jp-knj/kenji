@@ -2,6 +2,7 @@ import { PLATE_DURATION, easePlate } from './plate-motion.js';
 import { createEventScope } from './event-scope.js';
 import { createBandTrail } from './band-trail.js';
 import { createPlatePass } from './plate-pass.js';
+import { createHTMLCanvasTexture, observeRasterSource } from './html-canvas-texture.js';
 import { loadLogoArtwork } from './logo-hover-renderer.js';
 import { createLinearTexture } from './webgl-resources.js';
 import { mountImageHover } from './logo-hover.js';
@@ -77,7 +78,8 @@ export function mountWorkSwitch(root) {
     const gl = canvas.getContext('webgl2', { alpha:false, antialias:false, depth:false, powerPreference:'low-power' });
     if (!gl) { fail(); return; }
     let pass;
-    const textures = [];
+    const textures = [], captures = [];
+    const backends = [];
     const instance = renderer = {
       canvas, ready:false,
       draw(position, seconds) {
@@ -86,6 +88,7 @@ export function mountWorkSwitch(root) {
       },
       destroy() {
         canvas.removeEventListener('webglcontextlost', fail);
+        captures.forEach(capture => capture?.destroy());
         for (const texture of textures) gl.deleteTexture(texture);
         pass?.destroy();
         if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -95,7 +98,16 @@ export function mountWorkSwitch(root) {
     canvas.addEventListener('webglcontextlost', fail);
     preview.append(canvas);
     // Rasterise once on approach. The live labels still use the page's Syne face.
-    Promise.all(artwork.map(svg => loadLogoArtwork(svg, width, height, scale))).then(images => {
+    Promise.all(artwork.map(async (svg, i) => {
+      const capture = createHTMLCanvasTexture(svg, {left:0, top:0, width, height}, scale, undefined, {fill:true, stripFilter:true});
+      captures.push(capture);
+      backends[i] = 'legacy';
+      if (!capture) return loadLogoArtwork(svg, width, height, scale);
+      const success = await capture.ready;
+      if (renderer !== instance) return null;
+      if (success) { backends[i] = 'html-in-canvas'; return capture.image; }
+      return loadLogoArtwork(svg, width, height, scale);
+    })).then(images => {
       if (renderer !== instance) return;
       pass = createPlatePass(gl);
       for (const image of images) {
@@ -104,6 +116,7 @@ export function mountWorkSwitch(root) {
       }
       if (gl.getError() !== gl.NO_ERROR) { fail(); return; }
       instance.ready = true;
+      canvas.dataset.rasterSource = backends.every(value => value === 'html-in-canvas') ? 'html-in-canvas' : 'legacy';
       if (trail.active(performance.now() - origin)) request();
     }).catch(() => { if (renderer === instance) fail(); });
   }
@@ -193,6 +206,8 @@ export function mountWorkSwitch(root) {
     if (!event.persisted) events.dispose();
   });
   events.on(window, 'pageshow', prepare);
+  for (const source of artwork) events.add(observeRasterSource(source, () => { release(); prepare(); }));
+  if (document.fonts?.addEventListener) events.on(document.fonts, 'loadingdone', () => { release(); prepare(); });
   layout();
   const sticky = mountPreviewSticky(preview);
   events.add(() => sticky?.destroy());

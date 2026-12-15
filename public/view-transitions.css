@@ -9,8 +9,7 @@
 }
 ::view-transition-old(root) { animation:page-out 180ms ease-out both; }
 ::view-transition-new(root) { animation:page-in 360ms ease-out 320ms both; }
-/* Reading pages show their native heading and copy from the first frame.
-   The independently named cover can still move between the list and article. */
+/* Article copy appears immediately while the title and cover move independently. */
 :root:has(.article-header)::view-transition-old(root) { animation:none; opacity:0; }
 :root:has(.article-header)::view-transition-new(root) { animation:none; opacity:1; }
 ::view-transition-group(site-header) { z-index:20; }
@@ -19,7 +18,16 @@
   width:100%; height:100%; object-fit:cover; mix-blend-mode:normal;
   animation-duration:200ms;
 }
+::view-transition-group(selected-title),
 ::view-transition-group(journal-title-0), ::view-transition-group(journal-title-1) { z-index:3; }
+/* Keep each complete title's proportions when wording or line wrapping differs.
+   Both snapshots crossfade immediately, without the root's delayed entrance. */
+::view-transition-old(selected-title), ::view-transition-new(selected-title) {
+  height:100%; width:100%; object-fit:contain; object-position:left top;
+  mix-blend-mode:normal;
+}
+::view-transition-old(selected-title) { animation:page-out 240ms ease-out both; }
+::view-transition-new(selected-title) { animation:page-in 240ms ease-out both; }
 ::view-transition-old(journal-title-0), ::view-transition-new(journal-title-0),
 ::view-transition-old(journal-title-1), ::view-transition-new(journal-title-1) {
   height:100%; width:100%; mix-blend-mode:normal;

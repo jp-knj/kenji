@@ -1,3 +1,4 @@
+import { observeRasterSource } from './html-canvas-texture.js';
 import { createEventScope } from './event-scope.js';
 import { createLogoHoverRenderer } from './logo-hover-renderer.js';
 import { createBandTrail } from './band-trail.js';
@@ -124,6 +125,9 @@ function mountBands(root, field, mark, source, image) {
     if (destroyed) return;
     destroyed = true; release(); events.dispose();
   }
+  events.add(observeRasterSource(source, () => { failed = false; release(); prepare(); }));
+  events.on(source, 'load', () => { failed = false; release(); prepare(); });
+  if (document.fonts?.addEventListener) events.on(document.fonts, 'loadingdone', () => { release(); prepare(); });
   prepare();
   return { reset, destroy };
 }

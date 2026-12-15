@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
-async function fixture({ mobile = false, compile = true, upload = true, deferred = false } = {}) {
+async function fixture({ mobile = false, compile = true, upload = true, deferred = false, native = 'unsupported' } = {}) {
   const captured = [], revoked = [], images = [], programs = new Set(), textures = new Set(), draws = [];
-  const copies = [];
+  const copies = [], nativeCaptures = [];
   const attributes = [
     { viewBox:'0 0 1260 952', preserveAspectRatio:'xMinYMin slice', class:'hero-graphic', style:'--letter-duration:600ms' },
     { 'data-glyph-position':'', transform:'translate(636 0)', class:'hero-graphic-a', style:'--glyph-y:504px' },
@@ -51,9 +51,19 @@ async function fixture({ mobile = false, compile = true, upload = true, deferred
       return Promise.resolve();
     } },
   });
-  const module = await loadModule(new URL('../../src/scripts/logo-hover-renderer.js', import.meta.url), context);
+  const module = await loadModule(new URL('../../src/scripts/logo-hover-renderer.js', import.meta.url), context, {
+    './html-canvas-texture.js': { createHTMLCanvasTexture() {
+      if (native === 'unsupported') return null;
+      let resolve;
+      const capture = { image:{native:true}, destroyed:false,
+        ready: native === 'pending' ? new Promise(r => {resolve = r;}) : Promise.resolve(native === 'success'),
+        destroy() { this.destroyed = true; resolve?.(false); },
+      };
+      nativeCaptures.push(capture); return capture;
+    } },
+  });
   const renderer = module.namespace.createLogoHoverRenderer(source, () => { failed++; });
-  return { renderer, canvas, copies, captured, revoked, images, programs, textures, draws, removed:() => removed,
+  return { renderer, canvas, copies, nativeCaptures, captured, revoked, images, programs, textures, draws, removed:() => removed,
     failed:() => failed, contextsReleased:() => contextsReleased };
 }
 
@@ -91,4 +101,31 @@ test('late decode after destroy never uploads; context loss returns control to n
   lost.canvas.dispatchEvent(new Event('webglcontextlost'));
   assert.equal(lost.failed(),1); assert.equal(lost.programs.size,0); assert.equal(lost.textures.size,0);
   assert.equal(lost.renderer.draw(.2,new Float32Array(16)),false);
+});
+
+
+test('native DOM capture supplies the logo texture without SVG serialization or Image decoding', async () => {
+  const f = await fixture({native:'success'});
+  assert.equal(await f.renderer.ready, true);
+  assert.equal(f.canvas.dataset.rasterSource, 'html-in-canvas');
+  assert.equal(f.copies.length, 0); assert.equal(f.images.length, 0);
+  assert.equal(f.captured.length, 1);
+  f.renderer.destroy();
+  assert.equal(f.nativeCaptures[0].destroyed, true);
+});
+
+test('failed native capture falls back to the existing SVG rendering', async () => {
+  const f = await fixture({native:'failure'});
+  assert.equal(await f.renderer.ready, true);
+  assert.equal(f.canvas.dataset.rasterSource, 'legacy');
+  assert.equal(f.copies.length, 1); assert.equal(f.images.length, 1);
+  f.renderer.destroy();
+});
+
+test('destroying a pending native capture resolves readiness without starting the fallback', async () => {
+  const f = await fixture({native:'pending'});
+  f.renderer.destroy();
+  assert.equal(await f.renderer.ready, false);
+  assert.equal(f.copies.length, 0); assert.equal(f.images.length, 0);
+  assert.equal(f.captured.length, 0); assert.equal(f.textures.size, 0);
 });

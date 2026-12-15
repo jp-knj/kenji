@@ -1,3 +1,4 @@
+import { createHTMLCanvasTexture, supportsHTMLCanvas } from './html-canvas-texture.js';
 import { IMAGE_TRANSITION_MS } from '../data/motion.js';
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -33,7 +34,7 @@ export function createJournalInkTransition(canvas) {
   mask.width = 128; mask.height = 96;
   const pixels = maskContext.createImageData(mask.width, mask.height);
   for (let i = 0; i < pixels.data.length; i += 4) pixels.data.set([255, 255, 255, 0], i);
-  let frame = 0, started = null, direction = 1, destroyed = false;
+  let frame = 0, started = null, direction = 1, destroyed = false, generation = 0, captures = [];
 
   function cover(ctx, source, width, height) {
     const iw = source.naturalWidth || source.width, ih = source.naturalHeight || source.height;
@@ -41,6 +42,8 @@ export function createJournalInkTransition(canvas) {
     ctx.drawImage(source, (width - iw * scale) / 2, (height - ih * scale) / 2, iw * scale, ih * scale);
   }
   function finish() {
+    generation++;
+    captures.forEach(capture => capture?.destroy()); captures = [];
     cancelAnimationFrame(frame); frame = 0; started = null;
     delete canvas.dataset.running;
   }
@@ -69,7 +72,7 @@ export function createJournalInkTransition(canvas) {
     if (elapsed < 1) frame = requestAnimationFrame(tick);
     else finish();
   }
-  function start(from, to, nextDirection = 1) {
+  function start(from, to, nextDirection = 1, isCurrent = () => true) {
     if (destroyed) return false;
     // The native image already holds the previous target. Settle that reveal
     // before starting another one; never reuse a partially blended frame.
@@ -80,17 +83,34 @@ export function createJournalInkTransition(canvas) {
     const ratio = Math.min(globalThis.devicePixelRatio || 1, 1.5, 900 / cssWidth);
     const width = Math.max(1, Math.round(cssWidth * ratio)), height = Math.max(1, Math.round(cssHeight * ratio));
     direction = nextDirection;
-    try {
-      before.width = after.width = layer.width = width;
-      before.height = after.height = layer.height = height;
-      cover(beforeContext, from, width, height);
-      cover(afterContext, to, width, height);
-      canvas.width = width; canvas.height = height;
-      paint(0); canvas.dataset.running = 'true';
-      frame = requestAnimationFrame(tick);
-      return true;
-    } catch { finish(); return false; }
+    const version = generation;
+    function begin(a, b, backend) {
+      if (destroyed || version !== generation || !isCurrent()) return false;
+      try {
+        before.width = after.width = layer.width = width;
+        before.height = after.height = layer.height = height;
+        cover(beforeContext, a, width, height);
+        cover(afterContext, b, width, height);
+        canvas.width = width; canvas.height = height;
+        paint(0); canvas.dataset.running = 'true';
+        canvas.dataset.rasterSource = backend;
+        frame = requestAnimationFrame(tick);
+        return true;
+      } catch { finish(); return false; }
+    }
+    if (!supportsHTMLCanvas()) return begin(from, to, 'legacy');
+    captures = [from, to].map(source => createHTMLCanvasTexture(source,
+      {left:0, top:0, width:cssWidth, height:cssHeight}, ratio, undefined,
+      {fill:true, stripFilter:true, fit:'cover', position:'50% 50%'}));
+    const pending = captures;
+    return Promise.all(pending.map(capture => capture?.ready ?? false)).then(results => {
+      if (destroyed || version !== generation || !isCurrent()) return false;
+      const native = results.every(Boolean);
+      return begin(native ? pending[0].image : from, native ? pending[1].image : to,
+        native ? 'html-in-canvas' : 'legacy');
+    });
   }
+
   function destroy() {
     finish(); destroyed = true;
     for (const item of [canvas, before, after, layer, mask]) item.width = item.height = 1;
