@@ -6,9 +6,12 @@ The automatic Home opening now waits for native image decoding, fonts, and the
 first completed point-print frames. During that opening, the shared renderer
 prepares photo surfaces below the viewport as well as visible photographs.
 Images hidden by the responsive layout stay lazy and do not block readiness.
-About photographs use build-time WebP variants; native canvas captures pin the
-browser-selected `currentSrc` before removing `srcset` from the temporary clone
-so they do not also download the larger fallback image.
+About photographs use build-time AVIF variants with WebP fallbacks. Journal list
+thumbnails also select a generated 320, 640 or 960 px variant, while larger
+preview and article artwork keep their own sources. Native canvas captures wait
+for the selected image to decode, then clone into an inert template document and
+pin `currentSrc` before dropping responsive sources. This prevents downloads of
+the fallback when an image is copied out of a picture before it finishes loading.
 Readiness is reported after copying a successful WebGL frame to each persistent
 canvas, so scrolling to an About photograph can reuse its completed print.
 Responsive variants without drawable dimensions are skipped. Subsequent visits
@@ -21,6 +24,12 @@ hidden tabs, navigation and reduced motion still dismiss or bypass the opening.
 Cancellation stops offscreen preparation, releases temporary capture DOM, and
 prevents late resource completion from reopening the loader. Unavailable WebGL
 or failed images use the existing native fallback instead of blocking entry.
+
+Water simulations are allocated only when a water interaction needs one. Photo
+bands and other resting prints share an eight-byte, 1×1 zero texture. Active
+fields upload only after their data changes, and the shader skips water sampling
+when no wave is active. The point-print canvases and horizontal gestures keep the
+same pixel sizes and timing.
 
 ## Cleanup — 2026-12-15
 

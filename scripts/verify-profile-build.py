@@ -21,6 +21,7 @@ class Page(HTMLParser):
         self.buttons = []
         self.headings = []
         self.images = []
+        self.image_link = None
         self.links = []
         self.anchors = []
         self.modules = []
@@ -34,11 +35,12 @@ class Page(HTMLParser):
         if tag == 'meta':
             self.metas.append(attrs)
         if tag == 'img':
-            self.images.append(attrs)
+            self.images.append({**attrs, '_link': self.image_link})
         if tag == 'link':
             self.links.append(attrs)
         if tag == 'a':
             self.anchors.append(attrs)
+            self.image_link = attrs.get('href')
         if tag == 'script' and attrs.get('type') == 'module':
             self.modules.append(attrs.get('src'))
         scopes = {name for name in attrs if name.startswith('data-astro-cid-')}
@@ -69,6 +71,8 @@ class Page(HTMLParser):
             self.heading += value
 
     def handle_endtag(self, tag):
+        if tag == 'a':
+            self.image_link = None
         if tag in ('h2', 'h3') and self.in_heading:
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
@@ -221,7 +225,7 @@ for anchor in archive_links:
     cover = [image for image in article_page.images if 'data-print-source' in image]
     assert len(cover) == 1
     assert cover[0].get('data-print-original', cover[0]['src']) == anchor.get('data-ink-original', anchor['data-ink-image']), 'Covers and thumbnails must share the original artwork'
-    thumbnails = [image for image in archive.images if image['src'] == anchor['data-ink-image']]
+    thumbnails = [image for image in archive.images if image.get('_link') == anchor['href']]
     assert thumbnails and all(int(image['width']) * 4 == int(image['height']) * 5 for image in thumbnails), 'List assets must be 5:4 before scripts load'
     assert cover[0]['src'] == anchor['data-ink-image'], 'One artwork is shared by list and article'
     assert int(cover[0]['width']) * 4 == int(cover[0]['height']) * 5

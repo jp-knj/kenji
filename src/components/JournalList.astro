@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { dateLabel } from '../lib/content';
 import type { HomeCard } from '../lib/home';
 import PrintSurface from './PrintSurface.astro';
@@ -18,11 +19,27 @@ const previewImage = firstImage?.kind === 'image' ? firstImage.thumbnail ?? firs
 const linkedPreview = variant === 'showcase' && Boolean(firstPreview);
 const hasExternalPreview = linkedPreview && cards.some(card => card.external && card.visual.kind === 'image');
 const Preview = linkedPreview ? 'a' : 'div';
+// Thumbnail downloads follow the list layout; the large preview keeps its own source.
+const thumbnailSizes = variant === 'showcase'
+  ? '(max-width: 740px) calc(100vw - 76px), (max-width: 1023px) 85vw, 180px'
+  : '(max-width: 380px) 62px, (max-width: 700px) 78px, 180px';
+const thumbnails = await Promise.all(cards.map(async card => {
+  if (card.visual.kind !== 'image') return null;
+  const image = card.visual.thumbnail ?? card.visual.poster ?? card.visual.image;
+  if (!('format' in image) || image.format === 'svg') return null;
+  const width = Math.min(image.width, 960);
+  const options = { src: image, width, widths: [...new Set([320, 640, width].filter(value => value <= width))] };
+  const [webp, avif] = await Promise.all([
+    getImage({ ...options, format: 'webp', quality: 80 }),
+    getImage({ ...options, format: 'avif', quality: 55 }),
+  ]);
+  return { webp, avif };
+}));
 ---
 <div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-preview-ready={linkedPreview ? 'true' : undefined} data-local-hover={localHover || undefined} data-journal-variant={variant}>
     <div class="journal-collection">
       <ul class="journal-list" aria-labelledby={labelledBy}>
-        {cards.map(card => (
+        {cards.map((card, index) => (
           <li class="journal-entry" data-card-id={card.id}>
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
@@ -31,7 +48,12 @@ const Preview = linkedPreview ? 'a' : 'div';
               data-ink-original={card.visual.kind === 'image' && card.visual.poster ? card.visual.image.src : undefined}
               data-ink-image={card.visual.kind === 'image' ? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src : undefined}>
               {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
-                <img src={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src} width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
+                <picture>
+                  {thumbnails[index] && <source type="image/avif" srcset={thumbnails[index].avif.srcSet.attribute} sizes={thumbnailSizes} />}
+                  <img src={thumbnails[index]?.webp.src ?? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src}
+                    srcset={thumbnails[index]?.webp.srcSet.attribute} sizes={thumbnails[index] ? thumbnailSizes : undefined}
+                    width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
+                </picture>
               </div>}
               <div class="journal-entry-copy">
                 <p class="journal-meta">{card.source && <span>{card.source}{card.external && <ExternalLinkIcon />}</span>}{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
@@ -79,6 +101,7 @@ const Preview = linkedPreview ? 'a' : 'div';
   padding:40px var(--journal-content-inset,0); color:var(--ink); text-decoration:none;
 }
 .journal-thumbnail { display:block; width:100%; min-width:0; }
+.journal-thumbnail picture { display:contents; }
 .journal-thumbnail[data-image-hover] { position:relative; overflow:hidden; }
 .journal-thumbnail :global([data-logo-hover-canvas]) { filter:saturate(.65); }
 .journal-thumbnail img { display:block; width:100%; height:auto; aspect-ratio:1.32; object-fit:cover; filter:saturate(.65); }

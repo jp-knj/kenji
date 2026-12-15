@@ -46,11 +46,11 @@ export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {
   }
   const handle = { ready, get image() { return succeeded ? canvas : null; },
     destroy() { cancel(); succeeded = false; if (canvas) canvas.width = canvas.height = 1; } };
-  try {
-    if (document.hidden) { cancel(); return handle; }
+  function capture() {
+    if (done || document.hidden) { cancel(); return; }
     canvas = document.createElement('canvas');
     context = canvas.getContext('2d');
-    if (!context) { cancel(); return handle; }
+    if (!context) { cancel(); return; }
     canvas.setAttribute('content', 'drawable');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.dataset.htmlCanvasTexture = '';
@@ -61,7 +61,10 @@ export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {
     const wrapper = document.createElement('div');
     wrapper.setAttribute('drawable', '');
     wrapper.style.cssText = `position:relative;width:${bounds.width}px;height:${bounds.height}px;overflow:hidden;background:transparent;`;
-    const copy = source.cloneNode(true);
+    // Clone in an inert document: a detached <img> copied out of <picture>
+    // otherwise starts fetching its fallback before currentSrc can be pinned.
+    const staging = document.createElement('template');
+    const copy = staging.content.ownerDocument.importNode(source, true);
     const sourceStyle = getComputedStyle(source);
     const originals = [source, ...source.querySelectorAll('*')];
     const copies = [copy, ...copy.querySelectorAll('*')];
@@ -95,6 +98,9 @@ export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {
       if (value !== attr.value) target.setAttribute(attr.name, value);
     }
     copy.querySelectorAll(generated).forEach(node => node.remove());
+    // Freeze the selected image, including captures of a whole picture wrapper.
+    copy.querySelectorAll('picture > source').forEach(node => node.remove());
+    if (copy.localName === 'picture') copy.querySelectorAll('source').forEach(node => node.remove());
     const rect = options.fill ? bounds : source.getBoundingClientRect();
     Object.assign(copy.style, {
       position:'absolute', left:`${options.fill ? 0 : rect.left - bounds.left}px`, top:`${options.fill ? 0 : rect.top - bounds.top}px`,
@@ -106,17 +112,27 @@ export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {
     if (options.position) copy.style.objectPosition = options.position;
     wrapper.append(copy); canvas.append(wrapper);
     canvas.addEventListener('paint', paint);
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('pagehide', cancel);
     document.body.append(canvas);
     // Fonts and images must be ready before the first paint, including raw print sources.
     const images = [...copy.querySelectorAll('img')];
     if (copy.localName === 'img') images.push(copy);
-    timer = setTimeout(cancel, 1000);
     Promise.all([document.fonts?.ready, ...images.map(img => img.decode())]).then(() => {
       assetsReady = true;
       if (!done) canvas.requestPaint();
     }).catch(cancel);
+  }
+  if (document.hidden) { cancel(); return handle; }
+  document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('pagehide', cancel);
+  timer = setTimeout(cancel, 1000);
+  try {
+    const images = [...source.querySelectorAll('img')];
+    if (source.localName === 'img') images.push(source);
+    // currentSrc can be empty while a picture's selected image is loading.
+    // Resolve that selection before constructing a clone with its own requests.
+    const pending = images.filter(image => !image.complete || !image.naturalWidth || !image.currentSrc);
+    if (pending.length) Promise.all(pending.map(image => image.decode())).then(capture).catch(cancel);
+    else capture();
   } catch { cancel(); }
   return handle;
 }

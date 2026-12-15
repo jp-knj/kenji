@@ -180,7 +180,44 @@ try {
   });
   assert.equal(responsive,true);
   assert.deepEqual(rasterRequests,['/__responsive-raster-selected.svg']);
-  console.log('PASS responsive capture requests only the selected image');
+  for (const target of ['image','wrapper']) {
+    const picture = await page.evaluate(async target => {
+      const { createHTMLCanvasTexture } = await import('/src/scripts/html-canvas-texture.js');
+      const wrapper = document.createElement('picture');
+      wrapper.innerHTML=`<source type="image/svg+xml" srcset="/__responsive-raster-picture-${target}.svg 1x" /><img src="/__responsive-raster-unused-${target}.svg" width="80" height="60" />`;
+      document.body.append(wrapper);
+      const image = wrapper.querySelector('img');
+      await image.decode();
+      const source = target === 'image' ? image : wrapper;
+      const capture = createHTMLCanvasTexture(source, source.getBoundingClientRect(), 1);
+      const success = await capture.ready;
+      wrapper.remove(); capture.destroy();
+      return success;
+    },target);
+    assert.equal(picture,true);
+  }
+  assert.deepEqual(rasterRequests,['/__responsive-raster-selected.svg','/__responsive-raster-picture-image.svg','/__responsive-raster-picture-wrapper.svg']);
+  console.log('PASS responsive and picture captures request only the selected image');
+  let releaseImage;
+  const delayedImage = new Promise(resolve => { releaseImage = resolve; });
+  await page.route('**/__responsive-raster-delayed.svg', async route => {
+    rasterRequests.push(new URL(route.request().url()).pathname);
+    await delayedImage;
+    await route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="80" height="60" fill="blue"/></svg>'});
+  });
+  await page.evaluate(async () => {
+    const { createHTMLCanvasTexture } = await import('/src/scripts/html-canvas-texture.js');
+    const wrapper = document.createElement('picture');
+    wrapper.innerHTML='<source type="image/svg+xml" srcset="/__responsive-raster-delayed.svg 1x" /><img src="/__responsive-raster-unused-delayed.svg" width="80" height="60" />';
+    document.body.append(wrapper);
+    const source = wrapper.querySelector('img');
+    const capture = createHTMLCanvasTexture(source, source.getBoundingClientRect(), 1);
+    window.delayedRaster = capture.ready.then(success => { wrapper.remove(); capture.destroy(); return success; });
+  });
+  releaseImage();
+  assert.equal(await page.evaluate(()=>window.delayedRaster),true);
+  assert.ok(!rasterRequests.some(url=>url.includes('unused')),'A pending picture selection never downloads its fallback');
+  console.log('PASS pending picture selection waits before capture');
   await page.emulateMedia({reducedMotion:'reduce'}); await idle(page);
   await page.close();
   const archive = await open(1440, 'native', '/journal/');
