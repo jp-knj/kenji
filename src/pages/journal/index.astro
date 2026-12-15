@@ -2,7 +2,7 @@
 import ReadingLayout from '../../layouts/ReadingLayout.astro';
 import JournalSection from '../../components/JournalSection.astro';
 import ExternalLinkIcon from '../../components/ExternalLinkIcon.astro';
-import { getJournal, entryPath } from '../../lib/content';
+import { categoryLabel, getJournal, entryPath } from '../../lib/content';
 import { journalVisual, viewTransitionArticle } from '../../data/home';
 import { resolveHomeItems, type HomeCard } from '../../lib/home';
 import { siteIdentity } from '../../data/site';
@@ -12,7 +12,7 @@ const cards: HomeCard[] = entries.map(entry => ({
   title: entry.data.title,
   subtitle: entry.data.subtitle,
   href: entryPath(entry),
-  source: entry.data.category,
+  source: categoryLabel(entry.data.category),
   description: entry.data.description,
   date: entry.data.date,
   visual: journalVisual(entry.id),

@@ -38,7 +38,7 @@ const Preview = linkedPreview ? 'a' : 'div';
               </div>}
               <div class="journal-entry-copy">
                 <HeadingSurface id={`journal-copy-${card.id}`} as="div" enabled={variant === 'showcase' && !localHover}>
-                  <p class="journal-meta"><span>{card.source}{card.external && <ExternalLinkIcon />}</span>{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
+                  <p class="journal-meta">{card.source && <span>{card.source}{card.external && <ExternalLinkIcon />}</span>}{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
                   <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}><TransitionTitle title={card.title} /></Heading>
                   {card.subtitle && <p class="journal-entry-subtitle">{card.subtitle}</p>}
                   {card.description && <p class="journal-entry-description">{card.description}</p>}

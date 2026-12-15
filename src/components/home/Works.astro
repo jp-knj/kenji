@@ -21,12 +21,12 @@ const cards = await resolveHomeItems(thingsMade);
           <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
             <a class="work-link" data-stage-copy href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
               <span class="work-meta">
-                <span>{card.source}{card.external && <ExternalLinkIcon />}</span>
+                {card.source && <span>{card.source}{card.external && <ExternalLinkIcon />}</span>}
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
               </span>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
                 {card.id === 'journal-why-yohaku' ? <>Why<br />Yohaku<span class="work-title-dot">?</span></>
-                  : <TransitionTitle title={card.title} />}
+                  : <TransitionTitle title={card.title} stacked />}
               </h3>
               {card.subtitle && <p class="work-subtitle">{card.subtitle}</p>}
               <div class="work-visual" data-vt-image={!card.external ? card.href : undefined} aria-hidden="true">
@@ -103,10 +103,6 @@ const cards = await resolveHomeItems(thingsMade);
   transition:color var(--motion-hover);
 }
 .work-item--why .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
-.work-item--pujiang .work-title {
-  width:auto; margin:0 0 24px; font-size:clamp(28px,4vw,52px); line-height:1.4;
-  letter-spacing:.015em; overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
-}
 .work-title-dot { color:var(--work-orange); }
 .work-title:has(+ .work-subtitle) { margin-bottom:0; }
 .work-subtitle { margin:12px 0 24px; font:500 var(--text-small)/1.7 var(--sans); }
@@ -154,7 +150,6 @@ const cards = await resolveHomeItems(thingsMade);
 [data-paired] .work-link { padding:clamp(24px,2.6vw,48px) var(--section-inset) clamp(32px,3vw,56px); }
 [data-paired] .work-meta { margin-bottom:16px; }
 [data-paired] .work-title { font-size:min(12.6cqw,6rem); line-height:1.01; margin:0 0 0 -.045em; }
-[data-paired] .work-item--pujiang .work-title { font-size:clamp(28px,3vw,44px); line-height:1.4; margin:0; }
 [data-paired] .work-caption { padding-top:16px; }
 [data-paired] .work-subtitle { margin-bottom:0; }
 [data-paired] .work-caption p { font-size:clamp(1rem,1.2vw,1.22rem); line-height:1.75; }

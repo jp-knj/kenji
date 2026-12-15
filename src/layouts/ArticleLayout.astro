@@ -5,11 +5,12 @@ import TransitionTitle from '../components/TransitionTitle.astro';
 import ArticleVisual from '../components/ArticleVisual.astro';
 import ExternalLinkIcon from '../components/ExternalLinkIcon.astro';
 import tocScript from '../scripts/article-toc.js?raw';
-import { dateLabel, entryPath, type JournalEntry } from '../lib/content';
+import { categoryLabel, dateLabel, entryPath, type JournalEntry } from '../lib/content';
 interface Props { entry: JournalEntry; }
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const { title, subtitle, description, intro, category, date, visual, related, relatedTitle, relatedLabel } = entry.data;
+const displayCategory = categoryLabel(category);
 const relatedExternal = /^https?:\/\//.test(related ?? '');
 ---
 <ReadingLayout title={title} description={description} active="journal" pageClass={visual === 'none' ? 'journal-page' : 'journal-page work-page'}>
@@ -17,7 +18,7 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
     <article>
       <div class="article-opening">
       <header class="article-header">
-        <p class="article-kicker">{category}</p>
+        {displayCategory && <p class="article-kicker">{displayCategory}</p>}
         <h1 class="article-title" data-vt-key={entryPath(entry)}><TransitionTitle title={title} /></h1>
         {subtitle && <p class="article-subtitle">{subtitle}</p>}
         {(intro ?? [description]).map(paragraph => <p class="article-description">{paragraph}</p>)}
