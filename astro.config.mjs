@@ -18,7 +18,7 @@ export default defineConfig({
   image: {
     service: {
       entrypoint: 'astro/assets/services/sharp',
-      config: { webp: { lossless: true, effort: 6 } },
+      config: { webp: { effort: 6 } },
     },
   },
   markdown: {

@@ -3,7 +3,8 @@ export function prepareLoadingScreen(root, print) {
   const screen = root.querySelector('[data-loading-screen]');
   if (!screen || screen.hidden || screen.dataset.loadingAssets !== 'pending') return;
   let cancelled = false, complete = 0, printProgress = 0;
-  const images = [...root.querySelectorAll('main img')];
+  // Include below-the-fold photos, but not display:none responsive alternatives.
+  const images = [...root.querySelectorAll('main img')].filter(image => image.getClientRects().length > 0);
   const total = images.length + 2; // Images, fonts, and the first point-print frames.
   const progress = () => screen.style.setProperty('--loading-assets-progress', String((complete + printProgress) / total));
   let preload;

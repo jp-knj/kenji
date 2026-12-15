@@ -160,6 +160,27 @@ try {
     return {references,excludesOutput,success,painted,cancellation,failed,timeout,transitionReady,transitionNative,leaks:document.querySelectorAll('[data-html-canvas-texture]').length};
   });
   for (const [key,value] of Object.entries(result)) assert.equal(value,key==='leaks'?0:true,key);
+  // A responsive source must not fetch its larger fallback when cloned for capture.
+  const rasterRequests = [];
+  await page.route('**/__responsive-raster-*.svg', route => {
+    rasterRequests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="80" height="60" fill="blue"/></svg>'});
+  });
+  const responsive = await page.evaluate(async () => {
+    const { createHTMLCanvasTexture } = await import('/src/scripts/html-canvas-texture.js');
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML='<img srcset="/__responsive-raster-selected.svg 1x" src="/__responsive-raster-fallback.svg" width="80" height="60" />';
+    document.body.append(wrapper);
+    const source = wrapper.firstElementChild;
+    await source.decode();
+    const capture = createHTMLCanvasTexture(source, source.getBoundingClientRect(), 1);
+    const success = await capture.ready;
+    wrapper.remove(); capture.destroy();
+    return success;
+  });
+  assert.equal(responsive,true);
+  assert.deepEqual(rasterRequests,['/__responsive-raster-selected.svg']);
+  console.log('PASS responsive capture requests only the selected image');
   await page.emulateMedia({reducedMotion:'reduce'}); await idle(page);
   await page.close();
   const archive = await open(1440, 'native', '/journal/');

@@ -5,6 +5,10 @@
 The automatic Home opening now waits for native image decoding, fonts, and the
 first completed point-print frames. During that opening, the shared renderer
 prepares photo surfaces below the viewport as well as visible photographs.
+Images hidden by the responsive layout stay lazy and do not block readiness.
+About photographs use build-time WebP variants; native canvas captures pin the
+browser-selected `currentSrc` before removing `srcset` from the temporary clone
+so they do not also download the larger fallback image.
 Readiness is reported after copying a successful WebGL frame to each persistent
 canvas, so scrolling to an About photograph can reuse its completed print.
 Responsive variants without drawable dimensions are skipped. Subsequent visits

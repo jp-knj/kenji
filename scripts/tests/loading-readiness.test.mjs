@@ -9,10 +9,10 @@ const deferred = () => {
 };
 const flush = () => new Promise(setImmediate);
 
-async function fixture({pending=true, renderer=true}={}) {
+async function fixture({pending=true, renderer=true, hiddenImage=false}={}) {
   const window = new EventTarget(), fonts = deferred(), prints = deferred();
   const jobs = [deferred(), deferred()];
-  const images = jobs.map(job => ({loading:'lazy', decode:() => job.promise}));
+  const images = jobs.map((job, index) => ({loading:'lazy', getClientRects:() => hiddenImage && index === 1 ? [] : [{top:4000}], decode:() => job.promise}));
   const styles = new Map();
   const screen = {hidden:!pending, dataset:{loadingState:'assembling',loadingAssets:pending?'pending':undefined},style:{setProperty:(key,value) => styles.set(key,value)}};
   let ready = 0, cancelled = 0, called = 0, report;
@@ -40,6 +40,15 @@ test('completed prints also wait for native image decoding and fonts', async () 
   f.prints.resolve(); f.jobs[0].resolve(); await flush(); assert.equal(f.ready(),0);
   f.jobs[1].resolve(); await flush(); assert.equal(f.ready(),0);
   f.fonts.resolve(); await flush(); assert.equal(f.ready(),1);
+});
+
+test('below-the-fold photos prepare while hidden responsive alternatives stay lazy', async () => {
+  const f = await fixture({hiddenImage:true});
+  assert.equal(f.images[0].loading,'eager');
+  assert.equal(f.images[1].loading,'lazy');
+  f.jobs[0].resolve(); f.fonts.resolve(); f.prints.resolve(); await flush();
+  assert.equal(f.ready(),1,'A hidden image does not block the visible layout');
+  assert.equal(Number(f.styles.get('--loading-assets-progress')),1);
 });
 
 test('a missing GPU and rejected image decode retain the native fallback without hanging entry', async () => {

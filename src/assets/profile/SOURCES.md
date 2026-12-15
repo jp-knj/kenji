@@ -102,3 +102,12 @@ the station subject at 77% horizontally. The finished image and point canvas
 are enlarged together by 1.2 around their lower center, making the person about
 twice the previous full-frame size. The softening mask follows the same cover
 crop and scales with the print. The supplied image files remain unmodified.
+
+## Delivery variants — 2026-12-16
+
+AboutPhoto generates WebP delivery variants at quality 85, with widths of 480,
+800, 1200 and up to 1600 pixels, never exceeding the source width. Responsive
+selection accounts for the gallery columns, cover crop and portrait zoom. Both
+the native image and its point-print capture use the browser-selected variant.
+These generated files do not replace the source assets or change their crops,
+captions, attribution or softening masks.

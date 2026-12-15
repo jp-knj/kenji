@@ -78,9 +78,11 @@ export function createHTMLCanvasTexture(source, bounds, scale, onReady = () => {
       // Capture the artwork's visible state, including every SVG descendant.
       if (sourceStyle.visibility === 'hidden') target.style.visibility = 'visible';
       if (node.localName === 'img') {
+        // Pin the selected responsive image before removing srcset. Otherwise
+        // the detached clone briefly requests its full-size fallback as well.
+        target.src = (node === source && options.imageURL) || node.currentSrc || node.src;
         target.removeAttribute('srcset'); target.removeAttribute('sizes');
         target.loading = 'eager';
-        target.src = (node === source && options.imageURL) || node.currentSrc || node.src;
       }
     });
     for (const target of copies) for (const attr of [...target.attributes]) {

@@ -55,7 +55,7 @@ const Preview = linkedPreview ? 'a' : 'div';
             aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
             <PrintSurface id="journal-preview" fill>
             {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} data-print-original={firstImage.poster ? firstImage.image.src : undefined} data-print-color={firstImage.color ? 'true' : undefined} src={previewImage?.src}
-              width={previewImage?.width} height={previewImage?.height} alt="" decoding="async" />}
+              width={previewImage?.width} height={previewImage?.height} alt="" loading="lazy" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
             </PrintSurface>
             {hasExternalPreview && <span class="journal-preview-external" aria-hidden="true"><ExternalLinkIcon /></span>}
