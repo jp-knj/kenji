@@ -1,5 +1,5 @@
 ---
-title: Life in Hangzhou
+title: Life in China
 subtitle: 中国、浦江での暮らし
 date: 2026-12-15
 category: 暮らし

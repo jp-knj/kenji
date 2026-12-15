@@ -179,7 +179,7 @@ assert 'data-shared-print' not in work_html and 'data-fluid-surface' not in work
 work_links = [anchor for anchor in home.anchors if 'work-link' in anchor.get('class', '').split()]
 assert [anchor['href'] for anchor in work_links] == ['/journal/why-yohaku/', '/journal/pujiang-life/']
 assert all(anchor.get('target') is None for anchor in work_links)
-assert 'Life in Hangzhou' in home.headings
+assert 'Life in China' in home.headings
 assert '中国、浦江での暮らし' in work_html
 assert '日本を拠点に、家族で購入した家がある中国、浦江を定期的に訪れています。' in work_html
 assert 'datetime="2026-12-15"' in work_html
