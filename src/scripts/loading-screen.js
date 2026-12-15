@@ -4,6 +4,7 @@
   if (!screen) return;
   const revealAt = Number(screen.dataset.loadingReveal);
   const wipeDuration = Number(screen.dataset.loadingWipe);
+  const maxWait = Math.max(revealAt, Number(screen.dataset.loadingMaxWait) || revealAt);
   if (!(revealAt > 0 && wipeDuration > 0)) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
@@ -14,6 +15,7 @@
   } catch { /* A missing referrer still uses the remembered first visit. */ }
   const covered = () => ['entering', 'active'].includes(document.documentElement.dataset.vtState);
   let active = false, automatic = false, disposed = false, startScroll = 0;
+  let minimumElapsed = false;
   let buttons = [];
   const cleanups = [], timers = [];
   function on(target, name, handler, options) {
@@ -30,11 +32,27 @@
       screen.style.removeProperty('--hero-inset');
     }
     screen.dataset.loadingState = 'complete';
+    window.dispatchEvent(new Event('siteloadingstatechange'));
     timers.splice(0).forEach(clearTimeout);
     if (automatic && animateHero !== true) {
       document.documentElement.dataset.heroEntrance = 'skipped';
       window.dispatchEvent(new Event('heroentrancestatechange'));
     }
+  }
+  function reveal() {
+    if (!active || screen.dataset.loadingState !== 'assembling') return;
+    if (automatic) alignHero();
+    screen.dataset.loadingState = 'revealing';
+    window.dispatchEvent(new Event('siteloadingstatechange'));
+    if (automatic) {
+      document.documentElement.dataset.heroEntranceStart = String(performance.now());
+      document.documentElement.dataset.heroEntrance = 'ready';
+      window.dispatchEvent(new Event('heroentrancestatechange'));
+    }
+    timers.push(setTimeout(() => finish(true), wipeDuration));
+  }
+  function revealWhenReady() {
+    if (minimumElapsed && (!automatic || screen.dataset.loadingAssets === 'ready')) reveal();
   }
   // Read the two responsive SVG boxes once. If the Hero hasn't parsed yet,
   // keep the ordinary wipe used for a replay from the footer.
@@ -58,22 +76,24 @@
   function start(isAutomatic = false) {
     if (disposed || active || reduced.matches || document.hidden || covered()) return;
     active = true; automatic = isAutomatic; startScroll = window.scrollY;
+    minimumElapsed = false;
     if (automatic) document.documentElement.dataset.heroEntrance = 'waiting';
+    if (automatic) screen.dataset.loadingAssets = 'pending';
+    else delete screen.dataset.loadingAssets;
     // Flush the hidden state so even a quickly interrupted replay starts its CSS clock afresh.
     screen.hidden = true;
     void screen.offsetWidth;
     screen.dataset.loadingState = 'assembling';
     screen.hidden = false;
     timers.push(setTimeout(() => {
-      if (automatic) alignHero();
-      screen.dataset.loadingState = 'revealing';
-      if (automatic) {
-        document.documentElement.dataset.heroEntranceStart = String(performance.now());
-        document.documentElement.dataset.heroEntrance = 'ready';
-        window.dispatchEvent(new Event('heroentrancestatechange'));
-      }
-      timers.push(setTimeout(() => finish(true), wipeDuration));
+      minimumElapsed = true;
+      revealWhenReady();
     }, revealAt));
+    if (automatic) timers.push(setTimeout(() => {
+      if (screen.dataset.loadingState !== 'assembling') return;
+      screen.dataset.loadingAssets = 'timeout';
+      reveal();
+    }, maxWait));
   }
   function syncButtons() { buttons.forEach(button => { button.hidden = reduced.matches || disposed; }); }
   function mountButtons() {
@@ -104,6 +124,7 @@
   on(window, 'siteviewtransitionstatechange', () => { if (covered()) finish(); });
   on(document, 'visibilitychange', () => { if (document.hidden) finish(); });
   on(reduced, 'change', () => { if (reduced.matches) finish(); syncButtons(); });
+  on(window, 'siteloadingready', revealWhenReady);
 
   if (screen.dataset.loadingAuto !== 'true' || internal || reduced.matches || document.hidden || location.hash || window.scrollY > 8
     || navigation?.type === 'back_forward' || covered()) return;

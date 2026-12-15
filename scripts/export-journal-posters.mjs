@@ -23,20 +23,16 @@ export async function exportJournalPosters(browser, baseURL = 'http://localhost:
       const root = document.createElement('div');
       document.body.append(root);
       const names = journalKit ? ['why-yohaku', 'astro-rust', 'logo-motion', 'view-transition', 'next-chapter']
-        : ['gallery-workbench', 'gallery-interface', 'gallery-mist', 'gallery-study', 'water-field-cover'];
-      // Render the original photograph at each target ratio. Cropping a 16:9
-      // poster afterwards would not match the live shader's centered 5:4 crop.
-      const outputs = names.flatMap(name => journalKit ? [{ name, thumbnail:false }] : [
-        ...(!thumbnailsOnly ? [{ name, thumbnail:false }] : []),
-        ...(name !== 'water-field-cover' ? [{ name, thumbnail:true }] : []),
-      ]);
-      for (const { name, thumbnail } of outputs) {
+        : ['gallery-mist', 'gallery-study', ...(!thumbnailsOnly ? ['water-field-cover'] : [])];
+      // Render only the 5:4 assets used by article covers and list thumbnails.
+      const outputs = names.map(name => ({ name, thumbnail: name.startsWith('gallery-') }));
+      for (const { name } of outputs) {
         const water = name === 'water-field-cover';
         const item = document.createElement('div');
         item.className = 'ink-ochre';
         item.dataset.sharedPrint = 'photo';
         item.dataset.printSpacing = '1.8';
-        item.style.cssText = `position:fixed;left:0;top:0;width:640px;height:${journalKit || water || thumbnail ? 512 : 360}px;pointer-events:none;opacity:0`;
+        item.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:512px;pointer-events:none;opacity:0';
         const image = document.createElement('img');
         image.dataset.printSource = '';
         image.dataset.printColor = String(journalKit || water);

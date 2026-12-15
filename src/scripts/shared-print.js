@@ -94,6 +94,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     sweeping: false,
     field: createPrintField(),
     visible: false,
+    prewarming: false,
     texture: null,
     fieldTexture: null,
     loading: false,
@@ -128,6 +129,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     paused = false,
     clock = 0,
     lastTime = null;
+  let preload = null;
   const running = () => enabled && !paused && active && !document.hidden;
   const coarse = window.matchMedia?.('(pointer: coarse)');
   function clearBands(item) {
@@ -143,6 +145,47 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   };
   function request() {
     if (!destroyed && active && !document.hidden && !frame) frame = requestAnimationFrame(paint);
+  }
+  function finishPreload() {
+    if (!preload) return;
+    const current = preload;
+    preload = null;
+    for (const item of current.items) {
+      item.prewarming = false;
+      if (!item.visible && item.capture) invalidate(item);
+    }
+    current.resolve();
+  }
+  function checkPreload() {
+    if (!preload) return;
+    const complete = preload.items.filter(item => item.failed
+      || (item.layout && (item.layout.width < 1 || item.layout.height < 1))
+      || (item.painted && !item.dirty && !item.loading)).length;
+    preload.progress(preload.items.length ? complete / preload.items.length : 1);
+    if (complete === preload.items.length) finishPreload();
+  }
+  function preloadPhotos(progress = () => {}) {
+    if (preload) return preload.handle;
+    let resolve;
+    const ready = new Promise(done => { resolve = done; });
+    const handle = { ready, cancel() { if (preload?.handle === handle) finishPreload(); } };
+    if (destroyed || !active || document.hidden) { resolve(); return handle; }
+    // First-visit loading prepares complete prints below the fold too. Hidden
+    // responsive variants have no drawable area and keep their native posters.
+    const photos = items.filter(item => {
+      if (item.mode !== 'photo') return false;
+      const bounds = measure(item);
+      return bounds.width > 0 && bounds.height > 0;
+    });
+    preload = { items: photos, progress, resolve, handle };
+    for (const item of photos) {
+      item.prewarming = true;
+      item.entrance.finish();
+      if (item.source.tagName === 'IMG') item.source.loading = 'eager';
+    }
+    checkPreload();
+    if (preload) request();
+    return handle;
   }
   function release(item) {
     item.version++;
@@ -193,7 +236,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         item.sourceURL = item.source.currentSrc || item.source.src || '';
       }
       if (destroyed || version !== item.version) return;
-      if (!item.visible) return;
+      if (!item.visible && !item.prewarming) return;
       // Resizing while decoding reuses that decode with the latest dimensions.
       // Text/SVG rasters also need the current viewport origin after scrolling.
       if (item.mode !== 'photo' && item.mode !== 'paper') item.layout = null;
@@ -216,7 +259,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
           if (success) { raster = capture.image; backend = 'html-in-canvas'; }
           item.capture = null;
         }
-        if (!item.visible || document.hidden || !active) return;
+        if ((!item.visible && !item.prewarming) || document.hidden || !active) return;
         if (!raster && !['text', 'halo'].includes(item.mode) && !item.artwork) {
           item.artwork = await loadArtwork(item.source);
           if (destroyed || version !== item.version) return;
@@ -302,6 +345,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       console.warn('Print unavailable.', error);
     } finally {
       if (version === item.version) item.loading = false;
+      checkPreload();
     }
   }
   function paint(now) {
@@ -311,7 +355,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     lastTime = now;
     let animating = false;
     for (const item of items) {
-      if (!item.visible || item.failed) continue;
+      if ((!item.visible && !item.prewarming) || item.failed) continue;
       const rect = measure(item);
       if (rect.width < 1 || rect.height < 1) continue;
       if (item.dirty || item.width !== rect.width || item.height !== rect.height) {
@@ -445,6 +489,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       }
       item.element.dispatchEvent(new Event('sharedprintpaint', { bubbles: true }));
     }
+    checkPreload();
     if (animating && running()) request();
     else lastTime = null;
   }
@@ -456,7 +501,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         item.visible = entry.isIntersecting;
         item.entrance.observe(item.visible, entry.intersectionRatio ?? 1);
         if (!item.visible) {
-          if (item.capture) invalidate(item);
+          if (item.capture && !item.prewarming) invalidate(item);
           clearBands(item);
           if (item.sweeping) item.painted = false;
           item.sweeping = false;
@@ -491,7 +536,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         request();
       });
     }
-    const owner = item.element.closest('[data-fluid-surface]');
+    const owner = item.element.closest('[data-print-surface]');
     // Only the photo itself accepts band input. Journal rows still select images.
     if (item.bands) {
       const target = owner || item.element;
@@ -508,7 +553,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     }
     // Keep the footer paper and the type halo still beside local image gestures.
     if (localMotion && (item.mode === 'paper' || item.mode === 'halo')) continue;
-    const triggerSelector = item.element.dataset.printTriggers || owner?.dataset.fluidTriggers;
+    const triggerSelector = item.element.dataset.printTriggers;
     const triggers = triggerSelector
       ? [...root.querySelectorAll(triggerSelector)]
       : [owner || item.element];
@@ -563,6 +608,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     request();
   }, { passive: true });
   events.on(document, 'visibilitychange', () => {
+    if (document.hidden) finishPreload();
     stop();
     if (document.hidden) items.forEach(item => { if (item.capture) invalidate(item); });
     else request();
@@ -584,6 +630,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     destroy();
   });
   events.on(window, 'pagehide', (event) => {
+    finishPreload();
     if (event.persisted) {
       active = false;
       items.forEach(item => { if (item.capture) invalidate(item); });
@@ -597,6 +644,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    finishPreload();
     stop();
     events.dispose();
     items.forEach(release);
@@ -605,6 +653,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   request();
   return {
+    preloadPhotos,
     setMotion(value) {
       enabled = Boolean(value);
       if (!enabled) items.forEach((i) => { i.field.clear(); i.painted = false; i.introDone = true; i.entrance.finish(); });

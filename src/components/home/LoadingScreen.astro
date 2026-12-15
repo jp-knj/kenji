@@ -7,6 +7,7 @@ const { automatic = false } = Astro.props;
 ---
 <div class="loading-screen" data-loading-screen data-loading-auto={String(automatic)}
   data-loading-reveal={LOADING_ENTRANCE.reveal} data-loading-wipe={LOADING_ENTRANCE.wipe}
+  data-loading-max-wait={LOADING_ENTRANCE.maxWait}
   style={`--loading-progress:${LOADING_ENTRANCE.reveal}ms;--loading-wipe:${LOADING_ENTRANCE.wipe}ms;--loading-failsafe:${LOADING_ENTRANCE.failsafe}ms`} hidden aria-hidden="true">
   <div class="loading-paper" data-opening-field>
     <div class="loading-plates" aria-hidden="true">
@@ -58,6 +59,10 @@ const { automatic = false } = Astro.props;
   0% { transform:translateX(-100%); }
   60% { transform:translateX(-82%); animation-timing-function:cubic-bezier(.65,0,.35,1); }
   92%,100% { transform:translateX(0); }
+}
+[data-loading-assets] .loading-timeline::before {
+  animation:none; transform:scaleX(var(--loading-assets-progress,0)); transform-origin:left;
+  transition:transform 180ms linear;
 }
 .loading-scan { position:absolute; inset:0 auto 0 -8px; width:5px; opacity:0; background:var(--paper); box-shadow:3px 0 var(--footer-paper),-2px 0 #091d70; }
 [data-loading-state='revealing'] { --move:var(--loading-wipe) cubic-bezier(.66,0,.18,1) both; }

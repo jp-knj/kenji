@@ -1,15 +1,15 @@
 ---
 import { journalVisual } from '../data/home';
-import FluidSurface from './FluidSurface.astro';
+import PrintSurface from './PrintSurface.astro';
 interface Props { id: string; href: string; title: string; }
 const { id, href, title } = Astro.props;
 const visual = journalVisual(id);
 const image = visual.kind === 'image' ? visual.poster ?? visual.image : undefined;
 ---
 {visual.kind === 'image' && <figure class="article-visual" data-vt-image={href} style={{'--cover-aspect-ratio': visual.aspectRatio}} aria-label={`${title}の表紙`}>
-  <FluidSurface id="article-cover" print printInk="ochre">
+  <PrintSurface id="article-cover">
     <img src={image?.src} width={image?.width} height={image?.height} alt="" data-print-source data-print-original={visual.poster ? visual.image.src : undefined} data-print-color={visual.color ? 'true' : undefined} fetchpriority="high" />
-  </FluidSurface>
+  </PrintSurface>
 </figure>}
 <style>
 .article-visual { min-width:0; position:relative; margin:0; }

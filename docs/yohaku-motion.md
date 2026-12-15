@@ -1,5 +1,32 @@
 # Yohaku: typography and motion
 
+## First-visit print readiness
+
+The automatic Home opening now waits for native image decoding, fonts, and the
+first completed point-print frames. During that opening, the shared renderer
+prepares photo surfaces below the viewport as well as visible photographs.
+Readiness is reported after copying a successful WebGL frame to each persistent
+canvas, so scrolling to an About photograph can reuse its completed print.
+Responsive variants without drawable dimensions are skipped. Subsequent visits
+retain lazy loading and rendering on demand.
+
+The opening keeps its 1,920 ms minimum before the 680 ms reveal. The progress
+rail follows asset and print completion. A 10-second deadline allows entry if a
+resource or module stalls; the independent CSS failsafe is 12 seconds. Input,
+hidden tabs, navigation and reduced motion still dismiss or bypass the opening.
+Cancellation stops offscreen preparation, releases temporary capture DOM, and
+prevents late resource completion from reopening the loader. Unavailable WebGL
+or failed images use the existing native fallback instead of blocking entry.
+
+## Cleanup — 2026-12-15
+
+The unused page-liquid, fluid-surface and Works water controllers and their
+dedicated tests have been removed. Current logo/image hover and shared-print
+renderers still use HTML-in-Canvas with the existing rasterization fallbacks.
+`PrintSurface.astro` supplies the photo wrapper for Journal previews and article
+covers, without the old hidden fluid canvas or heading wrapper. The sections
+below include notes from earlier visual iterations.
+
 ## Implementation
 
 - Headings stay readable from their first paint. Automatic section entrances animate native headings and heading-containing cards by 8 px without opacity or clipping masks; the strip assembly is reserved for explicit Works selection. Content already in the viewport when the module mounts skips entrance animation on direct visits as well as navigation.

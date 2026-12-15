@@ -1,8 +1,7 @@
 ---
 import { dateLabel } from '../lib/content';
 import type { HomeCard } from '../lib/home';
-import FluidSurface from './FluidSurface.astro';
-import HeadingSurface from './HeadingSurface.astro';
+import PrintSurface from './PrintSurface.astro';
 import ExternalLinkIcon from './ExternalLinkIcon.astro';
 import TransitionTitle from './TransitionTitle.astro';
 interface Props {
@@ -32,18 +31,14 @@ const Preview = linkedPreview ? 'a' : 'div';
               data-ink-original={card.visual.kind === 'image' && card.visual.poster ? card.visual.image.src : undefined}
               data-ink-image={card.visual.kind === 'image' ? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src : undefined}>
               {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
-                <FluidSurface id={`journal-thumb-${card.id}`} enabled={!localHover} inkRoll fill>
-                  <img src={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src} width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
-                </FluidSurface>
+                <img src={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src} width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
               </div>}
               <div class="journal-entry-copy">
-                <HeadingSurface id={`journal-copy-${card.id}`} as="div" enabled={variant === 'showcase' && !localHover}>
-                  <p class="journal-meta">{card.source && <span>{card.source}{card.external && <ExternalLinkIcon />}</span>}{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
-                  <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}><TransitionTitle title={card.title} /></Heading>
-                  {card.subtitle && <p class="journal-entry-subtitle">{card.subtitle}</p>}
-                  {card.description && <p class="journal-entry-description">{card.description}</p>}
-                  {card.source === 'Zenn' && <p class="journal-external-label">Zennで読む<ExternalLinkIcon /></p>}
-                </HeadingSurface>
+                <p class="journal-meta">{card.source && <span>{card.source}{card.external && <ExternalLinkIcon />}</span>}{card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}</p>
+                <Heading class="journal-title" data-vt-key={!card.external ? card.href : undefined}><TransitionTitle title={card.title} /></Heading>
+                {card.subtitle && <p class="journal-entry-subtitle">{card.subtitle}</p>}
+                {card.description && <p class="journal-entry-description">{card.description}</p>}
+                {card.source === 'Zenn' && <p class="journal-external-label">Zennで読む<ExternalLinkIcon /></p>}
                 {card.external && <span class="journal-sr-only">（新しいタブで開く）</span>}
               </div>
             </a>
@@ -58,12 +53,11 @@ const Preview = linkedPreview ? 'a' : 'div';
             target={linkedPreview && firstPreview?.external ? '_blank' : undefined}
             rel={linkedPreview && firstPreview?.external ? 'noopener noreferrer' : undefined}
             aria-label={linkedPreview ? `${firstPreview?.title}${firstPreview?.external ? '（新しいタブで開く）' : ''}` : undefined}>
-            <FluidSurface id="journal-preview" fill inkRoll={!localHover} strength={variant === 'showcase' ? .65 : 1} print={variant === 'showcase'} printInk="ochre"
-              triggers={variant === 'showcase' ? '[data-journal-variant="showcase"] [data-ink-preview-trigger], [data-journal-paper-trigger]' : '[data-ink-preview-trigger]'}>
+            <PrintSurface id="journal-preview" fill>
             {firstImage?.kind === 'image' && <img data-journal-preview-image data-print-source={variant === 'showcase' || undefined} data-print-original={firstImage.poster ? firstImage.image.src : undefined} data-print-color={firstImage.color ? 'true' : undefined} src={previewImage?.src}
               width={previewImage?.width} height={previewImage?.height} alt="" decoding="async" />}
             <canvas class="journal-ink-transition" data-journal-ink-transition aria-hidden="true"></canvas>
-            </FluidSurface>
+            </PrintSurface>
             {hasExternalPreview && <span class="journal-preview-external" aria-hidden="true"><ExternalLinkIcon /></span>}
           </Preview>
           {linkedPreview && <p class="journal-preview-caption" data-journal-preview-caption>{firstPreview?.title}</p>}

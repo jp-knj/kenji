@@ -7,7 +7,7 @@ import { loadModule } from './helpers/modules.mjs';
 async function fixture({ reducedMotion = false, choice = 'on', articleBounds = null, scrollY = 0, progress = null, failedPrint = false, archive = false } = {}) {
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
   const windowEvents = new EventTarget();
-  const journalPreviews = [], surfaces = [], prints = [];
+  const journalPreviews = [], prints = [];
   const main = {}, images = [{}, {}], mountedImages = [], mountedType = [];
   function controller(list, options) {
     const instance = { motion: options.motion, setMotion(enabled) { this.motion = enabled; } };
@@ -22,9 +22,6 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
         if (failedPrint) throw new Error('Print unavailable');
         return controller(prints, options);
       },
-    },
-    './fluid-surfaces.js': {
-      mountFluidSurfaces: (_root, options) => controller(surfaces, options),
     },
     './journal-ink-preview.js': {
       mountJournalPreview: (_root, options) => controller(journalPreviews, options),
@@ -48,10 +45,9 @@ async function fixture({ reducedMotion = false, choice = 'on', articleBounds = n
   });
   await loadModule(new URL('../../src/scripts/subpages.js', import.meta.url), context, dependencies);
   return {
-    reduced, windowEvents, journalPreviews, surfaces, prints, main, images, mountedImages, mountedType,
+    reduced, windowEvents, journalPreviews, prints, main, images, mountedImages, mountedType,
     assertMotion(expected) {
       assert.deepEqual(journalPreviews.map(item => item.motion), [expected]);
-      assert.deepEqual(surfaces.map(item => item.motion), []);
       assert.deepEqual(prints.map(item => item.motion), failedPrint ? [] : [expected]);
     },
   };
@@ -66,7 +62,7 @@ test('reading pages open with a single preview regardless of the retired stored 
   }
 });
 
-test('the archive shares home image and type motion without mounting the fluid controller', async () => {
+test('the archive shares home image and type motion', async () => {
   for (const failedPrint of [false, true]) {
     const archive = await fixture({ archive: true, reducedMotion: true, failedPrint });
     assert.deepEqual(archive.mountedType, [archive.main]);
