@@ -1,12 +1,12 @@
 ---
-import waterArtwork from '../../assets/profile/water-field-cover.svg?raw';
-interface Props { variant: 'water' | 'diagnostics' }
+import whyArtwork from '../../assets/journal/why-yohaku.svg?raw';
+interface Props { variant: 'why' | 'diagnostics' }
 const { variant } = Astro.props;
 // The artwork follows the same five-color geometry as the hero lettering.
 ---
 <div class="work-art" data-image-hover aria-hidden="true">
-  {variant === 'water' ? (
-    <Fragment set:html={waterArtwork} />
+  {variant === 'why' ? (
+    <Fragment set:html={whyArtwork} />
   ) : (
     <svg class="work-art-image" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid slice" focusable="false">
       <path class="ochre" d="M0 0h1000v760H0Z" />
@@ -51,6 +51,7 @@ const { variant } = Astro.props;
 <style>
 .work-art,.work-art-image { display:block; width:100%; height:100%; }
 .work-art { position:relative; overflow:hidden; }
+.work-art > :global(svg) { display:block; width:100%; height:100%; }
 .blue { fill:var(--blue); }
 .paper { fill:var(--paper); }
 .navy { fill:var(--work-navy); }

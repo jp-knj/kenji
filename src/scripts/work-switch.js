@@ -6,6 +6,7 @@ import { loadLogoArtwork } from './logo-hover-renderer.js';
 import { createLinearTexture } from './webgl-resources.js';
 import { mountImageHover } from './logo-hover.js';
 import { assembleType } from './type-motion.js';
+import { mountPreviewSticky } from './preview-sticky.js';
 
 // Reverse the phase, then ease it. An interrupted transition retraces the
 // same positions at the same speed without an extra ease-in on every change.
@@ -32,7 +33,7 @@ export function mountWorkSwitch(root) {
   const artwork = frames.map(frame => frame.querySelector('svg'));
   const titles = links.map(link => link.querySelector('.work-title'));
   const events = createEventScope();
-  const wide = matchMedia('(min-width: 960px) and (hover:hover) and (pointer:fine)');
+  const wide = matchMedia('(min-width: 1024px) and (hover:hover) and (pointer:fine)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   let motion = !reduced.matches;
   const mix = createWorkMix(0);
@@ -193,4 +194,6 @@ export function mountWorkSwitch(root) {
   });
   events.on(window, 'pageshow', prepare);
   layout();
+  const sticky = mountPreviewSticky(preview);
+  events.add(() => sticky?.destroy());
 }

@@ -5,7 +5,6 @@ import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 import { thingsMade } from '../../data/home';
 import { resolveHomeItems } from '../../lib/home';
 import { dateLabel } from '../../lib/content';
-import TransitionTitle from '../TransitionTitle.astro';
 const cards = await resolveHomeItems(thingsMade);
 ---
 <section class="works-gallery page-width" id="works-section" aria-labelledby="works" data-paper-surface>
@@ -16,7 +15,7 @@ const cards = await resolveHomeItems(thingsMade);
   <div class="works-composition" data-work-switch>
     <ul class="works-grid" aria-labelledby="works">
       {cards.map(card => {
-        const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'water';
+        const variant = card.visual.kind === 'diagnostics' ? 'diagnostics' : 'why';
         return (
           <li class:list={['work-item', `work-item--${variant}`]} data-work-item data-card-id={card.id}>
             <a class="work-link" data-stage-copy href={card.href} target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}>
@@ -25,7 +24,7 @@ const cards = await resolveHomeItems(thingsMade);
                 {card.date && <time datetime={card.date}>{dateLabel(card.date)}</time>}
               </span>
               <h3 class="work-title" aria-label={card.title} data-vt-key={!card.external ? card.href : undefined}>
-                {card.id === 'journal-water-field' ? <TransitionTitle title={card.title} stacked dot />
+                {card.id === 'journal-why-yohaku' ? <>Why<br />Yohaku<span class="work-title-dot">?</span></>
                   : card.id === 'astro-diagnostics' ? <>astro-<br />diagnostics</> : card.title}
               </h3>
               <div class="work-visual" data-vt-image={!card.external ? card.href : undefined} aria-hidden="true">
@@ -76,37 +75,21 @@ const cards = await resolveHomeItems(thingsMade);
   isolation:isolate;
   min-width:0;
   touch-action:pan-y;
+  margin-inline:calc(-1 * var(--section-inset));
 }
 .works-grid {
-  --works-column-gap:clamp(18px,2vw,36px);
   position:relative;
   display:grid;
-  grid-template-columns:repeat(12,minmax(0,1fr));
-  column-gap:var(--works-column-gap);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   row-gap:132px;
   margin:0;
   padding:0;
   list-style:none;
 }
-.works-composition::before {
-  content:'';
-  position:absolute;
-  inset:calc(-1 * var(--works-heading-gap)) auto calc(-1 * var(--works-bottom-padding)) 41.6667%;
-  width:1px;
-  background:color-mix(in srgb,var(--work-navy) 8%,transparent);
-  z-index:-1;
-  pointer-events:none;
-}
 .work-item { min-width:0; align-self:start; container-type:inline-size; touch-action:pan-y; }
-.work-item--water { grid-column:2 / span 4; }
-.work-item--diagnostics {
-  grid-column:6 / -1;
-  /* Half a track and gutter within this seven-column span. */
-  margin-left:calc((100% + var(--works-column-gap)) / 14);
-  margin-top:clamp(160px,19vw,310px);
-}
-.work-link { position:relative; display:block; color:inherit; text-decoration:none; touch-action:pan-y; }
+.work-link { position:relative; display:block; padding-inline:var(--section-inset); color:inherit; text-decoration:none; touch-action:pan-y; }
 .work-meta { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-bottom:24px; font:450 var(--text-small)/1.7 var(--sans); }
+.work-meta time { font:500 clamp(18px,1.4vw,22px)/1.4 var(--font-date); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .work-title {
   position:relative;
   z-index:2;
@@ -117,10 +100,9 @@ const cards = await resolveHomeItems(thingsMade);
   letter-spacing:-.065em;
   transition:color var(--motion-hover);
 }
-.work-item--water .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
+.work-item--why .work-title { margin-bottom:clamp(24px,2.5vw,40px); }
 .work-title-dot { color:var(--work-orange); }
-.work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; overflow:visible; background:transparent; }
-.work-item--diagnostics .work-visual { aspect-ratio:1.48; }
+.work-visual { position:relative; isolation:isolate; width:100%; aspect-ratio:var(--thumbnail-aspect-ratio); overflow:hidden; background:transparent; }
 .work-caption { padding-top:20px; }
 .work-caption p { max-width:32em; font:400 var(--text-body)/var(--text-leading) var(--sans); }
 .work-link::after {
@@ -136,9 +118,11 @@ const cards = await resolveHomeItems(thingsMade);
 }
 .work-link:focus-visible { outline:3px solid var(--blue); outline-offset:14px; }
 .work-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
-@media(max-width:1100px) {
-  .work-item--water { grid-column:1 / span 5; }
-  .work-item--diagnostics { margin-top:180px; }
+@media(max-width:1023px) {
+  .works-grid { grid-template-columns:minmax(0,1fr); row-gap:128px; }
+}
+@media(min-width:1024px) {
+  .works-composition:not([data-paired]) .work-item { border-left:1px solid transparent; }
 }
 @media(max-width:740px) {
   .works-gallery {
@@ -147,28 +131,19 @@ const cards = await resolveHomeItems(thingsMade);
     --works-bottom-padding:144px;
     padding-top:120px;
   }
-  .works-grid { grid-template-columns:minmax(0,1fr); row-gap:128px; }
-  .works-composition::before { display:none; }
-  .work-item--water,.work-item--diagnostics { grid-column:1; margin-top:0; }
-  .work-item--water { margin-right:12%; }
-  .work-item--diagnostics { margin-left:5%; }
   .work-meta { margin-bottom:20px; }
-  .work-visual { aspect-ratio:4/4.8; }
-  .work-item--diagnostics .work-visual { aspect-ratio:1.12; }
   .work-caption { padding-top:16px; }
 }
 .work-rail[hidden] { display:none; }
-.work-item--water .work-visual { aspect-ratio:5/4; }
 /* Only pair the links when a pointer can explore both titles. In the native
    layout every project retains its own full-sized illustration and link. */
 .works-composition[data-paired] {
-  display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
   border-top:1px solid var(--work-navy);
 }
-.works-composition[data-paired]::before { content:none; }
 [data-paired] .works-grid { display:block; }
 [data-paired] .work-item { margin:0; border-bottom:1px solid color-mix(in srgb,var(--work-navy) 22%,transparent); }
-[data-paired] .work-link { padding:clamp(24px,2.6vw,48px) clamp(28px,3.6vw,60px) clamp(32px,3vw,56px) 0; }
+[data-paired] .work-link { padding:clamp(24px,2.6vw,48px) var(--section-inset) clamp(32px,3vw,56px); }
 [data-paired] .work-meta { margin-bottom:16px; }
 [data-paired] .work-title { font-size:min(12.6cqw,6rem); line-height:1.01; margin:0 0 0 -.045em; }
 [data-paired] .work-caption { padding-top:16px; }
@@ -178,12 +153,13 @@ const cards = await resolveHomeItems(thingsMade);
 [data-paired] .work-link[data-selected] .work-title { color:var(--blue); }
 .work-rail {
   min-width:0; border-left:1px solid color-mix(in srgb,var(--work-navy) 22%,transparent);
-  padding:clamp(24px,2.6vw,48px) 0 clamp(24px,2.6vw,48px) var(--section-inset);
+  padding:var(--section-inset);
 }
 .work-preview {
-  display:block; position:sticky; isolation:isolate; aspect-ratio:5/4;
-  top:calc(var(--header-height) + 36px); background:var(--blue); overflow:hidden;
+  display:block; position:relative; isolation:isolate; aspect-ratio:var(--thumbnail-aspect-ratio);
+  background:var(--blue); overflow:hidden;
 }
+.work-preview[data-preview-sticky='true'] { position:sticky; top:var(--preview-sticky-top); }
 .work-preview .work-visual,.work-preview :global(canvas:not([hidden])) {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
 }

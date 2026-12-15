@@ -2,6 +2,7 @@ import { createEventScope } from './event-scope.js';
 import { PREVIEW_MOVE_MS } from '../data/motion.js';
 import { createJournalInkTransition } from './journal-ink-transition.js';
 import { mountJournalPointerTilt } from './journal-pointer-tilt.js';
+import { mountPreviewSticky } from './preview-sticky.js';
 
 /** Native article links select the photograph in the adjacent, sticky panel. */
 export function mountJournalPreview(root, { motion = true } = {}) {
@@ -34,7 +35,6 @@ export function mountJournalPreview(root, { motion = true } = {}) {
 
   function markSelected() {
     image.dataset.printOriginal = selected.dataset.inkOriginal || '';
-    root.style.setProperty('--cover-aspect-ratio', selected.dataset.inkAspect || '16/9');
     if (caption) caption.textContent = selected.dataset.inkTitle;
     for (const control of controls) {
       if (desktop.matches && root.dataset.previewReady === 'true' && control === selected) control.dataset.active = 'true';
@@ -227,6 +227,7 @@ export function mountJournalPreview(root, { motion = true } = {}) {
     if (destroyed) return;
     destroyed = true; request++; resetHover(); resetSwap(); transition?.destroy();
     tilt?.destroy();
+    sticky?.destroy();
     events.dispose(); images.clear();
     for (const control of controls) delete control.dataset.active;
     delete root.dataset.previewReady;
@@ -241,5 +242,6 @@ export function mountJournalPreview(root, { motion = true } = {}) {
   }
   if (image.complete && !image.naturalWidth) root.dataset.previewFailed = 'true';
   syncMode();
+  const sticky = showcase ? mountPreviewSticky(root.querySelector('.journal-preview-stage'), { heading, keepVisible:true }) : null;
   return { setMotion, destroy };
 }

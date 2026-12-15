@@ -10,8 +10,8 @@ import Footer from '../components/home/Footer.astro';
 import { siteIdentity } from '../data/site';
 ---
 <BaseLayout
-  title={siteIdentity.name}
-  description={`${siteIdentity.name}は、${siteIdentity.author}のポートフォリオとジャーナル。ウェブの実験、オープンソース、登壇、つくりながら考えたことをまとめています。`}
+  title={`${siteIdentity.name} — ${siteIdentity.author}の個人ブログ`}
+  description={`デザインエンジニアの${siteIdentity.author}が、ウェブサイトの制作やAstroの開発で試したこと、実装で迷ったことを書くブログです。`}
   bodyClass="portfolio-home ink-home"
   styles={['/styles.css']}
   themeColor="#2f57d8"

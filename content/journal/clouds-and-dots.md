@@ -1,5 +1,6 @@
 ---
 title: 雲とドットのあいだ
+listed: false
 date: 2026-11-25
 category: 制作ノート
 description: 以前のポートフォリオで、流れる雲と漂うドットのリズムを整えた制作記録。

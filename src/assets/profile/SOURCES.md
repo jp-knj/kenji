@@ -73,3 +73,30 @@ using one native image per photograph, without repeating any part of the scene.
 The portrait's artificial blur is removed. Existing photograph files remain
 unchanged; the original captions and destinations remain with their retained
 photographs.
+
+## User-supplied portrait replacements — 2026-12-14
+
+The current portrait files supersede the earlier reference and generated versions:
+
+- `kenji-cat-mural.webp` comes from the user's `codex-clipboard-UkzVgV.png` attachment.
+- `kenji-station.webp` comes from the user's `codex-clipboard-epAAzF.png` attachment.
+
+Both supplied images are 1448 × 1086 and already contain stippled people against
+colored surroundings. They were converted to lossless WebP; the decoded pixels
+were verified identical to the supplied PNGs. The source files retain their full
+4:3 composition.
+The Shanghai card occupies 70% of its gallery row and the station is the larger
+image in the next pair. Both span the gallery width on phones.
+
+The previously requested persistent softening is a browser effect. Its masks now
+follow each person's silhouette instead of selecting blue pixels, so colored
+background details are not treated as part of the person.
+
+### Point print and closer framing
+
+At the user's next request, both portraits use the gallery's blue point-print
+renderer with 2.2px spacing. A 4:5 frame centers the Shanghai subject at 50% and
+the station subject at 77% horizontally. The finished image and point canvas
+are enlarged together by 1.2 around their lower center, making the person about
+twice the previous full-frame size. The softening mask follows the same cover
+crop and scales with the print. The supplied image files remain unmodified.

@@ -42,6 +42,7 @@
   --motion-reveal:650ms;
   --font-latin:'Syne';
   --font-japanese:'Zen Kaku Gothic New';
+  --font-date:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
   --font-family:var(--font-latin),var(--font-japanese),'Hiragino Kaku Gothic ProN',sans-serif;
   --display:var(--font-family);
   --sans:var(--font-family);
@@ -82,7 +83,7 @@ a {
 .external-link-icon {
   display:inline-block;
   flex-shrink:0;
-  margin-inline-start:.25em;
+  margin-inline:.25em;
   font-size:.85em;
   font-weight:500;
   line-height:1;

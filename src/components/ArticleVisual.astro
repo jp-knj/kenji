@@ -8,7 +8,7 @@ const image = visual.kind === 'image' ? visual.poster ?? visual.image : undefine
 ---
 {visual.kind === 'image' && <figure class="article-visual" data-vt-image={href} style={{'--cover-aspect-ratio': visual.aspectRatio}} aria-label={`${title}の表紙`}>
   <FluidSurface id="article-cover" print printInk="ochre">
-    <img src={image?.src} width={image?.width} height={image?.height} alt="" data-print-source data-print-original={visual.poster ? visual.image.src : undefined} data-print-color={id === 'water-field' ? 'true' : undefined} fetchpriority="high" />
+    <img src={image?.src} width={image?.width} height={image?.height} alt="" data-print-source data-print-original={visual.poster ? visual.image.src : undefined} data-print-color={visual.color ? 'true' : undefined} fetchpriority="high" />
   </FluidSurface>
 </figure>}
 <style>

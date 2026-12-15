@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="1000" viewBox="0 0 1000 800" role="img"><title>なぜこのブログをつくったのか</title>
+<rect x="0" y="0" width="1000" height="800" fill="#2f57d8" />
+<defs><pattern id="why-hatch" patternUnits="userSpaceOnUse" width="10" height="10"><circle cx="5" cy="5" r="2.4" fill="#f6f3ea" /></pattern></defs><path d="M0 0H185A185 185 0 0 1 0 185Z" fill="#091d70" /><path d="M0 0H88A88 88 0 0 1 0 88Z" fill="#b58b4b" /><path d="M 770 800 A230 230 0 0 1 1000 570V800Z" fill="url(#why-hatch)" /><path d="M 883 800 A117 117 0 0 1 1000 683V800Z" fill="#f0522b" /><g transform="translate(242 116) scale(2.58)" fill="#f6f3ea">
+    <path d="M0 0H70V64A30 30 0 0 0 130 64V0H200V64C200 108 173 143 136 157V220H64V157C27 143 0 108 0 64Z"/>
+    <path fill="#091D70" d="M130 0H200V64C200 108 173 143 136 157H130Z"/>
+    <path fill="#F0522B" d="M64 154H136V220Z"/>
+  </g><path d="M242 116H422.6V296.6A180.6 180.6 0 0 1 242 116" fill="#b58b4b" /><path d="M49 750h98m16 0h24m16 0h10" fill="none" stroke="#f6f3ea" stroke-width="3" />
+</svg>

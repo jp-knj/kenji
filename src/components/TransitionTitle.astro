@@ -1,9 +1,17 @@
 ---
 interface Props { title: string; stacked?: boolean; dot?: boolean; }
 const { title, stacked = false, dot = false } = Astro.props;
+const phrases: Record<string, string[]> = {
+  'なぜこのブログをつくったのか': ['なぜこのブログを', 'つくったのか'],
+  'Astroでコンパイラを試作して見直したこと': ['Astroで', 'コンパイラを試作して', '見直したこと'],
+  'ロゴをずっと揺らすのをやめた理由': ['ロゴをずっと', '揺らすのを', 'やめた理由'],
+  '中国、浦江での暮らし': ['中国、浦江での', '暮らし'],
+  'View TransitionでわかるNext.jsとAstroの設計思想': ['View Transitionでわかる', 'Next.jsとAstroの', '設計思想'],
+};
 ---
-{title === 'Water Field' ? <><span data-vt-word="water">Water</span>{stacked ? <br /> : ' '}<span data-vt-word="field">Field{dot && <span class="title-dot" aria-hidden="true">.</span>}</span></> : title}
+{title === 'Water Field' ? <><span data-vt-word="water">Water</span>{stacked ? <br /> : ' '}<span data-vt-word="field">Field{dot && <span class="title-dot" aria-hidden="true">.</span>}</span></> : phrases[title] ? phrases[title].map(phrase => <span class="title-phrase">{phrase}</span>) : title}
 <style>
 [data-vt-word] { display:inline-block; }
 .title-dot { color:var(--footer-paper); }
+.title-phrase { display:inline-block; max-width:100%; text-wrap:balance; }
 </style>

@@ -18,12 +18,12 @@ import HeroGraphic from './HeroGraphic.astro';
     <div class="hero-note-content" data-sheet-content>
       <p class="hero-thought">
         <span class="hero-line">余白に、</span>
-        <span class="hero-line"><em>遊び心</em>をもつ。</span>
+        <span class="hero-line"><em>遊びごころを。</em></span>
       </p>
       <div class="hero-support">
-        <p class="hero-description">気になったことを試したり、つくったものを少しずつ直したり。その途中で考えたことも、ここに残しています。</p>
+        <p class="hero-description">ウェブで試したこと、旅や暮らしで気づいたこと。迷ったことや考え直した理由も、写真やコードとともに書きのこしていきます。</p>
       </div>
-      <div class="ink-note-signoff"><a href="#works" aria-label="つくったものを見る"><span class="ink-note-arrow" aria-hidden="true">↓</span></a></div>
+      <div class="ink-note-signoff"><a href="#journal" aria-label="記事を読む"><span class="ink-note-arrow" aria-hidden="true">↓</span></a></div>
     </div>
   </div>
 </section>
@@ -52,6 +52,7 @@ import HeroGraphic from './HeroGraphic.astro';
   padding:clamp(32px,3vw,48px) var(--section-inset);
 }
 .ink-hero-note .hero-thought {
+  container-type:inline-size;
   font-family:var(--sans); font-weight:550; letter-spacing:-.055em;
   margin:0; font-size:clamp(40px,4.2vw,64px); white-space:nowrap; line-height:1.1;
 }
@@ -59,9 +60,9 @@ import HeroGraphic from './HeroGraphic.astro';
 .hero-support { min-width:0; }
 .ink-hero-note .hero-description {
   font-family:var(--sans); font-weight:400; letter-spacing:.035em;
-  margin:0; font-size:var(--text-body); line-height:var(--text-leading);
+  margin:0; font-size:var(--text-body); line-height:var(--text-leading); text-wrap:balance;
 }
-.hero-line { display:block; }
+.hero-line { display:block; font-size:min(1em,15cqw); }
 .hero-thought, .hero-support, .ink-note-signoff { position:relative; z-index:2; }
 .ink-note-signoff {
   min-width:0; padding-left:24px;
@@ -93,7 +94,7 @@ import HeroGraphic from './HeroGraphic.astro';
   .ink-note-arrow { transition:none; }
   .ink-note-signoff a:is(:hover,:focus-visible) .ink-note-arrow { transform:none; }
 }
-@media(max-width:1000px) {
+@media(max-width:1199px) {
   .hero-note-content { grid-template-columns:minmax(0,1fr) 80px; gap:28px 32px; }
   .hero-thought { grid-area:1/1; }
   .hero-support { grid-area:2/1/3/-1; }

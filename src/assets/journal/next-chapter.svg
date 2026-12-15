@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="1000" viewBox="0 0 1000 800" role="img"><title>これからやりたいこと</title>
+<defs><pattern id="next-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.6" fill="#091d70"/></pattern></defs>
+<path fill="#b58b4b" d="M0 0h1000v800H0z"/>
+<path fill="#f6f3ea" d="M170 650V345a330 330 0 0 1 660 0v305H655V345a155 155 0 0 0-310 0v305z"/>
+<path fill="#2f57d8" d="M500 15a330 330 0 0 1 330 330v305H655V345a155 155 0 0 0-155-155z"/>
+<path fill="#091d70" d="M170 650h330v150H170z"/>
+<path fill="#f0522b" d="M500 650h330v150H500z"/>
+<circle cx="500" cy="460" r="108" fill="#f0522b"/>
+<path fill="url(#next-dots)" d="M0 0h155A155 155 0 0 1 0 155zM845 800a155 155 0 0 1 155-155v155z"/>
+<path d="M49 750h62m16 0h24m16 0h10" fill="none" stroke="#f6f3ea" stroke-width="3"/>
+</svg>

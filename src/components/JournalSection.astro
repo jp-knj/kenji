@@ -80,6 +80,7 @@ const Heading = headingTag;
     position:sticky; top:var(--header-height); z-index:5;
     padding-block:var(--sticky-heading-inset); background:var(--paper);
   }
+  .journal-intro[data-preview-heading-sticky='false'] { position:relative; top:0; }
 }
 @media(max-width:740px) {
   .journal-heading { font-size:10.6vw; }
