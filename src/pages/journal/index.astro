@@ -32,10 +32,10 @@ cards.splice(3, 0, ...(await resolveHomeItems([viewTransitionArticle])));
 </ReadingLayout>
 
 <style>
-main { padding-bottom:clamp(64px,7vw,112px); }
+main { padding-bottom:clamp(40px,4vw,64px); }
 .journal-elsewhere {
   display:flex; justify-content:flex-end; align-items:baseline; gap:16px; text-align:right;
-  padding-top:56px; font-size:var(--text-body); line-height:var(--text-leading);
+  padding-top:clamp(24px,3vw,40px); font-size:var(--text-body); line-height:var(--text-leading);
 }
 .journal-elsewhere a {
   display:inline-flex; align-items:center; min-height:44px; color:#301b12;
