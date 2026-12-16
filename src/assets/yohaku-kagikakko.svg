@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="572" height="138" viewBox="0 0 572 138" role="img" aria-labelledby="bracket-title">
+  <title id="bracket-title">鉤括弧に収めた朱色の円、青の四分円、黄土色と紺の円</title>
+  <g id="corners" fill="#091D70">
+    <path id="open" d="M0 0H98V24H26V108H0Z"/>
+    <path id="close" d="M572 138H474V114H546V30H572Z"/>
+  </g>
+  <g id="shapes">
+    <circle id="sun" cx="164" cy="69" r="36" fill="#F0522B"/>
+    <path id="arc" d="M249 33A73 73 0 0 1 322 106H249Z" fill="#2F57D8"/>
+    <g id="split">
+      <path d="M370 69A36 36 0 0 1 442 69Z" fill="#B58B4B"/>
+      <path d="M370 69H442A36 36 0 0 1 370 69Z" fill="#091D70"/>
+    </g>
+  </g>
+</svg>

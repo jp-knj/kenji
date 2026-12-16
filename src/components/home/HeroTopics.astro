@@ -1,0 +1,49 @@
+---
+import graphic from '../../assets/yohaku-kagikakko.svg?raw';
+const topics = ['つくる', '歩く', '暮らす', '考える'];
+---
+<div class="hero-topics">
+  <button class="hero-topics-button" type="button" data-hero-topics disabled
+    aria-label="ブログのテーマを切り替える" aria-describedby="hero-topics-help">
+    <span class="hero-topics-graphic" aria-hidden="true" set:html={graphic}></span>
+    {topics.map(topic => <span class="hero-topic-word" data-topic-word aria-hidden="true">{topic}</span>)}
+  </button>
+  <span class="visually-hidden" id="hero-topics-help">Enterキーやスペースキーで次の言葉へ。Escapeキーで図形に戻ります。</span>
+  <span class="visually-hidden" data-topic-status role="status" aria-live="polite" aria-atomic="true"></span>
+</div>
+
+<style>
+.hero-topics-button {
+  --topic-half:230ms;
+  position:relative; display:block; container-type:inline-size;
+  width:clamp(240px,32vw,572px); aspect-ratio:572/138;
+  margin:0; padding:0; border:0; border-radius:0; background:none; color:#091d70;
+  overflow:visible; touch-action:manipulation;
+}
+.hero-topics-button:disabled { cursor:default; }
+.hero-topics-button:focus-visible { outline:2px solid var(--blue); outline-offset:10px; }
+.hero-topics-graphic { display:block; width:100%; }
+.hero-topics-graphic :global(svg) { display:block; width:100%; height:auto; overflow:visible; }
+.hero-topics-graphic :global(#open), .hero-topics-graphic :global(#close) {
+  transition:transform 460ms cubic-bezier(.22,1,.36,1);
+}
+.hero-topics-graphic :global(#shapes) {
+  transform-box:fill-box; transform-origin:center;
+  transition:transform var(--topic-half) cubic-bezier(.22,1,.36,1) var(--topic-half), opacity var(--topic-half) ease var(--topic-half);
+}
+.hero-topic-word {
+  position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+  font:700 12.6cqw/1 var(--font-japanese),sans-serif; letter-spacing:.08em;
+  opacity:0; transform:scaleY(.04); transform-origin:center;
+  transition:transform var(--topic-half) cubic-bezier(.22,1,.36,1), opacity var(--topic-half) ease;
+}
+[data-topic-active] .hero-topics-graphic :global(#open) { transform:translateX(-10px); }
+[data-topic-active] .hero-topics-graphic :global(#close) { transform:translateX(10px); }
+[data-topic-active] .hero-topics-graphic :global(#shapes) { transform:scaleY(.04); opacity:0; transition-delay:0ms; }
+[data-topic-active] .hero-topic-word[data-selected] { transform:scaleY(1); opacity:1; transition-delay:var(--topic-half); }
+@media(prefers-reduced-motion:reduce) {
+  .hero-topics-button { --topic-half:0ms; }
+  .hero-topics-graphic :global(#open), .hero-topics-graphic :global(#close),
+  .hero-topics-graphic :global(#shapes), .hero-topic-word { transition:none; }
+}
+</style>

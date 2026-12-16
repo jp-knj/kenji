@@ -1,11 +1,12 @@
 ---
 import { siteIdentity } from '../../data/site';
 import HeroGraphic from './HeroGraphic.astro';
+import HeroTopics from './HeroTopics.astro';
 ---
 <section class="ink-hero" id="top" aria-labelledby="hero-heading">
   <h1 id="hero-heading" class="visually-hidden">{siteIdentity.name}</h1>
   <div class="hero-byline">
-    <p class="hero-tagline">Notes<span aria-hidden="true">.</span></p>
+    <HeroTopics />
   </div>
   <div class="ink-hero-field" data-logo-field data-opening-field>
     <span data-field-material aria-hidden="true"></span>
@@ -123,12 +124,6 @@ import HeroGraphic from './HeroGraphic.astro';
   padding:clamp(30px,5.2svh,68px) var(--section-inset) clamp(24px,3.5svh,56px);
   background:var(--paper); color:#091d70;
 }
-.hero-tagline {
-  position:relative; width:max-content; margin-left:-.043em;
-  font:700 clamp(64px,8vw,144px)/.96 var(--display); letter-spacing:-.064em;
-  white-space:nowrap;
-}
-.hero-tagline span[aria-hidden="true"] { color:var(--footer-paper); }
 @media(max-width:1000px) {
   .ink-hero-field { height:clamp(536px,68svh,720px); }
   .hero-byline { padding-block:32px 24px; }
@@ -136,7 +131,6 @@ import HeroGraphic from './HeroGraphic.astro';
 @media(max-width:740px) {
   .ink-hero-field { height:clamp(calc(69vw + 292px),65svh,820px); }
   .hero-byline { padding:26px 24px 20px; }
-  .hero-tagline { font-size:clamp(40px,12.7vw,76px); }
 }
 @media(prefers-reduced-motion:no-preference) {
   :global(html[data-hero-entrance='ready']) .hero-byline {
