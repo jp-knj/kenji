@@ -36,15 +36,14 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
           <script is:inline set:html={tocScript} />
         </aside>
       </div>
-      <div class="article-end">
-        <span>思考の続きを、ここに。</span>
-        {related && relatedTitle && <a class="related-link" href={related}
+      {related && relatedTitle && <div class="article-end">
+        <a class="related-link" href={related}
           target={relatedExternal ? '_blank' : undefined} rel={relatedExternal ? 'noopener noreferrer' : undefined}
           aria-label={relatedExternal ? `${relatedTitle}（新しいタブで開く）` : undefined}>
-          <span><small>{relatedLabel || 'あわせて読む'}</small><strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
+          <span>{relatedLabel && <small>{relatedLabel}</small>}<strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
           {relatedExternal && <ExternalLinkIcon />}
-        </a>}
-      </div>
+        </a>
+      </div>}
     </article>
   </main>
 </ReadingLayout>
@@ -109,13 +108,16 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-toc a { display:block; min-height:44px; padding-block:8px; }
 .article-toc :is(a,summary):focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 .article-toc a:hover, .article-toc a[aria-current] { color:var(--blue); text-decoration:underline; text-underline-offset:4px; }
-.article-end { border-top:1px solid var(--ink); padding:32px 0; display:flex; justify-content:space-between; align-items:baseline; gap:24px; }
-.article-end>span { font-size:var(--text-small); }
-.related-link { display:flex; align-items:center; justify-content:space-between; gap:32px; width:min(450px,100%); padding:24px 0; }
+.article-end { border-top:1px solid var(--ink); padding:32px 0; display:flex; justify-content:flex-end; text-align:right; }
+.related-link { display:flex; align-items:center; gap:16px; max-width:100%; padding:24px 0; }
+.related-link > span:first-child { min-width:0; overflow-wrap:anywhere; }
 .related-link small { display:block; font-size:var(--text-small); margin-bottom:12px; }
-.related-link strong { display:block; color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }
+.related-link strong {
+  display:block; color:var(--blue); font-size:22px; font-weight:600; line-height:1.8;
+  text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px;
+}
 .related-link :global(.external-link-icon) { font-size:24px; }
-.related-link:hover strong { text-decoration:underline; text-underline-offset:7px; }
+.related-link:is(:hover,:focus-visible) strong { text-decoration-thickness:3px; }
 @media(max-width:900px) {
   .article-opening { grid-template-columns:minmax(0,1fr); gap:32px; padding-bottom:28px; margin-bottom:0; }
   .article-header { padding-bottom:0; }
@@ -131,7 +133,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
   .article-layout { padding-bottom:64px; }
   .article-copy :global(h2) { font-size:24px; margin-top:64px; }
   .article-toc ol { display:block; }
-  .article-end { display:block; padding:24px 0; }
+  .article-end { padding:24px 0; }
   .related-link { padding-bottom:8px; }
 }
 @media(max-width:400px) {
