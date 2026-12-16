@@ -34,7 +34,7 @@ cards.splice(3, 0, ...(await resolveHomeItems([viewTransitionArticle])));
 <style>
 main { padding-bottom:clamp(64px,7vw,112px); }
 .journal-elsewhere {
-  display:flex; justify-content:space-between; align-items:baseline; gap:24px;
+  display:flex; align-items:baseline; gap:16px;
   padding-top:56px; border-top:1px solid var(--grid-line); font-size:var(--text-body); line-height:var(--text-leading);
 }
 .journal-elsewhere a {
@@ -45,6 +45,6 @@ main { padding-bottom:clamp(64px,7vw,112px); }
 .journal-elsewhere a:is(:hover,:focus-visible) { text-decoration-color:currentColor; }
 @media(max-width:740px) {
   .journal-elsewhere { display:block; }
-  .journal-elsewhere a { display:inline-block; margin-top:14px; }
+  .journal-elsewhere a { display:inline-block; margin-top:8px; }
 }
 </style>
