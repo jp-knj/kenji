@@ -23,7 +23,7 @@ export function createInkEntrance(enabled) {
 }
 
 /** The same irregular, softly feathered front used by the Journal image swap. */
-export const inkRevealGLSL = `
+const inkRevealGLSL = `
 float inkReveal(vec2 uv, float progress) {
   if (progress >= 1.) return 1.;
   if (progress <= 0.) return 0.;

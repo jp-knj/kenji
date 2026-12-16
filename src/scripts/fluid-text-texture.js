@@ -1,5 +1,5 @@
 /** Snapshot each text run, including descendant hover colors and outlined titles. */
-export function getFluidTextRuns(content) {
+function getFluidTextRuns(content) {
   const runs = [];
   const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

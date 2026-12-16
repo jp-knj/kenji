@@ -13,6 +13,7 @@ pnpm dev
 
 ```sh
 pnpm check
+pnpm knip
 pnpm test
 pnpm build
 pnpm profile:verify

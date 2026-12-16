@@ -1,5 +1,5 @@
 ---
-import { responsiveImage } from '../../lib/responsive-image';
+import { getImage } from 'astro:assets';
 import type { AboutPhoto } from '../../data/about';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 interface Props { photo: AboutPhoto; ratio?: string; }
@@ -14,7 +14,15 @@ const columnShare: Record<string, number> = { portrait: .7, fosdem: .3, conferen
 const share = columnShare[photo.id] ?? 1;
 const cropScale = Math.max(1, imageRatio / frameRatio) * (photo.processed ? 1.2 : 1);
 const sizes = `(max-width: 600px) ${Math.ceil((photo.id === 'fosdem' ? .62 : 1) * cropScale * 100)}vw, (max-width: 1000px) ${Math.ceil(share * cropScale * 100)}vw, ${Math.ceil(share * .54 * cropScale * 100)}vw`;
-const { webp: image, avif } = await responsiveImage(photo.image, 'photo');
+const maxWidth = Math.min(photo.image.width, 1600);
+const imageOptions = {
+  src: photo.image, width: maxWidth,
+  widths: [...new Set([480, 800, 1200, maxWidth].filter(width => width <= maxWidth))],
+};
+const [image, avif] = await Promise.all([
+  getImage({ ...imageOptions, format: 'webp', quality: 85 }),
+  getImage({ ...imageOptions, format: 'avif', quality: 60 }),
+]);
 const cropWidth = Math.min(1, frameRatio / imageRatio) * 100;
 const cropHeight = Math.min(1, imageRatio / frameRatio) * 100;
 const maskViewBox = `${(100 - cropWidth) * (photo.x ?? .5)} ${(100 - cropHeight) * photo.y} ${cropWidth} ${cropHeight}`;

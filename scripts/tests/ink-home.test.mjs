@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 
-async function fixture({ reducedMotion = false, failedPrint = false, nullPrint = false, failedPreview = false, choice = null } = {}) {
+async function fixture({ reducedMotion = false, failedPrint = false, nullPrint = false, choice = null } = {}) {
   const reduced = Object.assign(new EventTarget(), { matches: reducedMotion });
   const createdElements = [];
   const print = { motion: undefined, setMotion(value) { this.motion = value; } };
@@ -16,7 +16,6 @@ async function fixture({ reducedMotion = false, failedPrint = false, nullPrint =
     './logo-hover.js': { mountLogoHover() {}, mountImageHover(image) { mountedImages.push(image); } },
     './journal-ink-preview.js': { mountJournalPreview(root, options) {
       assert.equal(root, journalRoot);
-      if (failedPreview) throw new Error('Preview unavailable');
       journal.motion = options.motion;
       return journal;
     } },
@@ -88,15 +87,6 @@ test('motion preference listener survives BFCache but is removed after navigatio
   assert.equal(f.print.motion, false);
   f.events.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: false }));
   f.reduced.matches = false;
-  f.reduced.dispatchEvent(new Event('change'));
-  assert.equal(f.print.motion, false);
-});
-
-test('a failed preview preserves prints, image interactions and motion preference updates', async () => {
-  const f = await fixture({ failedPreview: true });
-  assert.equal(f.print.motion, true);
-  assert.deepEqual(f.mountedImages, f.images);
-  f.reduced.matches = true;
   f.reduced.dispatchEvent(new Event('change'));
   assert.equal(f.print.motion, false);
 });

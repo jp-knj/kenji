@@ -56,7 +56,7 @@ const ogImageAlt = '鉤括弧と幾何学図形、YOHAKUのロゴ。余白に、
   <script is:inline src="/view-transitions.js"></script>
 </head>
 <body class={bodyClass}>
-  <LoadingScreen automatic={home} />
+  <LoadingScreen automatic={bodyClass.split(' ').includes('ink-home')} />
   <slot />
   <span id="page-transition-ready" hidden></span>
 </body>
