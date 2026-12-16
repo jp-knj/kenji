@@ -168,7 +168,7 @@ assert hero_html.count('<button') == 1 and 'data-print-replay' not in hero_html
 assert 'data-hero-topics' in hero_html and hero_html.count('data-topic-word') == 4
 assert all(word in hero_html for word in ('つくる', '歩く', '暮らす', '考える'))
 assert '余白に、' in hero_html and '遊びごころを。' in hero_html
-assert 'ウェブで試したこと、旅や暮らしで気づいたこと。' in hero_html
+assert 'ソフトウェア開発で試したこと、旅や暮らしで気づいたことを、写真やコードとともに綴ります。' in hero_html
 assert hero_html.count('class="hero-graphic"') == 1
 assert all(f'class="hero-graphic-{letter}"' in hero_html for letter in 'yohaku')
 assert hero_html.count('data-logo-field') == 1

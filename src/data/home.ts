@@ -18,7 +18,7 @@ import waterPrint from '../assets/profile/water-field-cover-print.webp';
 import diagnosticsArtwork from '../assets/journal/astro-diagnostics.svg';
 
 /** Hand-edited homepage order; article titles and dates resolve from content. */
-export type HomeImage = ImageMetadata | {
+type HomeImage = ImageMetadata | {
   src: string;
   width: number;
   height: number;

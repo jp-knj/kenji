@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // Asset generators and browser checks are also run directly with Node.
+  "entry": ["scripts/*.mjs"],
+  // Browser checks import source modules through Astro's development server.
+  "paths": { "/src/*": ["src/*"] },
+  // Cloudflare's build settings invoke Wrangler outside package.json scripts.
+  "ignoreDependencies": ["wrangler"]
+}
