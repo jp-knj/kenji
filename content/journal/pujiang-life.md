@@ -16,7 +16,7 @@ relatedLabel: このブログについて
 
 新しい家は広く、家具もまだそれほど多くありません。大きなテーブルを囲んで食事をしたり、お茶を飲んだり、そのまま何時間も話していたり。広い家の中でも、自然と人が集まるのはこういう場所なのかもしれません。
 
-<figure class="article-photo" style="--photo-position:50% 0%">
+<figure class="article-photo article-photo-full">
   <img src="/assets/journal/pujiang-life/IMG_3618.webp" srcset="/assets/journal/pujiang-life/IMG_3618-800.webp 800w, /assets/journal/pujiang-life/IMG_3618.webp 1447w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1248px) calc(100vw - 350px), 845px" width="1447" height="1087" alt="新しい家で、茶器の並ぶ大きなテーブルを囲む人たち。" loading="lazy" decoding="async" />
   <figcaption>新しい家のテーブルを囲んで。</figcaption>
 </figure>

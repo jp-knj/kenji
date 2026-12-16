@@ -94,6 +94,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
   display:block; width:100%; height:auto; aspect-ratio:5/2; max-height:320px;
   object-fit:cover; object-position:var(--photo-position,50% 50%);
 }
+.article-copy :global(.article-photo-full img) { aspect-ratio:auto; max-height:none; }
 .article-copy :global(.article-photo figcaption) {
   margin-top:12px; font:400 var(--text-small)/1.7 var(--sans);
 }
