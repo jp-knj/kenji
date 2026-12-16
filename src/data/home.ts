@@ -1,3 +1,4 @@
+import type { ImageMetadata } from 'astro';
 import nextChapterPrint from '../assets/journal/next-chapter-print.webp';
 import viewTransitionPrint from '../assets/journal/view-transition-print.webp';
 import logoMotionPrint from '../assets/journal/logo-motion-print.webp';
@@ -17,11 +18,11 @@ import waterPrint from '../assets/profile/water-field-cover-print.webp';
 import diagnosticsArtwork from '../assets/journal/astro-diagnostics.svg';
 
 /** Hand-edited homepage order; article titles and dates resolve from content. */
-export interface HomeImage {
+export type HomeImage = ImageMetadata | {
   src: string;
   width: number;
   height: number;
-}
+};
 
 export type HomeVisual =
   | { kind: 'image'; image: HomeImage; poster?: HomeImage; thumbnail?: HomeImage; aspectRatio: '5/4'; color?: boolean }

@@ -21,6 +21,7 @@ class Page(HTMLParser):
         self.buttons = []
         self.headings = []
         self.images = []
+        self.image_link = None
         self.links = []
         self.anchors = []
         self.modules = []
@@ -33,12 +34,17 @@ class Page(HTMLParser):
         attrs = dict(pairs)
         if tag == 'meta':
             self.metas.append(attrs)
+            if attrs.get('property', attrs.get('name')) in ('og:image', 'twitter:image'):
+                image_url = urlsplit(attrs.get('content', ''))
+                if image_url.netloc == 'yohaku.fyi':
+                    self.refs.append(image_url.path)
         if tag == 'img':
-            self.images.append(attrs)
+            self.images.append({**attrs, '_link': self.image_link})
         if tag == 'link':
             self.links.append(attrs)
         if tag == 'a':
             self.anchors.append(attrs)
+            self.image_link = attrs.get('href')
         if tag == 'script' and attrs.get('type') == 'module':
             self.modules.append(attrs.get('src'))
         scopes = {name for name in attrs if name.startswith('data-astro-cid-')}
@@ -69,6 +75,8 @@ class Page(HTMLParser):
             self.heading += value
 
     def handle_endtag(self, tag):
+        if tag == 'a':
+            self.image_link = None
         if tag in ('h2', 'h3') and self.in_heading:
             self.headings.append(self.heading_label or self.heading.strip())
             self.in_heading = False
@@ -114,6 +122,7 @@ items = ElementTree.parse(DIST / 'feed.xml').findall('./channel/item')
 assert len(items) == len(listed_urls)
 assert {urlsplit(item.findtext('link')).path for item in items} == set(listed_urls)
 assert all(item.findtext('guid') == item.findtext('link') for item in items)
+assert all(urlsplit(item.findtext('link')).netloc == 'yohaku.fyi' for item in items)
 feed_dates = [parsedate_to_datetime(item.findtext('pubDate')) for item in items]
 assert feed_dates == sorted(feed_dates, reverse=True)
 for route in article_routes:
@@ -155,7 +164,9 @@ assert 'data-ink-letter' not in html
 hero_html = html.split('id="top"', 1)[1].split('</section>', 1)[0]
 assert 'hero-image-reveal' not in home.ids
 assert 'data-ink-image' not in hero_html
-assert '<button' not in hero_html and 'data-print-replay' not in hero_html
+assert hero_html.count('<button') == 1 and 'data-print-replay' not in hero_html
+assert 'data-hero-topics' in hero_html and hero_html.count('data-topic-word') == 4
+assert all(word in hero_html for word in ('つくる', '歩く', '暮らす', '考える'))
 assert '余白に、' in hero_html and '遊びごころを。' in hero_html
 assert 'ウェブで試したこと、旅や暮らしで気づいたこと。' in hero_html
 assert hero_html.count('class="hero-graphic"') == 1
@@ -221,7 +232,7 @@ for anchor in archive_links:
     cover = [image for image in article_page.images if 'data-print-source' in image]
     assert len(cover) == 1
     assert cover[0].get('data-print-original', cover[0]['src']) == anchor.get('data-ink-original', anchor['data-ink-image']), 'Covers and thumbnails must share the original artwork'
-    thumbnails = [image for image in archive.images if image['src'] == anchor['data-ink-image']]
+    thumbnails = [image for image in archive.images if image.get('_link') == anchor['href']]
     assert thumbnails and all(int(image['width']) * 4 == int(image['height']) * 5 for image in thumbnails), 'List assets must be 5:4 before scripts load'
     assert cover[0]['src'] == anchor['data-ink-image'], 'One artwork is shared by list and article'
     assert int(cover[0]['width']) * 4 == int(cover[0]['height']) * 5
@@ -293,6 +304,28 @@ assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert '/ink.css' not in home.refs and '/display-fonts.css' not in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
+
+# Social cards use the supplied artwork and production URLs. They are metadata,
+# not eager page images; the asset still participates in reachability checks.
+meta = {entry.get('property', entry.get('name')): entry.get('content') for entry in home.metas}
+assert meta['og:url'] == 'https://yohaku.fyi/'
+assert meta['og:type'] == 'website' and meta['og:site_name'] == 'Yohaku'
+assert meta['og:title'] == meta['twitter:title'] == 'Yohaku'
+assert meta['og:description'] == meta['twitter:description'] == meta['description']
+assert meta['og:image'] == meta['twitter:image'] == 'https://yohaku.fyi/assets/yohaku-ogp.png'
+assert meta['og:image:type'] == 'image/png'
+assert (meta['og:image:width'], meta['og:image:height']) == ('1200', '630')
+assert meta['og:image:alt'] == meta['twitter:image:alt'] and meta['og:image:alt']
+assert meta['twitter:card'] == 'summary_large_image'
+og_image = (DIST / 'assets/yohaku-ogp.png').read_bytes()
+assert og_image[:8] == b'\x89PNG\r\n\x1a\n'
+assert (int.from_bytes(og_image[16:20], 'big'), int.from_bytes(og_image[20:24], 'big')) == (1200, 630)
+assert og_image == (ROOT / 'public/assets/yohaku-ogp.png').read_bytes()
+assert all('yohaku-ogp.png' not in image['src'] for image in home.images)
+for page in content_pages.values():
+    canonical_links = [link['href'] for link in page.links if link.get('rel') == 'canonical']
+    route = str(page.path.relative_to(DIST)).removesuffix('index.html')
+    assert canonical_links == ['https://yohaku.fyi/' + route]
 
 # Every page gets the same prefetch entry, and route entries are hashed by Astro.
 # Reading pages must never import the homepage's canvas bundle.

@@ -3,7 +3,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { portfolioMarkdown } from './src/lib/portfolio-markdown.mjs';
 
 export default defineConfig({
-  site: 'https://form-shift-knj.fueledcove1.chatgpt.site',
+  site: 'https://yohaku.fyi/',
   output: 'static',
   trailingSlash: 'always',
   redirects: {
@@ -18,7 +18,7 @@ export default defineConfig({
   image: {
     service: {
       entrypoint: 'astro/assets/services/sharp',
-      config: { webp: { lossless: true, effort: 6 } },
+      config: { webp: { effort: 6 } },
     },
   },
   markdown: {

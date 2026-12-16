@@ -13,6 +13,7 @@ uniform float u_mix;
 uniform float u_swapDirection;
 uniform vec2 u_sweep;
 uniform highp sampler2D u_field;
+uniform bool u_water;
 uniform vec2 u_size;
 uniform ivec2 u_grid;
 uniform float u_dpr;
@@ -121,7 +122,7 @@ void main() {
   float diameter = min(spacing.x, spacing.y) * 1.35 * sqrt(density) * grain;
   vec2 displacement = vec2(0.);
   float energy = 0.;
-  displacement = retainedOffset(uv);
+  displacement = u_water ? retainedOffset(uv) : vec2(0.);
   energy = min(length(displacement) / 65., 1.);
   vec2 point = base + displacement;
   if (u_mode >= 0. && u_mode < .5 && u_intro < 1. && source.a > .05) {

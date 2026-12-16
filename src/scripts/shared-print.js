@@ -78,7 +78,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
   }
   const events = createEventScope();
   const uniforms = Object.fromEntries(
-    ['source', 'previous', 'mix', 'swapDirection', 'sweep', 'field', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow', 'intro', 'heroRows', 'artBox', 'screen', 'time', 'pulses[0]'].map((n) => [
+    ['source', 'previous', 'mix', 'swapDirection', 'sweep', 'field', 'water', 'size', 'grid', 'dpr', 'mode', 'ink', 'shadow', 'intro', 'heroRows', 'artBox', 'screen', 'time', 'pulses[0]'].map((n) => [
       n,
       gl.getUniformLocation(program, `u_${n}`),
     ]),
@@ -92,7 +92,8 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     bandActive: false,
     entrance: createInkEntrance(motion && ['art', 'photo'].includes(element.dataset.sharedPrint) && !!element.closest('[data-ink-roll]') && element.closest('[data-ink-roll]').dataset.inkRoll !== 'none'),
     sweeping: false,
-    field: createPrintField(),
+    field: null,
+    fieldDirty: false,
     visible: false,
     prewarming: false,
     texture: null,
@@ -130,6 +131,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     clock = 0,
     lastTime = null;
   let preload = null;
+  let restingFieldTexture = null;
   const running = () => enabled && !paused && active && !document.hidden;
   const coarse = window.matchMedia?.('(pointer: coarse)');
   function clearBands(item) {
@@ -220,6 +222,25 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
         : bounds;
     }
     return item.layout;
+  }
+  function bindField(item) {
+    const field = item.field;
+    const texture = field ? item.fieldTexture : restingFieldTexture;
+    gl.activeTexture(gl.TEXTURE1);
+    if (!texture) {
+      const created = createLinearTexture(gl, gl.TEXTURE1);
+      if (field) item.fieldTexture = created;
+      else restingFieldTexture = created;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, field?.size ?? 1, field?.size ?? 1,
+        0, gl.RG, gl.FLOAT, field?.data ?? new Float32Array(2));
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (field && item.fieldDirty) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0,
+        field.size, field.size, gl.RG, gl.FLOAT, field.data);
+    }
+    item.fieldDirty = false;
   }
   async function prepare(item, rect) {
     if (item.loading || item.failed || destroyed) return;
@@ -316,22 +337,6 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster);
-      if (!item.fieldTexture) {
-        item.fieldTexture = createLinearTexture(gl, gl.TEXTURE1);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          gl.RG32F,
-          item.field.size,
-          item.field.size,
-          0,
-          gl.RG,
-          gl.FLOAT,
-          item.field.data,
-        );
-      }
       item.rasterSource = backend;
       item.width = rect.width;
       item.height = rect.height;
@@ -392,12 +397,12 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       const sweeping = sweepStrength > 0;
       const bands = running() && item.bands?.active(now);
       // Paint one resting frame after the last band, even when all other effects are idle.
-      const needsPaint = bands || item.bandActive || !item.painted || item.field.active || item.dpr !== dpr || introducing || !!item.previousTexture || item.sweeping || sweeping || (item.mode === 'hero' && !item.introDone);
+      const needsPaint = bands || item.bandActive || !item.painted || item.field?.active || item.dpr !== dpr || introducing || !!item.previousTexture || item.sweeping || sweeping || (item.mode === 'hero' && !item.introDone);
       item.sweeping = sweeping;
       item.bandActive = bands;
       if (item.mode === 'hero' && !introducing) item.introDone = true;
-      if (running()) item.field.advance(clock);
-      animating ||= bands || item.field.active || (introducing && !entranceCovered) || blending || sweeping;
+      if (running() && item.field?.advance(clock)) item.fieldDirty = true;
+      animating ||= bands || item.field?.active || (introducing && !entranceCovered) || blending || sweeping;
       if (!needsPaint) continue;
       const width = Math.max(1, Math.round(rect.width * dpr));
       const height = Math.max(1, Math.round(rect.height * dpr));
@@ -422,20 +427,10 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       gl.uniform1f(uniforms.mix, mix);
       gl.uniform1f(uniforms.swapDirection, item.swapDirection);
       gl.uniform2f(uniforms.sweep, sweep[0], sweepStrength);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, item.fieldTexture);
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        item.field.size,
-        item.field.size,
-        gl.RG,
-        gl.FLOAT,
-        item.field.data,
-      );
+      try { bindField(item); }
+      catch { item.failed = true; release(item); continue; }
       gl.uniform1i(uniforms.field, 1);
+      gl.uniform1i(uniforms.water, item.field?.active ? 1 : 0);
       const spacing = Math.max(
         Number(item.element.dataset.printSpacing) || (item.mode === 'text' ? 1.8 : 2.7),
         1.2,
@@ -569,15 +564,19 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
       const fraction = value => Math.max(0, Math.min(1, value));
       const x = fraction((event.clientX - rect.left) / rect.width) * width;
       const y = fraction((event.clientY - rect.top) / rect.height) * height;
+      // Most Home prints only use horizontal bands; allocate a water simulation
+      // only when an interaction actually needs one.
+      item.field ||= createPrintField();
       if (event.type === 'pointerdown') item.field.endStroke();
       item.field.stroke(x, y, width, height, clock);
+      item.fieldDirty = true;
       request();
     };
     for (const trigger of triggers) {
       events.on(trigger, 'pointermove', event => input(event, trigger), { passive: true });
       events.on(trigger, 'pointerdown', event => input(event, trigger), { passive: true });
       for (const name of ['pointerleave', 'pointerup', 'pointercancel'])
-        events.on(trigger, name, () => item.field.endStroke(), { passive: true });
+        events.on(trigger, name, () => item.field?.endStroke(), { passive: true });
       events.on(trigger, 'focusin', () => {
         if (!running() || !item.visible || item.failed) return;
         const rect = trigger.getBoundingClientRect();
@@ -648,6 +647,8 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     stop();
     events.dispose();
     items.forEach(release);
+    if (restingFieldTexture) gl.deleteTexture(restingFieldTexture);
+    restingFieldTexture = null;
     gl.deleteProgram(program);
     canvas.remove();
   }
@@ -656,7 +657,7 @@ export function mountSharedPrint(root = document, { motion = true } = {}) {
     preloadPhotos,
     setMotion(value) {
       enabled = Boolean(value);
-      if (!enabled) items.forEach((i) => { i.field.clear(); i.painted = false; i.introDone = true; i.entrance.finish(); });
+      if (!enabled) items.forEach((i) => { i.field?.clear(); i.fieldDirty = Boolean(i.field); i.painted = false; i.introDone = true; i.entrance.finish(); });
       stop();
       request();
     },

@@ -4,14 +4,14 @@ import { createContext } from 'node:vm';
 import { loadModule } from './helpers/modules.mjs';
 async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false,mode='photo',inkRoll=false,home=false,archive=false,poster=false,originalFailure=false,native='unsupported'}={}) {
   const frames=new Map(),canvases=[],attached=[],draws=[],textures=new Set();let serial=0,contexts=0,observer,resizeObserver;
-  const fields=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0;
+  const fields=[],fieldAllocations=[],owners=[],triggers=[],sources=[],modes=[],textRasters=[],intros=[],mixes=[],sweeps=[],directions=[];let decodes=0,fieldUpdates=0;
   const measurements=Array(count).fill(0);
   const bandTimes=[],pulses=[],nativeCaptures=[];
   const gl=new Proxy({NO_ERROR:0,getError:()=>0,createProgram:()=>({}),createShader:()=>({}),
     getShaderParameter:()=>compile,getProgramParameter:()=>true,getShaderInfoLog:()=>'',
     getUniformLocation:(_,name)=>name,createTexture(){const t={};textures.add(t);return t;},deleteTexture(t){textures.delete(t);},
-    texSubImage2D(...args){fields.push(Float32Array.from(args.at(-1)));},
-    texImage2D(...args){if(args.length===6)sources.push(args.at(-1));},
+    texSubImage2D(...args){fieldUpdates++;fields.push(Float32Array.from(args.at(-1)));},
+    texImage2D(...args){if(args.length===6)sources.push(args.at(-1));else if(args[2]==='RG32F'){fieldAllocations.push([args[3],args[4]]);fields.push(Float32Array.from(args.at(-1)));}},
     uniform1f(name,value){if(name==='u_time')bandTimes.push(value);if(name==='u_mode')modes.push(value);if(name==='u_intro')intros.push(value);if(name==='u_mix')mixes.push(value);if(name==='u_swapDirection')directions.push(value);},
     uniform4fv(name,value){if(name==='u_pulses[0]')pulses.push(Array.from(value));},
     uniform2f(name,x,y){if(name==='u_sweep')sweeps.push([x,y]);},
@@ -61,7 +61,7 @@ async function fixture({gpu=true,compile=true,count=7,wrapped=false,remote=false
   const instance=module.namespace.mountSharedPrint(document);
   function advance(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}
   async function ready(){observer(elements.map(target=>({target,isIntersecting:true})));advance(0);await new Promise(setImmediate);advance(16);}
-  return {instance,elements,owners,triggers,fields,nativeCaptures,sources,modes,intros,mixes,sweeps,directions,bandTimes,pulses,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
+  return {instance,elements,owners,triggers,fields,fieldAllocations,fieldUpdates:()=>fieldUpdates,nativeCaptures,sources,modes,intros,mixes,sweeps,directions,bandTimes,pulses,measurements,textRasters,context,decodes:()=>decodes,document,window,frames,canvases,attached,draws,textures,advance,ready,
     visibility(target,isIntersecting,intersectionRatio=1){observer([{target,isIntersecting,intersectionRatio}]);},
     resize(target){resizeObserver([{target}]);},contexts:()=>contexts};
 }
@@ -70,6 +70,30 @@ function photoPointer(type,time,pointerType='mouse') {
   const event=Object.assign(new Event(type,{cancelable:true}),{clientX:230,clientY:60,pointerType});
   return Object.defineProperty(event,'timeStamp',{value:time});
 }
+
+test('photo bands share one resting field without allocating or uploading water simulations',async()=>{
+  const f=await fixture({home:true,count:7,wrapped:true});await f.ready();
+  assert.deepEqual(f.fieldAllocations,[[1,1]]);
+  assert.equal(f.textures.size,8,'Seven image textures and one shared resting field');
+  f.owners[0].dispatchEvent(photoPointer('pointermove',100));
+  for(let now=116;now<=1050;now+=16)f.advance(now);
+  assert.ok(f.draws.length>7,'The horizontal band still animates');
+  assert.deepEqual(f.fieldAllocations,[[1,1]]);
+  assert.equal(f.fieldUpdates(),0);
+  f.instance.destroy();assert.equal(f.textures.size,0);
+});
+
+test('the first water interaction allocates a field only for the touched print',async()=>{
+  const f=await fixture({count:3});await f.ready();
+  assert.deepEqual(f.fieldAllocations,[[1,1]]);
+  f.elements[1].dispatchEvent(Object.assign(new Event('pointerdown'),{clientX:100,clientY:160}));
+  f.advance(30);f.advance(60);
+  assert.deepEqual(f.fieldAllocations,[[1,1],[64,64]]);
+  assert.ok(f.fields.at(-1).some(value=>value!==0));
+  f.instance.setMotion(false);f.advance(80);
+  assert.ok(f.fields.at(-1).every(value=>value===0),'Disabling motion clears the GPU field');
+  f.instance.destroy();assert.equal(f.textures.size,0);
+});
 
 test('the visible poster stays printed while the GPU decodes the original photograph separately',async()=>{
   const f=await fixture({count:1,poster:true,archive:true});

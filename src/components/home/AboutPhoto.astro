@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import type { AboutPhoto } from '../../data/about';
 import ExternalLinkIcon from '../ExternalLinkIcon.astro';
 interface Props { photo: AboutPhoto; ratio?: string; }
@@ -7,6 +8,21 @@ const inkSofteningId = `portrait-ink-softening-${photo.id}`;
 const [ratioWidth, ratioHeight = 1] = ratio.split('/').map(Number);
 const frameRatio = ratioWidth / ratioHeight;
 const imageRatio = photo.image.width / photo.image.height;
+// Match the gallery columns while allowing for cover cropping and portrait zoom.
+// Original photographs stay intact; only generated delivery images are encoded.
+const columnShare: Record<string, number> = { portrait: .7, fosdem: .3, conference: 4 / 11, station: 7 / 11, lake: .78, street: .5, koi: .5 };
+const share = columnShare[photo.id] ?? 1;
+const cropScale = Math.max(1, imageRatio / frameRatio) * (photo.processed ? 1.2 : 1);
+const sizes = `(max-width: 600px) ${Math.ceil((photo.id === 'fosdem' ? .62 : 1) * cropScale * 100)}vw, (max-width: 1000px) ${Math.ceil(share * cropScale * 100)}vw, ${Math.ceil(share * .54 * cropScale * 100)}vw`;
+const maxWidth = Math.min(photo.image.width, 1600);
+const imageOptions = {
+  src: photo.image, width: maxWidth,
+  widths: [...new Set([480, 800, 1200, maxWidth].filter(width => width <= maxWidth))],
+};
+const [image, avif] = await Promise.all([
+  getImage({ ...imageOptions, format: 'webp', quality: 85 }),
+  getImage({ ...imageOptions, format: 'avif', quality: 60 }),
+]);
 const cropWidth = Math.min(1, frameRatio / imageRatio) * 100;
 const cropHeight = Math.min(1, imageRatio / frameRatio) * 100;
 const maskViewBox = `${(100 - cropWidth) * (photo.x ?? .5)} ${(100 - cropHeight) * photo.y} ${cropWidth} ${cropHeight}`;
@@ -32,9 +48,13 @@ const softeningMask = photo.personMask
     <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`, { 'photo-processed': photo.processed }]} data-image-hover={!photo.ink || undefined}
       style={softeningMask ? `filter:url(#${inkSofteningId})` : undefined}
       data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? (photo.processed ? '2.2' : '1.8') : undefined}>
-      <img data-print-source={photo.ink ? true : undefined} data-object-x={photo.x ?? .5} data-object-y={photo.y}
-        src={photo.image.src} alt={photo.alt} width={photo.image.width} height={photo.image.height}
+      <picture>
+        <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+        <img data-print-source={photo.ink ? true : undefined} data-object-x={photo.x ?? .5} data-object-y={photo.y}
+        src={image.src} srcset={image.srcSet.attribute} sizes={sizes}
+        alt={photo.alt} width={photo.image.width} height={photo.image.height}
         loading="lazy" decoding="async" />
+      </picture>
     </div>
   </div>
   <figcaption>
@@ -50,13 +70,14 @@ const softeningMask = photo.personMask
 .about-photo-content { position:absolute; inset:0; }
 /* Enlarge the completed point print around the person's lower-center position. */
 .photo-processed { transform:scale(1.2); transform-origin:50% 100%; }
-.about-photo-content > img {
+.about-photo-content picture { display:contents; }
+.about-photo-content img {
   display:block; width:100%; height:100%; object-fit:cover; object-position:var(--focal-x) var(--focal-y);
   filter:grayscale(1); position:absolute; inset:0;
 }
-.about-photo-content[data-print-ready='true'] > [data-print-source] { opacity:0; }
+.about-photo-content[data-print-ready='true'] [data-print-source] { opacity:0; }
 .about-photo-content :global([data-logo-hover-canvas]) { filter:grayscale(1); }
-.photo-processed > img, .photo-processed :global([data-logo-hover-canvas]) { filter:none; }
+.photo-processed img, .photo-processed :global([data-logo-hover-canvas]) { filter:none; }
 figcaption { display:grid; align-content:start; gap:4px; padding-top:14px; font:400 clamp(.875rem,1.12vw,1rem)/1.65 var(--sans); line-break:strict; overflow-wrap:anywhere; }
 .about-photo-place { font-weight:500; }
 .about-photo-note { color:color-mix(in srgb,var(--about-navy) 72%,var(--paper)); max-width:36em; }
