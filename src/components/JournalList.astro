@@ -1,5 +1,5 @@
 ---
-import { getImage } from 'astro:assets';
+import { responsiveImage } from '../lib/responsive-image';
 import { dateLabel } from '../lib/content';
 import type { HomeCard } from '../lib/home';
 import PrintSurface from './PrintSurface.astro';
@@ -13,9 +13,16 @@ interface Props {
   localHover?: boolean;
 }
 const { cards, headingTag: Heading, labelledBy, variant = 'default', localHover = false } = Astro.props;
-const firstPreview = cards.find(card => card.visual.kind === 'image');
+const entries = await Promise.all(cards.map(async card => {
+  const image = card.visual.kind === 'image' ? card.visual.thumbnail ?? card.visual.poster ?? card.visual.image : null;
+  const sources = image?.format && image.format !== 'svg'
+    ? await responsiveImage(image, 'thumbnail') : null;
+  return { card, image, sources };
+}));
+const firstEntry = entries.find(entry => entry.image);
+const firstPreview = firstEntry?.card;
 const firstImage = firstPreview?.visual;
-const previewImage = firstImage?.kind === 'image' ? firstImage.thumbnail ?? firstImage.poster ?? firstImage.image : undefined;
+const previewImage = firstEntry?.image;
 const linkedPreview = variant === 'showcase' && Boolean(firstPreview);
 const hasExternalPreview = linkedPreview && cards.some(card => card.external && card.visual.kind === 'image');
 const Preview = linkedPreview ? 'a' : 'div';
@@ -23,36 +30,24 @@ const Preview = linkedPreview ? 'a' : 'div';
 const thumbnailSizes = variant === 'showcase'
   ? '(max-width: 740px) calc(100vw - 76px), (max-width: 1023px) 85vw, 180px'
   : '(max-width: 380px) 62px, (max-width: 700px) 78px, 180px';
-const thumbnails = await Promise.all(cards.map(async card => {
-  if (card.visual.kind !== 'image') return null;
-  const image = card.visual.thumbnail ?? card.visual.poster ?? card.visual.image;
-  if (!('format' in image) || image.format === 'svg') return null;
-  const width = Math.min(image.width, 960);
-  const options = { src: image, width, widths: [...new Set([320, 640, width].filter(value => value <= width))] };
-  const [webp, avif] = await Promise.all([
-    getImage({ ...options, format: 'webp', quality: 80 }),
-    getImage({ ...options, format: 'avif', quality: 55 }),
-  ]);
-  return { webp, avif };
-}));
 ---
 <div class:list={['journal-preview', { showcase: variant === 'showcase' }]} data-journal-preview data-preview-ready={linkedPreview ? 'true' : undefined} data-local-hover={localHover || undefined} data-journal-variant={variant}>
     <div class="journal-collection">
       <ul class="journal-list" aria-labelledby={labelledBy}>
-        {cards.map((card, index) => (
+        {entries.map(({ card, image, sources }) => (
           <li class="journal-entry" data-card-id={card.id}>
             <a class="journal-entry-link" href={card.href}
               target={card.external ? '_blank' : undefined} rel={card.external ? 'noopener noreferrer' : undefined}
               data-journal-entry data-ink-preview-trigger data-ink-title={card.title}
               data-ink-color={card.visual.kind === 'image' && card.visual.color ? 'true' : undefined}
               data-ink-original={card.visual.kind === 'image' && card.visual.poster ? card.visual.image.src : undefined}
-              data-ink-image={card.visual.kind === 'image' ? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src : undefined}>
-              {card.visual.kind === 'image' && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
+              data-ink-image={image?.src}>
+              {image && <div class="journal-thumbnail" data-vt-image={!card.external ? card.href : undefined} data-image-hover={localHover || undefined}>
                 <picture>
-                  {thumbnails[index] && <source type="image/avif" srcset={thumbnails[index].avif.srcSet.attribute} sizes={thumbnailSizes} />}
-                  <img src={thumbnails[index]?.webp.src ?? (card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).src}
-                    srcset={thumbnails[index]?.webp.srcSet.attribute} sizes={thumbnails[index] ? thumbnailSizes : undefined}
-                    width={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).width} height={(card.visual.thumbnail ?? card.visual.poster ?? card.visual.image).height} alt="" loading="lazy" decoding="async" />
+                  {sources && <source type="image/avif" srcset={sources.avif.srcSet.attribute} sizes={thumbnailSizes} />}
+                  <img src={sources?.webp.src ?? image.src}
+                    srcset={sources?.webp.srcSet.attribute} sizes={sources ? thumbnailSizes : undefined}
+                    width={image.width} height={image.height} alt="" loading="lazy" decoding="async" />
                 </picture>
               </div>}
               <div class="journal-entry-copy">

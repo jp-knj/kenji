@@ -1,26 +1,21 @@
-# Kenji
+# Yohaku
 
-## Cloudflare Workers
+[yohaku.fyi](https://yohaku.fyi/) のソースコード。Astroで構築しています。
 
-このサイトはAstroで静的HTMLを生成し、Workers Static Assetsで公開します。
-
-| 設定 | 値 |
-|---|---|
-| Worker名 | `kenji` |
-| 本番ブランチ | `main` |
-| Root directory | `/` |
-| Build command | `pnpm run build` |
-| 本番のDeploy command | `npx wrangler deploy` |
-| Preview command | `npx wrangler preview` |
-
-`wrangler.jsonc`の`assets.directory`で、ビルド成果物の`dist`を指定しています。Wranglerは開発依存としてバージョンを固定しています。
-
-PRのプレビュー公開には`previews`設定が必要です。このサイトでは`"previews": {}`を指定し、`assets`と`compatibility_date`はトップレベルで共用しています。[Cloudflareの設定ドキュメント](https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file)
-
-ローカルで公開せずに確認する場合:
+開発:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build
-pnpm exec wrangler deploy --dry-run
+pnpm dev
 ```
+
+確認:
+
+```sh
+pnpm check
+pnpm test
+pnpm build
+pnpm profile:verify
+```
+
+公開設定は [wrangler.jsonc](wrangler.jsonc) を参照してください。

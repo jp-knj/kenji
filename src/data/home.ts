@@ -22,6 +22,7 @@ export type HomeImage = ImageMetadata | {
   src: string;
   width: number;
   height: number;
+  format?: never;
 };
 
 export type HomeVisual =
