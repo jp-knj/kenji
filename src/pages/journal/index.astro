@@ -5,7 +5,6 @@ import ExternalLinkIcon from '../../components/ExternalLinkIcon.astro';
 import { getJournal, entryPath } from '../../lib/content';
 import { journalVisual, viewTransitionArticle } from '../../data/home';
 import { resolveHomeItems, type HomeCard } from '../../lib/home';
-import { siteIdentity } from '../../data/site';
 const entries = await getJournal();
 const cards: HomeCard[] = entries.map(entry => ({
   id: `journal-${entry.id}`,
@@ -20,10 +19,10 @@ const cards: HomeCard[] = entries.map(entry => ({
 }));
 cards.splice(3, 0, ...(await resolveHomeItems([viewTransitionArticle])));
 ---
-<ReadingLayout title="In the making" description={`${siteIdentity.author}の制作記録、登壇、日々の気づきをまとめる場所。`} active="journal" pageClass="journal-list-page" compactFooter={false} readingProgress={false}>
+<ReadingLayout title="In the making" description="ソフトウェア開発で試したこと、旅や暮らしで気づいたことを、写真やコードとともに綴ります。" active="journal" pageClass="journal-list-page" compactFooter={false} readingProgress={false}>
   <main id="main">
     <JournalSection cards={cards} heading="In the making" headingTag="h1" page>
-      <p slot="intro">ウェブサイトの制作とAstroの開発で試したこと、実装で迷ったこと。コードや登壇資料と一緒に紹介します。</p>
+      <p slot="intro">ソフトウェア開発で試したこと、旅や暮らしで気づいたことを、写真やコードとともに綴ります。</p>
     </JournalSection>
     <div class="journal-elsewhere">
       <p>ウェブの技術について書いた記事は、Zennにも。</p>
