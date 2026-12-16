@@ -114,6 +114,9 @@ const photos = Object.fromEntries(aboutPhotos.map(photo => [photo.id, photo]));
   .about-intro { max-width:34em; margin-top:12px; }
   .about-observations { padding-top:72px; }
 }
+@media(max-width:740px) {
+  .about-heading-row h2 { font-size:var(--mobile-section-heading-size); }
+}
 @media(max-width:600px) {
   .ink-about { --about-space:72px; }
   .about-lead, .about-scenes, .about-landscapes { grid-template-columns:minmax(0,1fr); gap:64px; }
