@@ -36,15 +36,14 @@ const relatedExternal = /^https?:\/\//.test(related ?? '');
           <script is:inline set:html={tocScript} />
         </aside>
       </div>
-      <div class="article-end">
-        <span>思考の続きを、ここに。</span>
-        {related && relatedTitle && <a class="related-link" href={related}
+      {related && relatedTitle && <div class="article-end">
+        <a class="related-link" href={related}
           target={relatedExternal ? '_blank' : undefined} rel={relatedExternal ? 'noopener noreferrer' : undefined}
           aria-label={relatedExternal ? `${relatedTitle}（新しいタブで開く）` : undefined}>
-          <span><small>{relatedLabel || 'あわせて読む'}</small><strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
+          <span>{relatedLabel && <small>{relatedLabel}</small>}<strong data-vt-key={!relatedExternal ? related : undefined}>{relatedTitle}</strong></span>
           {relatedExternal && <ExternalLinkIcon />}
-        </a>}
-      </div>
+        </a>
+      </div>}
     </article>
   </main>
 </ReadingLayout>
@@ -109,8 +108,7 @@ main { max-width:1200px; margin-inline:auto; padding-block:clamp(24px,3vw,44px) 
 .article-toc a { display:block; min-height:44px; padding-block:8px; }
 .article-toc :is(a,summary):focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 .article-toc a:hover, .article-toc a[aria-current] { color:var(--blue); text-decoration:underline; text-underline-offset:4px; }
-.article-end { border-top:1px solid var(--ink); padding:32px 0; display:flex; justify-content:space-between; align-items:baseline; gap:24px; }
-.article-end>span { font-size:var(--text-small); }
+.article-end { border-top:1px solid var(--ink); padding:32px 0; display:flex; justify-content:flex-end; }
 .related-link { display:flex; align-items:center; justify-content:space-between; gap:32px; width:min(450px,100%); padding:24px 0; }
 .related-link small { display:block; font-size:var(--text-small); margin-bottom:12px; }
 .related-link strong { display:block; color:var(--blue); font-size:22px; font-weight:600; line-height:1.8; }

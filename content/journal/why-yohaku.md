@@ -7,7 +7,6 @@ order: 1
 description: 自分の考えや日々のことを、少しずつ書いてみようと思いました。
 related: /journal/logo-motion/
 relatedTitle: CanvasとWebGLで考える文字の動き
-relatedLabel: このサイトの制作記録
 ---
 
 これまで、自分の考えを外に向けて書くことは、あまりありませんでした。限られた環境では意見を伝える機会がありましたが、誰でも読める場所に自分のことを書くとなると、どこか気恥ずかしさがあります。
