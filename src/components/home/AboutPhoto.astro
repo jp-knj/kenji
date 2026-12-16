@@ -8,20 +8,23 @@ const inkSofteningId = `portrait-ink-softening-${photo.id}`;
 const [ratioWidth, ratioHeight = 1] = ratio.split('/').map(Number);
 const frameRatio = ratioWidth / ratioHeight;
 const imageRatio = photo.image.width / photo.image.height;
+// The native picture is already printed; only the interactive layer uses the original.
+const nativeImage = photo.poster ?? photo.image;
 // Match the gallery columns while allowing for cover cropping and portrait zoom.
 // Original photographs stay intact; only generated delivery images are encoded.
 const columnShare: Record<string, number> = { portrait: .7, fosdem: .3, conference: 4 / 11, station: 7 / 11, lake: .78, street: .5, koi: .5 };
 const share = columnShare[photo.id] ?? 1;
-const cropScale = Math.max(1, imageRatio / frameRatio) * (photo.processed ? 1.2 : 1);
+const cropScale = Math.max(1, (nativeImage.width / nativeImage.height) / frameRatio) * (photo.processed ? 1.2 : 1);
 const sizes = `(max-width: 600px) ${Math.ceil((photo.id === 'fosdem' ? .62 : 1) * cropScale * 100)}vw, (max-width: 1000px) ${Math.ceil(share * cropScale * 100)}vw, ${Math.ceil(share * .54 * cropScale * 100)}vw`;
-const maxWidth = Math.min(photo.image.width, 1600);
+const maxWidth = Math.min(nativeImage.width, 1600);
 const imageOptions = {
-  src: photo.image, width: maxWidth,
+  src: nativeImage, width: maxWidth,
   widths: [...new Set([480, 800, 1200, maxWidth].filter(width => width <= maxWidth))],
 };
-const [image, avif] = await Promise.all([
+const [image, avif, original] = await Promise.all([
   getImage({ ...imageOptions, format: 'webp', quality: 85 }),
   getImage({ ...imageOptions, format: 'avif', quality: 60 }),
+  photo.poster ? getImage({ src: photo.image, width: Math.min(photo.image.width, 1600), format: 'webp', quality: 85 }) : undefined,
 ]);
 const cropWidth = Math.min(1, frameRatio / imageRatio) * 100;
 const cropHeight = Math.min(1, imageRatio / frameRatio) * 100;
@@ -45,14 +48,14 @@ const softeningMask = photo.personMask
   </svg>}
   <div class="about-material"
     style={`--frame-ratio:${ratio};--focal-x:${(photo.x ?? .5) * 100}%;--focal-y:${photo.y * 100}%`}>
-    <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`, { 'photo-processed': photo.processed }]} data-image-hover={!photo.ink || undefined}
+    <div class:list={['about-photo-content', photo.ink && `ink-${photo.ink}`, { 'photo-processed': photo.processed, 'photo-preprinted': photo.poster }]} data-image-hover={!photo.ink || undefined}
       style={softeningMask ? `filter:url(#${inkSofteningId})` : undefined}
       data-shared-print={photo.ink ? 'photo' : undefined} data-print-spacing={photo.ink ? (photo.processed ? '2.2' : '1.8') : undefined}>
       <picture>
         <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
-        <img data-print-source={photo.ink ? true : undefined} data-object-x={photo.x ?? .5} data-object-y={photo.y}
+        <img data-print-source={photo.ink ? true : undefined} data-print-original={original?.src} data-object-x={photo.x ?? .5} data-object-y={photo.y}
         src={image.src} srcset={image.srcSet.attribute} sizes={sizes}
-        alt={photo.alt} width={photo.image.width} height={photo.image.height}
+        alt={photo.alt} width={nativeImage.width} height={nativeImage.height}
         loading="lazy" decoding="async" />
       </picture>
     </div>
@@ -77,7 +80,7 @@ const softeningMask = photo.personMask
 }
 .about-photo-content[data-print-ready='true'] [data-print-source] { opacity:0; }
 .about-photo-content :global([data-logo-hover-canvas]) { filter:grayscale(1); }
-.photo-processed img, .photo-processed :global([data-logo-hover-canvas]) { filter:none; }
+.photo-preprinted img, .photo-processed img, .photo-processed :global([data-logo-hover-canvas]) { filter:none; }
 figcaption { display:grid; align-content:start; gap:4px; padding-top:14px; font:400 clamp(.875rem,1.12vw,1rem)/1.65 var(--sans); line-break:strict; overflow-wrap:anywhere; }
 .about-photo-place { font-weight:500; }
 .about-photo-note { color:color-mix(in srgb,var(--about-navy) 72%,var(--paper)); max-width:36em; }

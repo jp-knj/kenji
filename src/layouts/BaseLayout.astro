@@ -9,7 +9,7 @@ interface Props {
   styles: string[];
   themeColor?: string;
 }
-const { title, description, bodyClass, styles, themeColor = '#2f57d8' } = Astro.props;
+const { title, description, bodyClass, styles, themeColor = '#f6f3ea' } = Astro.props;
 const home = bodyClass.split(' ').includes('ink-home');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/assets/yohaku-ogp.png', Astro.site);
@@ -82,7 +82,6 @@ html:root {
   background:var(--paper);
   scroll-padding-top:var(--header-height);
 }
-html:root:has(.ink-home) { background:var(--blue); }
 body { isolation:isolate; overflow-x:clip; background:var(--paper); color:var(--ink); font-size:var(--text-body); line-height:var(--text-leading); }
 body.ink-home {
   /* Transparent GPU regions reveal paper while a new scroll frame is pending. */
@@ -97,6 +96,6 @@ body::after {
 }
 body ::selection { background:var(--tan); color:var(--ink); }
 @media(max-width:740px) {
-  html:root { --frame-width:calc(100% - 28px); --section-inset:24px; --section-space:160px; --header-height:65px; }
+  html:root { --frame-width:calc(100% - 28px); --section-inset:24px; --section-space:160px; --header-height:65px; --mobile-section-heading-size:10.6vw; }
 }
 </style>

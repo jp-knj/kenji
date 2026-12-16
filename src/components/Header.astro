@@ -26,6 +26,14 @@ const home = Astro.url.pathname === '/';
   font:500 var(--text-small)/1.4 var(--sans);
   view-transition-name:site-header;
 }
+/* Extend the opaque paper behind Safari's translucent top controls. */
+.site-header::before {
+  content:'';
+  position:absolute;
+  inset:-150px 0 100%;
+  background:inherit;
+  pointer-events:none;
+}
 nav { display:flex; align-items:center; justify-content:space-between; width:100%; gap:24px; min-width:0; }
 a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
 .brand { flex:0 1 158px; min-width:0; }

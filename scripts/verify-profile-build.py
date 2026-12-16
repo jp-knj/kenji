@@ -146,7 +146,8 @@ for omitted in ('PORTFOLIO &amp; JOURNAL', 'HANGZHOU', 'DESIGN ENGINEER',
                 'NOTES &amp; TALKS', 'ELSEWHERE', 'A PERSONAL FIELD NOTE'):
     assert omitted not in html, omitted
 # About keeps seven distinct photographs with their own captions and native
-# images. All seven photographs use the shared point-print renderer.
+# images. All seven photographs have preprinted native pictures and separate
+# originals for the shared point-print renderer.
 about_html = html.split('id="about"', 1)[1].split('</section>', 1)[0]
 assert about_html.count('<figure ') == 7
 assert about_html.count('<img ') == 7
@@ -154,6 +155,11 @@ assert about_html.count('<figcaption') == 7
 about_sources = re.findall(r'<img\b[^>]*src="([^"]+)"', about_html)
 assert len(set(about_sources)) == 7, 'Each About image should show a different photograph'
 assert about_html.count('data-shared-print="photo"') == 7
+about_images = [image for image in home.images if image.get('src') in about_sources]
+assert len(about_images) == 7
+assert all('about-' in image['src'] and '-print' in image['src']
+           and image.get('data-print-original') and image['src'] != image['data-print-original']
+           for image in about_images), 'About must keep printed pictures when JavaScript or WebGL is unavailable'
 assert 'about-station-person' not in about_html
 for caption in ('上海 安福路', 'FOSDEM', 'ベルギー アントワープ中央駅', 'JSNation', '浙江省 杭州 平海路', '浙江省 杭州 西湖'):
     assert caption in about_html, caption
@@ -300,7 +306,8 @@ cta_html = re.search(r'<a\b[^>]*href="#journal"[^>]*>(.*?)</a>', hero_html, re.S
 assert re.sub(r'<[^>]+>', '', cta_html).strip() == '↓'
 assert journal_cta[0].get('aria-label') == '記事を読む'
 assert re.search(r'<span\b[^>]*aria-hidden="true"[^>]*>↓</span>', cta_html)
-assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#2f57d8' for meta in home.metas)
+for page in content_pages.values():
+    assert any(meta.get('name') == 'theme-color' and meta.get('content') == '#f6f3ea' for meta in page.metas)
 assert html.index('id="journal"') < html.index('id="closing-heading"')
 assert '/ink.css' not in home.refs and '/display-fonts.css' not in home.refs
 assert (DIST / 'third-party-licenses.txt').is_file()
