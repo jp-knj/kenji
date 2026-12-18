@@ -51,6 +51,24 @@ async function visit(page, path = '/') {
   await page.goto(new URL(path, values.url).href, { waitUntil:'networkidle' });
   await page.evaluate(() => document.fonts.ready);
 }
+async function checkHeader(page) {
+  const edge = await page.locator('[data-site-header]').evaluate(header => {
+    // WebKit's first pass at the top edge also sees pointer-events:none layers.
+    const probe = document.createElement('style');
+    probe.textContent = '*, *::before, *::after { pointer-events:auto !important; }';
+    document.head.append(probe);
+    const width = document.documentElement.clientWidth;
+    const hit = document.elementFromPoint(width / 2, 4);
+    probe.remove();
+    const box = header.getBoundingClientRect();
+    const style = getComputedStyle(header);
+    return {
+      onTop:header.contains(hit), fullWidth:box.left === 0 && box.right === width,
+      fixed:style.position === 'fixed' && box.top === 0, color:style.backgroundColor,
+    };
+  });
+  assert.deepEqual(edge, { onTop:true, fullWidth:true, fixed:true, color:'rgb(246, 243, 234)' });
+}
 async function dimensions(page, selector) {
   return page.locator(selector).evaluateAll(elements => elements.filter(e => e.checkVisibility()).map(e => {
     const { x, width, height } = e.getBoundingClientRect();
@@ -241,6 +259,7 @@ try {
     for (const width of values['skip-responsive'] ? [] : [390, 740, 1023, 1024, 1440, 1920]) {
       const { context, page } = await open(width, 1000, { reducedMotion:'reduce' });
       await visit(page);
+      await checkHeader(page);
       const works = await dimensions(page, width < 1024 ? '.work-visual' : '.work-preview');
       const journal = await dimensions(page, width < 1024 ? '.journal-thumbnail' : '.journal-image-reveal');
       fixedRatio(works); fixedRatio(journal);
@@ -252,9 +271,11 @@ try {
         await page.screenshot({ path:`${values.output}/works-${width}.png` });
         await scrollTo(page, '.journal-collection');
         await page.waitForTimeout(1400);
+        await checkHeader(page);
         await page.screenshot({ path:`${values.output}/home-journal-${width}.png` });
       }
       await visit(page, '/journal/');
+      await checkHeader(page);
       const archive = await dimensions(page, width < 1024 ? '.journal-thumbnail' : '.journal-image-reveal');
       fixedRatio(archive); equalWidth(archive[0], journal[0]);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
